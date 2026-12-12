@@ -119,6 +119,19 @@
   border-color: var(--bs-danger);
 }
 
+/* Next to "Finish editing": the button to export the .osc file, with an icon
+   that fills it. */
+
+.edit-finish .btn-export {
+  padding: 0 .6rem;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.edit-finish .btn-export .ph {
+  vertical-align: middle;
+}
+
 .edit-toolbar .spinner-border {
   width: 1em;
   height: 1em;

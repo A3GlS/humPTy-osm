@@ -4,7 +4,8 @@
 //   node tests/browser_smoke.mjs [--overpass] [relation id] [screenshot path]
 //
 // It starts the development server, loads a relation, waits for the route to
-// be calculated, opens the summary and builds the .osc file. This talks to
+// be calculated, builds the .osc file with the export button of the edit view,
+// then opens the summary and builds it again there. This talks to
 // real servers: the OpenStreetMap API, and for the map data the Postpass
 // server in config.js. It first sets "Download from" to Postpass in Settings,
 // the way a visitor does. Postpass is the default here because it has been
@@ -149,6 +150,9 @@ const waitFor = async (description, expression, timeoutMs) => {
 const visible = (selector) =>
     `(document.querySelector(${JSON.stringify(selector)})?.classList.contains("d-none") === false)`
 
+// false while the page is still loading, and while the button is disabled
+const enabled = (selector) => `(document.querySelector(${JSON.stringify(selector)})?.disabled === false)`
+
 process.on("uncaughtException", async (error) => {
     console.error(error)
     await cleanup()
@@ -181,7 +185,7 @@ if (usePostpass) {
 await send("Page.navigate", { url: `http://127.0.0.1:${serverPort}/?relation=${relationId}&load=1` })
 
 await waitFor("relation loaded, editor shown", visible("#view-edit"), 180000)
-await waitFor("route calculated, warnings rendered or finish button shown", `${visible("#view-edit .btn-next")} || document.querySelectorAll("#edit-warnings .warning").length > 0`, 60000)
+await waitFor("route calculated, warnings rendered or finish button enabled", `${enabled("#view-edit .btn-next")} || document.querySelectorAll("#edit-warnings .warning").length > 0`, 60000)
 
 await waitFor("map layers set up", `(async () => (await import("/static/js/mapView.js")).shownCounts().ready)()`, 30000)
 
@@ -189,7 +193,11 @@ const summary = await evaluate(`(async () => JSON.stringify({
     tags: [...document.querySelectorAll("#edit-tags tr")].map((tr) => tr.innerText.replace(/\\s+/g, " ")),
     dataAge: document.getElementById("edit-data-age").innerText,
     warnings: [...document.querySelectorAll("#edit-warnings .warning-message")].map((e) => e.innerText),
-    canFinish: ${visible("#view-edit .btn-next")},
+    // high warnings, and "the route is unchanged": nothing to finish
+    blockingWarnings: document.querySelectorAll("#edit-warnings .warning-HIGH, #edit-warnings .warning-UNCHANGED").length,
+    finishShown: ${visible("#view-edit .btn-next")},
+    canFinish: ${enabled("#view-edit .btn-next")},
+    canExport: ${enabled("#view-edit .btn-export")},
     stopMarkers: (await import("/static/js/mapView.js")).shownCounts().stops,
     mapReady: (await import("/static/js/mapView.js")).shownCounts().ready,
     pinImages: (await import("/static/js/mapView.js")).shownCounts().pinImages,
@@ -211,27 +219,41 @@ if (screenshotPath) {
     console.log(`     screenshot saved`)
 }
 
+// "Finish editing" is always there, and can be used only when nothing blocks it
+if (!state.finishShown) await fail("the finish button is hidden")
+if (state.canFinish !== (state.blockingWarnings === 0))
+    await fail(`the finish button is ${state.canFinish ? "enabled" : "disabled"} with ${state.blockingWarnings} blocking warning(s)`)
+
+// capture the generated files instead of saving them
+await evaluate(`
+    URL.createObjectURL = (blob) => { blob.text().then((text) => { window.__osc = text }); return "blob:captured" }
+    HTMLAnchorElement.prototype.click = function () {}
+`)
+
+// Clicks a download button and checks the file it builds.
+const downloadOsc = async (description, selector) => {
+    await evaluate(`window.__osc = null; document.querySelector(${JSON.stringify(selector)}).click()`)
+    await waitFor(description, `window.__osc !== null`, 60000)
+    const osc = await evaluate(`window.__osc`)
+    if (!osc.includes("<osmChange") || !osc.includes(`<relation id="${relationId}"`))
+        await fail(`${description}: the generated file is not an osmChange for this relation`)
+    console.log(`     ${osc.length} characters, ${(osc.match(/<member /g) ?? []).length} members`)
+}
+
+// the way out to another editor: it works whatever the warnings
+if (state.canExport) await downloadOsc("osmChange file built from the edit view", "#view-edit .btn-export")
+else console.log("     route unchanged; export from the edit view not exercised")
+
 if (state.canFinish) {
     await evaluate(`document.querySelector("#view-edit .btn-next").click()`)
     await waitFor("summary shown", `${visible("#view-submit")} && document.querySelectorAll("#route-summary .route-summary-item").length > 0`, 10000)
 
-    // capture the generated file instead of saving it
-    await evaluate(`
-        window.__osc = null
-        URL.createObjectURL = (blob) => { blob.text().then((text) => { window.__osc = text }); return "blob:captured" }
-        HTMLAnchorElement.prototype.click = function () {}
-        document.querySelector("#view-submit .btn-download").click()
-    `)
-    await waitFor("osmChange file built", `window.__osc !== null`, 60000)
-    const osc = await evaluate(`window.__osc`)
-    if (!osc.includes("<osmChange") || !osc.includes(`<relation id="${relationId}"`))
-        await fail("the generated file is not an osmChange for this relation")
-    console.log(`     ${osc.length} characters, ${(osc.match(/<member /g) ?? []).length} members`)
+    await downloadOsc("osmChange file built from the summary", "#view-submit .btn-download")
 
     const uploadLabel = await evaluate(`document.querySelector(".upload-label").innerText`)
     console.log(`     upload button: "${uploadLabel}"`)
 } else {
-    console.log("     route has blocking warnings; summary and download not exercised")
+    console.log("     route has blocking warnings; summary not exercised")
 }
 
 if (pageErrors.length > 0) await fail(`uncaught errors on the page:\n${pageErrors.join("\n")}`)

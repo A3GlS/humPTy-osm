@@ -23,6 +23,7 @@ import { onDraftSaveFailure, saveCurrentDraft } from "./draftSaver.js"
 import { loadRelation } from "./loadView.js"
 import { showOnMap } from "./map.js"
 import { showMessage } from "./messageBox.js"
+import { downloadOsmChange } from "./oscDownload.js"
 import { session } from "./session.js"
 import { createElementFromHTML } from "./utils.js"
 import { currentView, switchView, takeSubmitWish } from "./views.js"
@@ -36,7 +37,18 @@ const editWarnings = document.getElementById("edit-warnings")
 const editRouteProgress = document.getElementById("edit-route-progress")
 const editDataAge = document.getElementById("edit-data-age")
 const editDraftNotice = document.getElementById("edit-draft-notice")
-const editSubmitBtn = document.querySelector("#view-edit .btn-next")
+const editFinish = document.querySelector("#view-edit .edit-finish")
+const editSubmitBtn = editFinish.querySelector(".btn-next")
+const editExportBtn = editFinish.querySelector(".btn-export")
+
+// Finishing (on to the summary and the upload) needs a route without high
+// warnings. Exporting the .osc file only needs a route, with a change in it:
+// it is the way out when the editor cannot get a route right, to finish it in
+// another editor.
+const setFinishButtons = ({ canFinish, canExport }) => {
+    editSubmitBtn.disabled = !canFinish
+    editExportBtn.disabled = !canExport
+}
 
 // --- unsaved changes ---
 
@@ -146,8 +158,6 @@ const removeMembersList = (wayIds, what) => {
 const processRouteWarnings = (data) => {
     if (currentView() === "submit") switchView("edit")
 
-    editSubmitBtn.classList.add("d-none")
-
     editWarnings.innerHTML = ""
     let highestSeverityLevel = 0
 
@@ -242,15 +252,16 @@ const processRouteWarnings = (data) => {
         }
     }
 
-    editSubmitBtn.classList.toggle("mt-2", data.warnings.length > 0)
+    editFinish.classList.toggle("mt-2", data.warnings.length > 0)
+
+    // the failures of a calculation come without a route
+    const canFinish = highestSeverityLevel === SEVERITY_LOW
+    const canExport = Boolean(data.ways) && highestSeverityLevel !== SEVERITY_UNCHANGED
+    setFinishButtons({ canFinish, canExport })
 
     // after signing in to upload: straight on to the summary, if the route allows
     const submitWanted = takeSubmitWish()
-
-    if (highestSeverityLevel === SEVERITY_LOW) {
-        editSubmitBtn.classList.remove("d-none")
-        if (submitWanted) switchView("submit")
-    }
+    if (canFinish && submitWanted) switchView("submit")
 }
 
 // A calculation that takes longer than this gets a notice with a button to
@@ -294,7 +305,7 @@ session.on("route", ({ route, error, pending }) => {
     } else if (route) processRouteWarnings(route)
     else {
         if (currentView() === "submit") switchView("edit")
-        editSubmitBtn.classList.add("d-none")
+        setFinishButtons({ canFinish: false, canExport: false })
 
         // the warnings shown are about the route that has gone
         for (const button of editWarnings.querySelectorAll("button")) button.disabled = true
@@ -347,3 +358,4 @@ editRefreshBtn.onclick = () => {
 }
 
 editSubmitBtn.onclick = () => switchView("submit")
+editExportBtn.onclick = () => downloadOsmChange(editExportBtn)

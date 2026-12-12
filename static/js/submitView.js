@@ -6,6 +6,7 @@ import { removeDraft } from "./core/drafts.js"
 import { escapeHtml, getBusCollectionName, styleStopName } from "./core/text.js"
 import { loginAndReturn } from "./loginReturn.js"
 import { showMessage } from "./messageBox.js"
+import { downloadOsmChange } from "./oscDownload.js"
 import { session } from "./session.js"
 import { createElementFromHTML } from "./utils.js"
 import { switchView } from "./views.js"
@@ -139,31 +140,4 @@ submitUploadBtn.onclick = () => {
         })
 }
 
-submitDownloadBtn.onclick = () => {
-    if (!session.route) return
-
-    submitDownloadBtn.disabled = true
-
-    const downloadRelationId = session.relationId
-
-    call("download_osm_change", {
-        relationId: downloadRelationId,
-        route: session.route,
-        tags: session.tags,
-        relationVersion: session.baseVersion,
-    })
-        .then((osmChange) => {
-            const a = document.createElement("a")
-            a.href = URL.createObjectURL(new Blob([osmChange], { type: "text/xml; charset=utf-8" }))
-            a.download = `humpty_${downloadRelationId}_${new Date().toISOString().replace(/:/g, "_")}.osc`
-            a.click()
-            URL.revokeObjectURL(a.href)
-        })
-        .catch((error) => {
-            console.error(error)
-            showMessage("danger", "Download failed", describeErrorHtml(error))
-        })
-        .finally(() => {
-            submitDownloadBtn.disabled = false
-        })
-}
+submitDownloadBtn.onclick = () => downloadOsmChange(submitDownloadBtn)
