@@ -38,9 +38,17 @@ const warning = (severity, code, message, extra = []) => ({ severity, code, mess
 // member can only be driven against the route, as the other carriageway of a
 // divided road, the route goes round: along the way, back along that member,
 // and along the way again. A bus drives a way twice in the same direction
-// only on a lap, which would not take in ways it uses nowhere else.
+// only on a lap: into a transit centre and out again, or round a loop at the
+// end of the line. A lap has stops on it; a loop that only takes in a member
+// has none. So a loop counts when no member stop is by a way driven between
+// the two drives of the way (the way itself does not count: on a divided road
+// it is the right carriageway, and has stops of its own).
+// ways: Map of id -> way, the members; collections: the member stops.
 // -> { wayIds: the ways only driven in such loops, longest: the longest loop in meters }
-const loopsForWays = (route) => {
+const loopsForWays = (route, ways, collections) => {
+    // the way each stop is by, as the route search takes it
+    const stopWayIds = new Set(sortStopsOnPath(collections, [...ways.values()]).map((entry) => entry.neighborId))
+
     const keys = route.ways.map((routeWay) => `${routeWay.way.id}:${routeWay.reversed_latLngs ? "-" : "+"}`)
     const uses = new Map()
     for (const routeWay of route.ways) uses.set(routeWay.way.id, (uses.get(routeWay.way.id) ?? 0) + 1)
@@ -59,6 +67,7 @@ const loopsForWays = (route) => {
         for (const routeWay of loop) inLoop.set(routeWay.way.id, (inLoop.get(routeWay.way.id) ?? 0) + 1)
         const onlyHere = [...inLoop].filter(([id, count]) => uses.get(id) === count && id !== route.ways[j].way.id).map(([id]) => id)
         if (onlyHere.length === 0) continue
+        if (route.ways.slice(i + 1, j).some((routeWay) => stopWayIds.has(routeWay.way.id))) continue
 
         for (const id of onlyHere) wayIds.add(id)
         longest = Math.max(longest, loop.reduce((sum, routeWay) => sum + (routeWay.way.length ?? 0), 0))
@@ -194,7 +203,7 @@ export const checkForIssues = (route, ways, endWayId, collections, relationMembe
 
     if (unusedWayIds.length > 0) warnings.push(warning(SEVERITY_HIGH, WARNING_WAYS_NOT_USED, "Some ways are not used", unusedWayIds))
 
-    const loops = loopsForWays(route)
+    const loops = loopsForWays(route, ways, collections)
     if (loops.wayIds.length > 0)
         warnings.push(
             warning(

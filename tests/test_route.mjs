@@ -345,6 +345,32 @@ test("a long loop to take in a way is a high warning", async () => {
     assert.deepEqual(warning.extra, ["15"])
 })
 
+// The loop is a road through a transit centre, with a bay of the route on it:
+// the bus does go round it.
+test("a loop that serves a stop is not reported", async () => {
+    const definition = divided(0.5)
+    definition.nodes[103] = at(1.6, 0.6)
+    definition.nodeTags[103] = PLATFORM("Transit Center Bay 1")
+    definition.relations[1].members.splice(1, 0, ["node", 103, "platform"])
+    const { engine, query } = await load(definition)
+    const route = await engine.call("calc_route", calcInput(1, query))
+
+    assert.deepEqual(wayIds(route), ["10", "11", "15", "11", "12"])
+    assert.ok(!route.warnings.some((w) => w.code === "ways_only_in_loop"))
+})
+
+// A stop of the other direction, by the other carriageway, is not on the route.
+test("a stop by the loop that is not a member does not count", async () => {
+    const definition = divided(0.5)
+    definition.nodes[103] = at(1.6, 0.6)
+    definition.nodeTags[103] = PLATFORM("Other direction")
+    const { engine, query } = await load(definition)
+    const route = await engine.call("calc_route", calcInput(1, query))
+
+    assert.deepEqual(wayIds(route), ["10", "11", "15", "11", "12"])
+    assert.deepEqual(route.warnings.find((w) => w.code === "ways_only_in_loop")?.extra, ["15"])
+})
+
 test("a stop the route does not pass is reported", async () => {
     const definition = street()
     definition.nodes[104] = at(3, 2)
