@@ -160,7 +160,7 @@ export const angleBetweenWays = (latLngs1, latLngs2) => {
 const selectNeighbors = (way, neighbors) => {
     if (neighbors.length === 0) return []
     if (neighbors.length === 1) return [[neighbors[0], 0]]
-    // TODO: support 0-180 range by utilizing isStart
+    // Folding makes a sharp turn score like a gentle bend: https://github.com/watmildon/humPTy-osm/issues/55
     return neighbors.map((neighbor) => [neighbor, 90 - Math.abs(90 - angleBetweenWays(way.latLngs, neighbor.way.latLngs))])
 }
 

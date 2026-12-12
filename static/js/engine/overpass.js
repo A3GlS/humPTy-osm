@@ -8,7 +8,7 @@ import { bestOf, buildStopCollections, stopFromData } from "./stops.js"
 import { TtlCache } from "./ttlCache.js"
 import { parseXml } from "./xml.js"
 
-// TODO: right hand side detection by querying roundabouts, and first/last bus stop
+// Stop sides assume right-hand traffic: https://github.com/watmildon/humPTy-osm/issues/6
 
 // Splits a list of elements at the "count" elements that end each part.
 export const splitByCount = (elements) => {
@@ -158,7 +158,7 @@ export const isRoutable = (tags, routeType) => {
 }
 
 export const isOneway = (tags) => {
-    // TODO: it would be nice to support oneway=-1
+    // Only "yes" counts; -1, alternating and reversible: https://github.com/watmildon/humPTy-osm/issues/17
     if ("oneway:bus" in tags) return tags["oneway:bus"] === "yes"
     if ("oneway:psv" in tags) return tags["oneway:psv"] === "yes"
     if ("oneway" in tags) return tags.oneway === "yes"

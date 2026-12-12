@@ -115,7 +115,7 @@ const hasEndNode = (way, nodeId) => way.nd[0]["@ref"] === nodeId || way.nd[way.n
 // Replaces each split way in the other relations it belongs to by its pieces,
 // in the order that fits the neighbouring members. Changes the relations of
 // `parents`, and returns the changed ones.
-// TODO: support restriction-type relations
+// Restriction relations get all the pieces too: https://github.com/watmildon/humPTy-osm/issues/12
 const updateRelationsAfterSplit = (ignoreRelationId, splitWays, parents, piecesByWay, wayById, uniqueIds, nativeIds) => {
     const result = new Map()
 
