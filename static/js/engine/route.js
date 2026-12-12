@@ -164,12 +164,14 @@ const selectNeighbors = (way, neighbors) => {
     return neighbors.map((neighbor) => [neighbor, 90 - Math.abs(90 - angleBetweenWays(way.latLngs, neighbor.way.latLngs))])
 }
 
-// The stops along a way in the direction of travel: [on the side of travel, on the other side]
+// The stops along a way in the direction of travel: [on the kerb side, on the
+// other side]. The kerb is on the right, or on the left where traffic keeps
+// to the left.
 const stopsAt = (node, stopsByWay) => {
     const visited = []
     const almostVisited = []
     for (const entry of stopsByWay.get(node.way.id) ?? []) {
-        if (entry.rightHandSide === null || node.isStart === entry.rightHandSide) visited.push(entry)
+        if (entry.rightHandSide === null || node.isStart === (entry.rightHandSide !== entry.leftHandTraffic)) visited.push(entry)
         else almostVisited.push(entry)
     }
     if (!node.isStart) {

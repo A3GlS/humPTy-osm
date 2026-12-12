@@ -122,8 +122,9 @@ security policy restricts scripts to the site itself.
 
 ## The engine
 
-Everything that is not user interface is in [static/js/engine](static/js/engine): about 3,000
-lines of JavaScript modules, under 40 kB compressed. The original's scientific dependencies
+Everything that is not user interface is in [static/js/engine](static/js/engine): about 4,000
+lines of JavaScript modules, under 50 kB compressed, and 30 kB more for the outlines of the
+places that drive on the left. The original's scientific dependencies
 (scikit-learn, SciPy, NumPy, networkx, rapidfuzz, rtree) are replaced by small implementations
 of the few operations that were used: nearest-neighbour search, assignment, connected components
 and fuzzy name matching.
@@ -253,7 +254,7 @@ Matching the original's output is no longer a goal. Compared with the original a
 The engine follows the structure of the original's Python code (commit `646f9d5`): `overpass.js`,
 `route.js`, `relationBuilder.js`, `warnings.js` and `stops.js` correspond to `overpass.py`,
 `cython_lib/route.py`, `relation_builder.py`, `route_warnings.py` and
-`bus_collection_builder.py`, and `engine.js` to `main.py`. It differs on purpose in three places:
+`bus_collection_builder.py`, and `engine.js` to `main.py`. It differs on purpose in four places:
 
 - Download cells are merged into boxes along rows first or columns first, whichever gives fewer
   boxes. The original always merges rows first.
@@ -263,6 +264,12 @@ The engine follows the structure of the original's Python code (commit `646f9d5`
   reproduces Python's order; it is not used at present.
 - A stop position and a platform that are not paired and are at the same place on the route
   become members in that order. In the original their order is that of the set above.
+- A stop is served from the side of the road that traffic keeps to where the stop is: the left
+  in Britain, Japan, India, Australia and so on. The original assumes right-hand traffic
+  everywhere. The places that drive on the left are outlines in
+  [leftHandTraffic.js](static/js/engine/leftHandTraffic.js), made from the borders of
+  [country-coder](https://github.com/rapideditor/country-coder) (which iD and Rapid use) by
+  `node tools/build-left-hand-traffic.mjs <borders.json> <commit>`, which says how in its comment.
 
 ## Layout
 
@@ -275,6 +282,7 @@ The engine follows the structure of the original's Python code (commit `646f9d5`
 | `tests/` | Tests |
 | `tools/serve.mjs` | A static file server for development |
 | `tools/check.mjs` | Checks of the source that the tests cannot make (see [Tests](#tests)) |
+| `tools/build-left-hand-traffic.mjs` | Makes the outlines of the places that drive on the left (see [Deliberate differences in the engine](#deliberate-differences-in-the-engine)) |
 | `.github/workflows/ci.yml` | Runs the tests and the checks on GitHub for every push |
 
 ## Third-party code
@@ -284,6 +292,7 @@ The engine follows the structure of the original's Python code (commit `646f9d5`
 | [OSM Relatify](https://github.com/Zaczero/osm-relatify) | The application this one is derived from | [AGPL-3.0](https://github.com/Zaczero/osm-relatify/blob/main/LICENSE) |
 | [Bootstrap](https://getbootstrap.com/) | Page layout and controls | [MIT](https://github.com/twbs/bootstrap/blob/main/LICENSE) |
 | [Bootstrap Icons](https://icons.getbootstrap.com/) | The gear and the GitHub mark in the header | [MIT](https://github.com/twbs/icons/blob/main/LICENSE) |
+| [country-coder](https://github.com/rapideditor/country-coder) | The outlines of the places that drive on the left | [ISC](https://github.com/rapideditor/country-coder/blob/main/LICENSE.md) |
 | [MapLibre GL JS](https://maplibre.org/) | The map | [BSD 3-Clause](https://github.com/maplibre/maplibre-gl-js/blob/main/LICENSE.txt) |
 | [Pinhead](https://pinhead.ink/) | Map pins, icons and the egg in the logo | [CC0 1.0](https://github.com/waysidemapping/pinhead/blob/main/LICENSE) |
 | [Rapid](https://github.com/meta/Rapid) | The one-colour OpenStreetMap logo | [ISC](https://github.com/meta/Rapid/blob/main/LICENSE.md) |

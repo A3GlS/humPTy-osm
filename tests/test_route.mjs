@@ -660,6 +660,27 @@ test("a turning circle lets the route turn around", async () => {
     )
 })
 
+// The same street with a turning circle, in London: traffic keeps to the left,
+// so a bus going east serves the stops on the north side.
+test("where traffic keeps to the left, stops are served from the left", async () => {
+    const london = (east, north = 0) => [51.5 + north * STEP, -0.12 + east * STEP]
+    const { engine, query } = await load({
+        nodes: { 1: london(0), 2: london(1), 3: london(2), 101: london(1.5, -0.1), 102: london(0.5, 0.1) },
+        nodeTags: { 3: { highway: "turning_circle" }, 101: PLATFORM("South"), 102: PLATFORM("North") },
+        ways: { 10: { nodes: [1, 2], tags: ROAD }, 11: { nodes: [2, 3], tags: ROAD } },
+        relations: { 1: { tags: ROUTE_TAGS, members: [["node", 101, "platform"], ["node", 102, "platform"], ["way", 10, ""], ["way", 11, ""]] } },
+    })
+    const route = await engine.call("calc_route", { ...calcInput(1, query), startWay: "10", stopWay: "10" })
+
+    assert.deepEqual(wayIds(route), ["10", "11", "10"])
+    // north on the way out, south on the way back: the other way round from
+    // "a turning circle lets the route turn around"
+    assert.deepEqual(
+        route.busStops.map((c) => c.platform.name),
+        ["North", "South"],
+    )
+})
+
 test("choosing between two paths", () => {
     const path = (overrides) => ({ path: [1], visitedStops: new Map(), stopsCount: 0, almostStopsCount: 0, length: 100, completeLength: 100, angleSum: 0, ...overrides })
     const base = path({})

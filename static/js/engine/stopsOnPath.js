@@ -1,5 +1,6 @@
 // Places stops along ways: which way each stop is next to, how far from it,
 // and on which side.
+import { isLeftHandTraffic } from "./drivingSide.js"
 import { EARTH_RADIUS, haversineDistance, radiansPair, sameLatLng } from "./geo.js"
 import { bestOf } from "./stops.js"
 import { HaversineIndex } from "./spatial.js"
@@ -23,7 +24,7 @@ const interpolate = (startRad, stopRad, threshold) => {
 }
 
 // For each stop collection: the closest of the given ways.
-// -> [{ collection, sortIndex, neighborId, distanceFromNeighbor, rightHandSide }],
+// -> [{ collection, sortIndex, neighborId, distanceFromNeighbor, rightHandSide, leftHandTraffic }],
 // in the order of the ways and along each way.
 export const sortStopsOnPath = (collections, ways) => {
     if (collections.length === 0) return []
@@ -65,6 +66,8 @@ export const sortStopsOnPath = (collections, ways) => {
             neighborId: way.id,
             distanceFromNeighbor: distance * EARTH_RADIUS,
             rightHandSide: rightHandSide,
+            // where the stop is: a bus serves the stops on its left there
+            leftHandTraffic: isLeftHandTraffic(bestOf(collection).latLng),
         })
     }
 

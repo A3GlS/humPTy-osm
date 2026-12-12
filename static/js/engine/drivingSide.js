@@ -1,0 +1,24 @@
+// Which side of the road traffic keeps to at a place, from the outlines of the
+// places that drive on the left (leftHandTraffic.js). Everywhere else, and
+// out at sea, traffic keeps to the right. No DOM.
+import { LEFT_HAND_TRAFFIC } from "./leftHandTraffic.js"
+
+// Even-odd rule over a polygon's rings: a point in a hole crosses the outer
+// ring and the hole, and so counts as outside. ring: [lon, lat, lon, lat, ...]
+const crossings = (ring, lon, lat) => {
+    let count = 0
+    for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+        const [lonI, latI, lonJ, latJ] = [ring[i], ring[i + 1], ring[j], ring[j + 1]]
+        if (latI > lat !== latJ > lat && lon < ((lonJ - lonI) * (lat - latI)) / (latJ - latI) + lonI) count++
+    }
+    return count
+}
+
+const inPolygon = (rings, lon, lat) => rings.reduce((count, ring) => count + crossings(ring, lon, lat), 0) % 2 === 1
+
+// latLng: [lat, lon] -> true where traffic keeps to the left
+export const isLeftHandTraffic = ([lat, lon]) =>
+    LEFT_HAND_TRAFFIC.some(
+        ({ bbox: [minLon, minLat, maxLon, maxLat], polygons }) =>
+            lon >= minLon && lon <= maxLon && lat >= minLat && lat <= maxLat && polygons.some((rings) => inPolygon(rings, lon, lat)),
+    )

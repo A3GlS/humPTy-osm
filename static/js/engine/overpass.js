@@ -8,8 +8,6 @@ import { bestOf, buildStopCollections, stopFromData } from "./stops.js"
 import { TtlCache } from "./ttlCache.js"
 import { parseXml } from "./xml.js"
 
-// Stop sides assume right-hand traffic: https://github.com/watmildon/humPTy-osm/issues/6
-
 // Splits a list of elements at the "count" elements that end each part.
 export const splitByCount = (elements) => {
     const result = []
