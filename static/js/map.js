@@ -3,7 +3,8 @@
 // in mapView.js. Elsewhere in the page, positions are [lat, lon], as in the
 // data from the engine; MapLibre wants [lon, lat].
 import * as maplibregl from "../maplibre/maplibre-gl.mjs"
-import { readMapHash } from "./core/mapHash.js"
+import { initialMapView, readMapHash } from "./core/mapHash.js"
+import { KEY_PREFIX } from "./core/storageKeys.js"
 import { createElementFromHTML } from "./utils.js"
 
 export const toLngLat = (latLng) => [latLng[1], latLng[0]]
@@ -13,13 +14,23 @@ export const toLngLat = (latLng) => [latLng[1], latLng[0]]
 const OSM_ZOOM_OFFSET = 1
 const MAX_TILE_ZOOM = 19
 
-// --- initial view: an openstreetmap-like address hash ---
+// --- initial view: an openstreetmap-like address hash, else where it was left ---
 
-function getInitialMapView() {
-    return readMapHash(window.location.hash) ?? [52.232, 21.0068, 6] // default view
+// "map=zoom/lat/lon" of where the map was last, so that it opens there again
+const VIEW_STORAGE_KEY = `${KEY_PREFIX}mapView`
+
+const readSavedView = () => {
+    try {
+        return localStorage.getItem(VIEW_STORAGE_KEY)
+    } catch {
+        return null
+    }
 }
 
-const [defaultLat, defaultLng, defaultZoom] = getInitialMapView()
+// the first visit, without a view in the address: Washington State
+const DEFAULT_VIEW = [47.3, -120.5, 7]
+
+const [defaultLat, defaultLng, defaultZoom] = initialMapView(window.location.hash, readSavedView(), DEFAULT_VIEW)
 
 // --- base layers ---
 
@@ -93,8 +104,25 @@ export const openInOpenStreetMap = (path) => {
     window.open(`https://www.openstreetmap.org/${path}#${getLocationHash()}`, "_blank")
 }
 
+// The address follows the map, so that it can be copied or reloaded, but in
+// place: setting location.hash would add a history entry for every move, and
+// Back would step through them.
 map.on("moveend", () => {
-    window.location.hash = getLocationHash()
+    const view = getLocationHash()
+    if (window.location.hash !== `#${view}`) window.history.replaceState(window.history.state, "", `#${view}`)
+
+    try {
+        localStorage.setItem(VIEW_STORAGE_KEY, view)
+    } catch {
+        // storage is full or turned off: the map opens at the default next time
+    }
+})
+
+// A view typed into the address bar (or a link to one on this page) moves the
+// map there. replaceState above does not fire this.
+window.addEventListener("hashchange", () => {
+    const view = readMapHash(window.location.hash)
+    if (view) showOnMap([view[0], view[1]], view[2])
 })
 
 // prevent the browser's right-click menu from appearing over the map
@@ -171,6 +199,11 @@ layerSelect.firstElementChild.onchange = (e) => {
 map.addControl(control(layerSelect), "top-right")
 
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right")
+
+// zoom to where the user is, once a click (no following them around). The
+// browser asks for permission first; without geolocation the button is
+// disabled.
+map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: false }, trackUserLocation: false }), "top-right")
 map.addControl(new maplibregl.ScaleControl(), "bottom-left")
 
 // open in openstreetmap

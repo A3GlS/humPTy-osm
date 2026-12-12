@@ -256,6 +256,47 @@ if (state.canFinish) {
     console.log("     route has blocking warnings; summary not exercised")
 }
 
+// Moving the map keeps the address up to date, in place: no history entry for
+// each move. A view put in the address moves the map.
+const mapAddress = JSON.parse(
+    await evaluate(`(async () => {
+        const { map } = await import("/static/js/map.js")
+        const before = history.length
+        for (const center of [[-122.30, 47.60], [-122.31, 47.61], [-122.32, 47.62]]) map.jumpTo({ center, zoom: 14 })
+        const afterMoves = { added: history.length - before, hash: location.hash }
+        location.hash = "#map=12/47.500000/-122.200000"
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        const { lat, lng } = map.getCenter()
+        return JSON.stringify({ ...afterMoves, typed: [lat, lng] })
+    })()`),
+)
+console.log(`     map address: ${JSON.stringify(mapAddress)}`)
+if (mapAddress.added !== 0) await fail(`moving the map added ${mapAddress.added} history entries`)
+if (mapAddress.hash !== "#map=15/47.620000/-122.320000") await fail(`the address does not follow the map: ${mapAddress.hash}`)
+if (Math.abs(mapAddress.typed[0] - 47.5) > 1e-6 || Math.abs(mapAddress.typed[1] + 122.2) > 1e-6)
+    await fail(`the map did not move to the view put in the address: ${mapAddress.typed}`)
+const savedView = await evaluate(`localStorage.getItem("humpty.mapView")`)
+if (savedView !== "map=12/47.500000/-122.200000") await fail(`the map view is not kept for next time: ${savedView}`)
+
+// The locate button moves the map to where the browser says the user is.
+const HERE = { latitude: 47.25, longitude: -122.45, accuracy: 50 }
+await send("Browser.grantPermissions", { permissions: ["geolocation"], origin: `http://127.0.0.1:${serverPort}` })
+await send("Emulation.setGeolocationOverride", HERE)
+await evaluate(`document.querySelector(".maplibregl-ctrl-geolocate").click()`)
+await waitFor(
+    "map moved to the user's location",
+    `(async () => { const { map } = await import("/static/js/map.js"); const c = map.getCenter(); return !map.isMoving() && Math.abs(c.lat - ${HERE.latitude}) < 0.01 && Math.abs(c.lng - ${HERE.longitude}) < 0.01 })()`,
+    10000,
+)
+
+// Opened again without a view in the address, the map is where it was left.
+await send("Page.navigate", { url: `http://127.0.0.1:${serverPort}/` })
+await waitFor("page opened again", `document.readyState === "complete" && document.querySelector(".maplibregl-canvas") !== null`, 30000)
+const reopened = JSON.parse(await evaluate(`(async () => { const c = (await import("/static/js/map.js")).map.getCenter(); return JSON.stringify([c.lat, c.lng]) })()`))
+console.log(`     reopened at ${reopened.map((x) => x.toFixed(4)).join(", ")}`)
+if (Math.abs(reopened[0] - HERE.latitude) > 0.01 || Math.abs(reopened[1] - HERE.longitude) > 0.01)
+    await fail(`the map did not open where it was left: ${reopened}`)
+
 if (pageErrors.length > 0) await fail(`uncaught errors on the page:\n${pageErrors.join("\n")}`)
 
 console.log("smoke test passed")

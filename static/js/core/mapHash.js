@@ -15,3 +15,9 @@ export const readMapHash = (hash) => {
     const view = [Number.parseFloat(lat), Number.parseFloat(lng), Number.parseInt(zoom, 10)]
     return Math.abs(view[0]) <= 90 && Math.abs(view[1]) <= 180 ? view : null
 }
+
+// The view to open the map at: the one in the address (a link to a place),
+// else the one the map was left at last time (savedView: a "map=..." string
+// as kept in storage, or null), else fallback.
+// -> [lat, lng, zoom]
+export const initialMapView = (hash, savedView, fallback) => readMapHash(hash) ?? (savedView ? readMapHash(savedView) : null) ?? fallback
