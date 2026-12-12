@@ -49,6 +49,7 @@ node tests/browser_smoke.mjs --overpass   # the same, downloading with Overpass
 | `test_start_params.mjs` | What the page's address asks for at start-up: a relation, loading it, going on to the summary (page code) |
 | `test_map_hash.mjs` | The map view in the address hash, and rejecting coordinates outside the world (page code) |
 | `test_storage_keys.mjs` | Moving what the browser stored under the old name's keys to the new ones (page code) |
+| `test_auth.mjs` | The OpenStreetMap login: the redirect URI the page sends, and the token exchange |
 | `test_parity.mjs` | Real routes with recorded traffic, compared with stored results. Skipped without the recordings |
 
 `npm run check` covers what the tests cannot reach. The tests only load the modules that run
