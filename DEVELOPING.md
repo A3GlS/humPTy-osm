@@ -41,6 +41,9 @@ node tests/browser_smoke.mjs --overpass   # the same, downloading with Overpass
 | `test_light_rail.mjs` | A tram route over light rail track: downloaded and driven on, from Overpass and from Postpass; other track is not |
 | `test_hidden_members.mjs` | The relation's own stops shown whatever their name, kind or place, and its members that are not loaded kept where they are, from Overpass and from Postpass, through an edit, a split and the osmChange |
 | `test_restrictions.mjs` | The other relations of a way the route splits, on the test maps (see below): restrictions, destination signs and the like updated, broken and unsupported ones left alone with a warning, and a split roundabout |
+| `test_driving_side.mjs` | Which side of the road traffic keeps to, by where the route is |
+| `test_stop_grouping.mjs` | Which stop collections are on the route as it is on OpenStreetMap, and the relation's stops that fit none of them |
+| `test_warnings.mjs` | The checks on a calculated route, where they need more than the routes of `test_route.mjs` can show |
 | `test_ordering.mjs` | Merging download cells into boxes, and the order of things that are otherwise equal |
 | `test_history.mjs` | Undo and redo, also when ways are cut differently in between, and the draft that keeps them (page code) |
 | `test_way_pieces.mjs` | Carrying the selection over when ways are cut differently (page code) |
