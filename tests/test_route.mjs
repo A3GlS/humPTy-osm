@@ -3,6 +3,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { createEngine } from "../static/js/engine/engine.js"
+import { onewayOf } from "../static/js/engine/overpass.js"
 import { angleBetweenWays, searchRoute, selectBest } from "../static/js/engine/route.js"
 import { parseXml } from "../static/js/engine/xml.js"
 import { calcInput } from "./parity/scenarios.mjs"
@@ -208,7 +209,7 @@ test("a one-way street against the route stops it", async () => {
     const definition = street()
     definition.ways[11] = { nodes: [4, 3], tags: { ...ROAD, oneway: "yes" } }
     const { engine, query } = await load(definition)
-    assert.equal(query.ways["11"].oneway, true)
+    assert.equal(query.ways["11"].oneway, 1)
     const route = await engine.call("calc_route", calcInput(1, query))
 
     assert.deepEqual(wayIds(route), ["10"])
@@ -227,6 +228,70 @@ test("a one-way street against the route stops it", async () => {
     assert.deepEqual([...route.warnings[0].extra].sort(), ["11", "12"])
     assert.deepEqual([...route.warnings[2].extra].sort(), ["102", "103"])
     assert.deepEqual([...route.warnings[4].extra].sort(), ["102", "103"])
+})
+
+// https://github.com/watmildon/humPTy-osm/issues/17
+test("which way a way may be driven: 1 as drawn, -1 against it, 0 both", () => {
+    const cases = [
+        [{}, 0],
+        [{ oneway: "yes" }, 1],
+        [{ oneway: "-1" }, -1],
+        [{ oneway: "no" }, 0],
+        // the direction changes during the day: either may be the one
+        [{ oneway: "alternating" }, 0],
+        [{ oneway: "reversible" }, 0],
+        [{ oneway: "1" }, 0],
+        [{ junction: "roundabout" }, 1],
+        [{ junction: "roundabout", oneway: "no" }, 0],
+        [{ junction: "roundabout", oneway: "-1" }, -1],
+        // buses first, then public service vehicles, then everyone
+        [{ oneway: "yes", "oneway:bus": "no" }, 0],
+        [{ oneway: "yes", "oneway:psv": "no" }, 0],
+        [{ oneway: "no", "oneway:bus": "-1" }, -1],
+        [{ "oneway:psv": "yes", "oneway:bus": "no" }, 0],
+        [{ oneway: "yes", "oneway:psv": "-1" }, -1],
+    ]
+    for (const [tags, expected] of cases) assert.equal(onewayOf(tags), expected, JSON.stringify(tags))
+})
+
+test("a oneway=-1 street drawn against the route is driven along it", async () => {
+    const definition = street()
+    definition.ways[11] = { nodes: [4, 3], tags: { ...ROAD, oneway: "-1" } }
+    const { engine, query } = await load(definition)
+    assert.equal(query.ways["11"].oneway, -1)
+    const route = await engine.call("calc_route", calcInput(1, query))
+
+    assert.deepEqual(wayIds(route), ["10", "11", "12"])
+    assert.deepEqual(
+        route.ways.map((w) => w.reversed_latLngs),
+        [false, true, false],
+    )
+    // nothing to fix: the relation already has this route
+    assert.deepEqual(messages(route), ["The route is unchanged"])
+})
+
+test("a oneway=-1 street drawn along the route stops it", async () => {
+    const definition = street()
+    definition.ways[11] = { nodes: [3, 4], tags: { ...ROAD, oneway: "-1" } }
+    const { engine, query } = await load(definition)
+    const route = await engine.call("calc_route", calcInput(1, query))
+
+    assert.deepEqual(wayIds(route), ["10"])
+    assert.ok(messages(route).includes("Some ways are not used"))
+})
+
+test("a reversible street is driven either way", async () => {
+    for (const nodes of [
+        [3, 4],
+        [4, 3],
+    ]) {
+        const definition = street()
+        definition.ways[11] = { nodes, tags: { ...ROAD, oneway: "reversible" } }
+        const { engine, query } = await load(definition)
+        assert.equal(query.ways["11"].oneway, 0)
+        const route = await engine.call("calc_route", calcInput(1, query))
+        assert.deepEqual(wayIds(route), ["10", "11", "12"], String(nodes))
+    }
 })
 
 test("a member way off the route is reported", async () => {

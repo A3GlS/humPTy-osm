@@ -154,12 +154,15 @@ export const isRoutable = (tags, routeType) => {
     return (highwayValid || (highwayDesignatedValid && accessDesignated)) && (serviceValid || accessDesignated) && accessValid && noAreaValid
 }
 
-export const isOneway = (tags) => {
-    // Only "yes" counts; -1, alternating and reversible: https://github.com/watmildon/humPTy-osm/issues/17
-    if ("oneway:bus" in tags) return tags["oneway:bus"] === "yes"
-    if ("oneway:psv" in tags) return tags["oneway:psv"] === "yes"
-    if ("oneway" in tags) return tags.oneway === "yes"
-    return tags.junction === "roundabout"
+// Which way buses may drive along a way: 1 in the direction it is drawn, -1
+// against it, 0 both ways (https://github.com/watmildon/humPTy-osm/issues/17).
+// oneway:bus, then oneway:psv, then oneway, each yes, -1 or no. alternating and
+// reversible (the direction changes during the day), and any other value,
+// count as both ways. A roundabout is one-way unless tagged otherwise.
+const ONEWAY_VALUES = { yes: 1, "-1": -1 }
+export const onewayOf = (tags) => {
+    for (const key of ["oneway:bus", "oneway:psv", "oneway"]) if (key in tags) return ONEWAY_VALUES[tags[key]] ?? 0
+    return tags.junction === "roundabout" ? 1 : 0
 }
 
 export const isRoundabout = (tags) => tags.junction === "roundabout"
@@ -511,7 +514,7 @@ export class Overpass {
             ways.set(piece.id, {
                 id: piece.id,
                 member: relationWayMembers.has(Number(piece.id.split("_")[0])),
-                oneway: isOneway(piece.tags),
+                oneway: onewayOf(piece.tags),
                 roundabout: isRoundabout(piece.tags),
                 nodes: piece.nodes,
                 latLngs: latLngs,

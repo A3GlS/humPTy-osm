@@ -286,7 +286,7 @@ Matching the original's output is no longer a goal. Compared with the original a
 The engine follows the structure of the original's Python code (commit `646f9d5`): `overpass.js`,
 `route.js`, `relationBuilder.js`, `warnings.js` and `stops.js` correspond to `overpass.py`,
 `cython_lib/route.py`, `relation_builder.py`, `route_warnings.py` and
-`bus_collection_builder.py`, and `engine.js` to `main.py`. It differs on purpose in five places:
+`bus_collection_builder.py`, and `engine.js` to `main.py`. It differs on purpose in six places:
 
 - Download cells are merged into boxes along rows first or columns first, whichever gives fewer
   boxes. The original always merges rows first.
@@ -314,6 +314,11 @@ The engine follows the structure of the original's Python code (commit `646f9d5`
   [leftHandTraffic.js](static/js/engine/leftHandTraffic.js), made from the borders of
   [country-coder](https://github.com/rapideditor/country-coder) (which iD and Rapid use) by
   `node tools/build-left-hand-traffic.mjs <borders.json> <commit>`, which says how in its comment.
+- A way tagged `oneway=-1` is one-way against the direction it is drawn in (`oneway:bus` and
+  `oneway:psv` too); a way's `oneway` is 1, -1 or 0 (both ways), and the map's arrows point the
+  way traffic goes ([#17](https://github.com/watmildon/humPTy-osm/issues/17)). The original
+  counted only `yes`, so it routed `-1` as two-way. `alternating`, `reversible` and other values
+  are two-way in both.
 
 ## Layout
 

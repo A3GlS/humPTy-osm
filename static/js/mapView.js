@@ -28,14 +28,14 @@ const push = (name) => {
 let shownWays = new Map() // id -> way
 let shownStops = [] // as given to showStops
 
-// ways: [{ id, latLngs, member, oneway }]
+// ways: [{ id, latLngs, member, oneway }], oneway: 1 along the way, -1 against it, 0 both ways
 export const showWays = (ways) => {
     shownWays = new Map(ways.map((way) => [way.id, way]))
     setHoveredWay(null)
     data.ways = collection(
         ways.map((way) => ({
             type: "Feature",
-            properties: { id: way.id, member: way.member, oneway: Boolean(way.oneway) },
+            properties: { id: way.id, member: way.member, oneway: way.oneway ?? 0 },
             geometry: { type: "LineString", coordinates: way.latLngs.map(toLngLat) },
         })),
     )
@@ -408,9 +408,11 @@ mapReady.then(async () => {
         id: "ways-arrows",
         type: "symbol",
         source: "ways",
-        filter: ["boolean", ["get", "oneway"], false],
+        filter: ["!=", ["get", "oneway"], 0],
         layout: {
             ...icon,
+            // the arrows follow the line as it is drawn: turned round where traffic goes against it
+            "icon-rotate": ["case", ["==", ["get", "oneway"], -1], 180, 0],
             "symbol-placement": "line",
             "symbol-spacing": 70,
             "icon-image": ["case", isMember, "arrow-member", "arrow-other"],

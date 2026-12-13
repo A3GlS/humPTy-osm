@@ -91,8 +91,9 @@ export const buildGraph = (ways) => {
             for (const connectedId of way.connectedTo) {
                 const connected = ways.get(connectedId)
                 if (!connected) continue // not a member
-                if (sameLatLng(latLng, connected.latLngs[0])) connections.push(graph.get(connectedId).start)
-                else if (sameLatLng(latLng, last(connected.latLngs)) && !connected.oneway) connections.push(graph.get(connectedId).end)
+                // entered at its first node it is driven forwards, at its last backwards
+                if (sameLatLng(latLng, connected.latLngs[0]) && connected.oneway !== -1) connections.push(graph.get(connectedId).start)
+                else if (sameLatLng(latLng, last(connected.latLngs)) && connected.oneway !== 1) connections.push(graph.get(connectedId).end)
             }
             return connections
         }
@@ -101,11 +102,11 @@ export const buildGraph = (ways) => {
 
         start.connectedTo = connectionsAt(way.latLngs[0])
         // U-turn at the start: also connect to ways at the end
-        if (way.turn_in_place_start && !way.oneway) start.connectedTo.push(...connectionsAt(last(way.latLngs)))
+        if (way.turn_in_place_start && way.oneway !== 1) start.connectedTo.push(...connectionsAt(last(way.latLngs)))
 
         end.connectedTo = connectionsAt(last(way.latLngs))
         // U-turn at the end: also connect to ways at the start
-        if (way.turn_in_place_end) end.connectedTo.push(...connectionsAt(way.latLngs[0]))
+        if (way.turn_in_place_end && way.oneway !== -1) end.connectedTo.push(...connectionsAt(way.latLngs[0]))
 
         order.push(start, end)
     }
