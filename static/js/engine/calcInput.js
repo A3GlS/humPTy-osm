@@ -1,6 +1,12 @@
 // Builds the input of calc_route from what query returned and what the user
 // chose since. The page, the tests and scripts all use this one function.
 
+// What the user can choose for a stop, which overrides every other rule for
+// its role (relationBuilder.js, buildMembers): served both ways (the plain
+// role), entry only or exit only. A collection carries the choice as
+// `entryExit`; one without it gets its role by those rules.
+export const ENTRY_EXIT_CHOICES = ["entry_and_exit", "entry_only", "exit_only"]
+
 // The base way of a piece id ("123_2_5" -> "123"), or null for a way that was
 // not cut into pieces.
 const pieceBase = (id) => {
@@ -9,8 +15,16 @@ const pieceBase = (id) => {
 }
 
 // ways: every loaded way, { id: way }, with `member` set for those on the route.
-// busStops: every loaded stop collection, with `member` set likewise.
+// busStops: every loaded stop collection, with `member` set likewise, and
+// `entryExit` where the user chose one (see ENTRY_EXIT_CHOICES).
 // startWay, stopWay: ids of the first and the last way of the route.
+//
+// The calculation also gets what was loaded at all, on the route or not:
+// loaded.ways, the OSM ids of the ways ("123", also for its pieces), and
+// loaded.stops, the elements of the stop collections ("node/1"). A member of
+// the relation that is in neither was not loaded, and is kept as it is; one
+// that was loaded and is not on the route is taken out
+// (https://github.com/watmildon/humPTy-osm/issues/19).
 //
 // The calculation gets the ways on the route, and with them the other pieces
 // of every way that is on the route in part: the change has to split such a
@@ -45,5 +59,9 @@ export const buildCalcInput = ({ relationId, ways, busStops, startWay, stopWay, 
         ways: selected,
         busStops: busStops.filter((collection) => collection.platform?.member || collection.stop?.member),
         tags: tags,
+        loaded: {
+            ways: [...new Set(Object.keys(ways).map((id) => pieceBase(id) ?? id))],
+            stops: [...new Set(busStops.flatMap((c) => [c.platform, c.stop]).filter(Boolean).map((element) => `${element.type}/${element.id}`))],
+        },
     }
 }

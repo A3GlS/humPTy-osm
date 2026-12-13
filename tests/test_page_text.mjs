@@ -4,7 +4,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { describeDataAge, describeEngineError, describeEngineErrorHtml, escapeHtml, getBusCollectionName, styleStopName } from "../static/js/core/text.js"
+import { describeDataAge, describeEngineError, describeEngineErrorHtml, escapeHtml, getBusCollectionName, hiddenMembersHtml, stopLabel, styleStopName } from "../static/js/core/text.js"
 
 test("escapeHtml leaves no character that can start markup or end an attribute", () => {
     assert.equal(escapeHtml(`<img src=x onerror="alert(1)">`), "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;")
@@ -31,6 +31,46 @@ test("a stop is named after the longer of its two names, the platform's on a tie
 test("a stop without a name says so, in markup of the page's own", () => {
     assert.equal(getBusCollectionName(named("", "")), "<i>Unnamed</i>")
     assert.equal(getBusCollectionName(named(null, null)), "<i>Unnamed</i>")
+})
+
+test("an unnamed stop says what it is, by the element it is known by", () => {
+    const kind = (platform, stop) => ({
+        platform: platform && { name: "", public_transport: platform },
+        stop: stop && { name: "", public_transport: stop },
+    })
+    assert.equal(getBusCollectionName(kind("platform", null)), "<i>Unnamed platform</i>")
+    assert.equal(getBusCollectionName(kind(null, "stop_position")), "<i>Unnamed stop position</i>")
+    assert.equal(getBusCollectionName(kind("platform", "stop_position")), "<i>Unnamed platform</i>")
+    assert.equal(getBusCollectionName(kind("<b>x</b>", null)), "<i>Unnamed</i>", "an unknown kind is not shown")
+})
+
+test("a stop in the label of a change: by its name, or as an unnamed stop", () => {
+    assert.equal(stopLabel(named("Main St", null)), "stop Main St")
+    assert.equal(stopLabel(named("", "Depot")), "stop Depot")
+    assert.equal(stopLabel(named("", "")), "unnamed stop")
+    assert.equal(stopLabel(named(null, null)), "unnamed stop")
+})
+
+test("the members that are not loaded are listed as links, with their roles as text", () => {
+    assert.equal(
+        hiddenMembersHtml([
+            { type: "node", id: 9, role: "" },
+            { type: "relation", id: 88, role: "platform" },
+        ]),
+        '<ul class="warning-members">' +
+            '<li><a href="https://www.openstreetmap.org/node/9" target="_blank" rel="noopener">node/9</a> (no role)</li>' +
+            '<li><a href="https://www.openstreetmap.org/relation/88" target="_blank" rel="noopener">relation/88</a> (platform)</li>' +
+            "</ul>",
+    )
+    // a role is written by anyone; type and id are checked, not escaped
+    const html = hiddenMembersHtml([
+        { type: "way", id: 5, role: `<img src=x onerror="alert(1)">` },
+        { type: "javascript:alert(1)//", id: 1, role: "" },
+        { type: "node", id: "1 onclick=x", role: "" },
+    ])
+    assert.equal(html, '<ul class="warning-members"><li><a href="https://www.openstreetmap.org/way/5" target="_blank" rel="noopener">way/5</a> (&lt;img src=x onerror=&quot;alert(1)&quot;&gt;)</li></ul>')
+    assert.equal(hiddenMembersHtml([]), "")
+    assert.equal(hiddenMembersHtml(undefined), "")
 })
 
 test("a hostile stop name comes out as text", () => {

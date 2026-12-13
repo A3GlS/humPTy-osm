@@ -37,6 +37,11 @@ const STOP_AREA_QUERY =
     "out tags center qt;" +
     "out count;"
 
+// The railway values of the track a tram route can run on: tram track, and
+// light rail track, which trams share in places (a bridge, a tunnel, a trunk
+// line). Other track (rail, narrow gauge, subway) is not loaded.
+export const TRAM_TRACK = ["tram", "light_rail"]
+
 // Seven parts, each ended by a count: ways, their nodes, turning circles, stops
 // and platforms, stop areas, stop area platforms, stop area stop positions.
 export const buildQuery = (cellBbs, cellBbsExpanded, timeout, routeType) => {
@@ -56,7 +61,7 @@ export const buildQuery = (cellBbs, cellBbsExpanded, timeout, routeType) => {
             `node[public_transport=stop_position][name](${bb});` +
             "out tags center qt;"
     } else if (routeType === "tram") {
-        waysFilter = (bb) => `way[railway=tram](${bb});`
+        waysFilter = (bb) => `way[railway~"^(${TRAM_TRACK.join("|")})$"](${bb});`
         stopsFilter = (bb) =>
             `node[railway=tram_stop][public_transport=stop_position][name](${bb});` +
             "out tags center qt;" +
@@ -466,13 +471,18 @@ export class Overpass {
 
     // Downloads the area of the relation (downloadTargets null), or the given
     // cells in addition to the ones in downloadHistory.
+    // version: the relation's version, so that a changed relation is not
+    // answered from the cache. memberStops: (Set of the OSM ids of the ways
+    // downloaded as roads) -> promise of the relation's own stops and
+    // platforms, as the download gives stops (see memberStops.js). They are
+    // shown whatever their name, kind or place.
     // -> { bounds, downloadHistory, downloadTriggers, ways (Map), idMap (Map), stopCollections }
-    queryRelation(relationId, downloadHistory, downloadTargets, routeType) {
-        const key = JSON.stringify([relationId, downloadHistory, downloadTargets, routeType])
-        return this.relationCache.get(key, () => this._queryRelation(relationId, downloadHistory, downloadTargets, routeType))
+    queryRelation(relationId, downloadHistory, downloadTargets, routeType, { version = null, memberStops = async () => [] } = {}) {
+        const key = JSON.stringify([relationId, version, downloadHistory, downloadTargets, routeType])
+        return this.relationCache.get(key, () => this._queryRelation(relationId, downloadHistory, downloadTargets, routeType, memberStops))
     }
 
-    async _queryRelation(relationId, downloadHistory, downloadTargets, routeType) {
+    async _queryRelation(relationId, downloadHistory, downloadTargets, routeType, memberStops) {
         let relationWayMembers
         let cells
 
@@ -536,12 +546,26 @@ export class Overpass {
             })
         }
 
-        let elementsEx = preprocessElements([...stopAreaPlatformElements, ...stopAreaStopPositionElements, ...stopElements])
+        const downloaded = preprocessElements([...stopAreaPlatformElements, ...stopAreaStopPositionElements, ...stopElements])
+        let elementsEx = downloaded
         if (routeType === "bus") elementsEx = elementsEx.filter((e) => isBusExplicit(e.tags) || !isAnyRailRelated(e.tags))
         else if (routeType === "tram") elementsEx = elementsEx.filter((e) => isTramElement(e.tags))
 
-        const stopCollections = buildStopCollections(elementsEx.map(stopFromData)).filter((c) =>
-            bbs.some((bb) => bboxContains(bb, bestOf(c).latLng)),
+        // The relation's own stops and platforms are shown whatever the
+        // filters say. One that was downloaded keeps the tags it got from its
+        // stop area.
+        const members = await memberStops(new Set(idMap.keys()))
+        const memberKeys = new Set(members.map((e) => `${e.type}/${e.id}`))
+        const shown = new Set(elementsEx.map((e) => `${e.type}/${e.id}`))
+        const downloadedByKey = new Map(downloaded.map((e) => [`${e.type}/${e.id}`, e]))
+        for (const member of members) {
+            const key = `${member.type}/${member.id}`
+            if (!shown.has(key)) elementsEx.push(downloadedByKey.get(key) ?? member)
+        }
+
+        const isMember = (element) => element !== null && memberKeys.has(`${element.type}/${element.id}`)
+        const stopCollections = buildStopCollections(elementsEx.map(stopFromData), memberKeys).filter(
+            (c) => bbs.some((bb) => bboxContains(bb, bestOf(c).latLng)) || isMember(c.platform) || isMember(c.stop),
         )
 
         const bounds = {

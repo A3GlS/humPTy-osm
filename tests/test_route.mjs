@@ -627,7 +627,7 @@ test("using part of a way splits it, in every relation it belongs to", async () 
         route.extraWaysToUpdate.map((way) => way.id),
         ["20_2_3", "20_3_3"],
     )
-    assert.deepEqual(memberList(route).slice(-1), ["way/20_1_3:"])
+    assert.deepEqual(memberList(route).slice(-1), ["way/20_1_2:"])
 
     const osc = await engine.call("download_osm_change", { relationId: 1, route, tags: query.tags })
     const change = parseXml(osc, { forceList: ["way", "relation", "member", "nd", "tag"] }).osmChange
@@ -641,10 +641,7 @@ test("using part of a way splits it, in every relation it belongs to", async () 
     assert.deepEqual(refs(change.modify.way[0]), ["1", "2", "3"])
     assert.deepEqual(
         change.create.way.map((way) => [way["@id"], refs(way), way["@version"]]),
-        [
-            ["-1", ["3", "4"], undefined],
-            ["-2", ["4", "5", "6"], undefined],
-        ],
+        [["-1", ["3", "4", "5", "6"], undefined]],
     )
     for (const way of [...change.create.way, ...change.modify.way]) {
         assert.deepEqual(way.tag, [
@@ -658,10 +655,10 @@ test("using part of a way splits it, in every relation it belongs to", async () 
     assert.deepEqual([...relations.keys()].sort(), ["1", "2", "3", "4"])
     assert.deepEqual(members(relations.get("1")), ["node/101:platform_entry_only", "node/102:platform", "node/103:platform_exit_only", "way/20:"])
     // in the order of travel: towards way 21, and coming from it
-    assert.deepEqual(members(relations.get("2")), ["way/20:forward", "way/-1:forward", "way/-2:forward", "way/21:forward"])
-    assert.deepEqual(members(relations.get("3")), ["way/21:", "way/-2:", "way/-1:", "way/20:", "node/101:"])
+    assert.deepEqual(members(relations.get("2")), ["way/20:forward", "way/-1:forward", "way/21:forward"])
+    assert.deepEqual(members(relations.get("3")), ["way/21:", "way/-1:", "way/20:", "node/101:"])
     // relation 4 has no other member: it gets all the pieces too, in order
-    assert.deepEqual(members(relations.get("4")), ["way/20:street", "way/-1:street", "way/-2:street"])
+    assert.deepEqual(members(relations.get("4")), ["way/20:street", "way/-1:street"])
     assert.equal(relations.get("2")["@version"], "3")
 
     // The query for those relations lists the split way.
@@ -765,7 +762,7 @@ test("incomplete pieces of a split way are refused", async () => {
     assert.ok(result.error.detail.startsWith("Split ways are not complete"), result.error.detail)
 })
 
-test("a roundtrip starts and ends at the same stop", async () => {
+test("a roundtrip's path ends where it starts", async () => {
     // a square block: 1 - 2 - 3 - 4 - back to 1, one-way
     const corners = { 1: at(0), 2: at(1), 3: at(1, 1), 4: at(0, 1), 101: at(0.5, -0.1), 102: at(1.1, 0.5) }
     const oneway = { ...ROAD, oneway: "yes" }
@@ -789,9 +786,695 @@ test("a roundtrip starts and ends at the same stop", async () => {
 
     assert.deepEqual(wayIds(route), ["10", "11", "12", "13"])
     assert.deepEqual(route.latLngs[0], route.latLngs.at(-1))
-    // the last stop is also listed first, and no stop is entry or exit only
-    assert.deepEqual(memberList(route).slice(0, 3), ["node/102:platform", "node/101:platform", "node/102:platform"])
+    // no stop is entry or exit only; the relation lists each stop once and the
+    // path ends on another way than it starts on, so no stop is listed twice
+    // (https://github.com/watmildon/humPTy-osm/issues/13)
+    assert.deepEqual(memberList(route).slice(0, 3), ["node/101:platform", "node/102:platform", "way/10:"])
     assert.ok(!messages(route).includes("The route is not a valid roundtrip"))
+})
+
+// https://github.com/watmildon/humPTy-osm/issues/13
+// The same square block, one-way round, with a platform on each of its first
+// three sides and a stop position by the first: a roundtrip lists a stop at
+// both ends only when something says it starts and ends there. The stop
+// position is on the road (node 5), or beside it (node 6), where the route
+// does not pass over it.
+const square = (stopMembers, { roundtrip = "yes", ways = [10, 11, 12, 13], trailing = [], stopBesideRoad = false } = {}) => ({
+    nodes: { 1: at(0), 2: at(1), 3: at(1, 1), 4: at(0, 1), 5: at(0.5), 6: at(0.5, -0.05), 101: at(0.5, -0.1), 102: at(1.1, 0.5), 103: at(0.5, 1.1) },
+    nodeTags: {
+        [stopBesideRoad ? 6 : 5]: { public_transport: "stop_position", bus: "yes", name: "South" },
+        101: PLATFORM("South"),
+        102: PLATFORM("East"),
+        103: PLATFORM("North"),
+    },
+    ways: {
+        10: { nodes: [1, 5, 2], tags: { ...ROAD, oneway: "yes" } },
+        11: { nodes: [2, 3], tags: { ...ROAD, oneway: "yes" } },
+        12: { nodes: [3, 4], tags: { ...ROAD, oneway: "yes" } },
+        13: { nodes: [4, 1], tags: { ...ROAD, oneway: "yes" } },
+    },
+    relations: {
+        1: {
+            tags: { ...ROUTE_TAGS, roundtrip },
+            members: [...stopMembers, ...ways.map((id) => ["way", id, ""]), ...trailing],
+        },
+    },
+})
+const stopMembersOf = (route) => memberList(route).filter((m) => m.startsWith("node/"))
+const unchanged = (route) => route.warnings.some((w) => w.code === "unchanged")
+// South at both ends, by its stop position and its platform
+const SOUTH_AT_BOTH_ENDS = [
+    ["node", 5, "stop"],
+    ["node", 101, "platform"],
+    ["node", 102, "platform"],
+    ["node", 103, "platform"],
+    ["node", 5, "stop"],
+    ["node", 101, "platform"],
+]
+const EACH_ONCE = SOUTH_AT_BOTH_ENDS.slice(0, 4)
+
+test("a roundtrip relation that already lists a stop at both ends keeps it, right or wrong", async () => {
+    // North at both ends. That is also what the original application made of
+    // a route that starts at South (see upstream relation 2857), and the
+    // member list cannot tell the two apart: such a relation stays as it is,
+    // and the editor no longer makes one.
+    const { engine, query } = await load(square([["node", 103, "platform"], ...EACH_ONCE]))
+    const route = await engine.call("calc_route", { ...calcInput(1, query), stopWay: "13" })
+
+    assert.deepEqual(stopMembersOf(route), ["node/103:platform", "node/5:stop", "node/101:platform", "node/102:platform", "node/103:platform"])
+    assert.ok(unchanged(route), messages(route).join())
+})
+
+test("a roundtrip that lists its first stop at both ends keeps it there, by stop position or platform", async () => {
+    let { engine, query } = await load(square(SOUTH_AT_BOTH_ENDS))
+    let route = await engine.call("calc_route", { ...calcInput(1, query), stopWay: "13" })
+    assert.deepEqual(stopMembersOf(route), ["node/5:stop", "node/101:platform", "node/102:platform", "node/103:platform", "node/5:stop", "node/101:platform"])
+    assert.ok(unchanged(route), messages(route).join())
+
+    // the stop position first and the platform of the same stop last: the
+    // same stop at both ends, listed with both
+    ;({ engine, query } = await load(square([...EACH_ONCE, ["node", 101, "platform"]])))
+    route = await engine.call("calc_route", { ...calcInput(1, query), stopWay: "13" })
+    assert.deepEqual(stopMembersOf(route), ["node/5:stop", "node/101:platform", "node/102:platform", "node/103:platform", "node/5:stop", "node/101:platform"])
+})
+
+test("a roundtrip lists each stop once when its first and last stop differ", async () => {
+    // the relation has each stop once, and the path ends on another way than
+    // it starts on: no stop is added at either end
+    let { engine, query } = await load(square(EACH_ONCE))
+    let route = await engine.call("calc_route", { ...calcInput(1, query), stopWay: "13" })
+    assert.deepEqual(stopMembersOf(route), ["node/5:stop", "node/101:platform", "node/102:platform", "node/103:platform"])
+    assert.ok(unchanged(route), messages(route).join())
+
+    // the relation lists a stop at both ends that is now in the middle
+    ;({ engine, query } = await load(
+        square([
+            ["node", 102, "platform"],
+            ["node", 103, "platform"],
+            ["node", 5, "stop"],
+            ["node", 101, "platform"],
+            ["node", 102, "platform"],
+        ]),
+    ))
+    route = await engine.call("calc_route", { ...calcInput(1, query), stopWay: "13" })
+    assert.deepEqual(stopMembersOf(route), ["node/5:stop", "node/101:platform", "node/102:platform", "node/103:platform"])
+})
+
+test("a roundtrip lists a stop at both ends only when its path comes back to where it starts", async () => {
+    // South at both ends of the relation, but the route now ends after North
+    const { engine, query } = await load(square(SOUTH_AT_BOTH_ENDS))
+    const route = await engine.call("calc_route", calcInput(1, query, { deselect: new Set(["13"]), stopWay: "12" }))
+    assert.deepEqual(wayIds(route), ["10", "11", "12"])
+    assert.deepEqual(stopMembersOf(route), ["node/5:stop", "node/101:platform", "node/102:platform", "node/103:platform"])
+})
+
+test("a stop position at one end and its platform at the other are not a stop listed at both ends", async () => {
+    // nothing is listed twice: South's stop position comes last, after the ways
+    const { engine, query } = await load(
+        square(
+            [
+                ["node", 101, "platform"],
+                ["node", 102, "platform"],
+                ["node", 103, "platform"],
+            ],
+            { trailing: [["node", 5, "stop"]] },
+        ),
+    )
+    const route = await engine.call("calc_route", { ...calcInput(1, query), stopWay: "13" })
+    assert.deepEqual(route.latLngs[0], route.latLngs.at(-1))
+    assert.deepEqual(stopMembersOf(route), ["node/5:stop", "node/101:platform", "node/102:platform", "node/103:platform"])
+})
+
+test("a stop listed at both ends by a stop position the route does not pass over is found by its platform", async () => {
+    const { engine, query } = await load(
+        square(
+            [
+                ["node", 6, "stop"],
+                ["node", 101, "platform"],
+                ["node", 102, "platform"],
+                ["node", 103, "platform"],
+                ["node", 6, "stop"],
+                ["node", 101, "platform"],
+            ],
+            { stopBesideRoad: true },
+        ),
+    )
+    assert.ok(query.busStops.some((c) => c.stop?.id === "6" && c.platform?.id === "101"))
+    const route = await engine.call("calc_route", { ...calcInput(1, query), stopWay: "13" })
+    // the route has the platform alone, and lists it at both ends
+    assert.deepEqual(stopMembersOf(route), ["node/101:platform", "node/102:platform", "node/103:platform", "node/101:platform"])
+})
+
+test("a roundtrip whose path drives its first way again at the end lists its first stop at both ends", async () => {
+    const { engine, query } = await load(square(EACH_ONCE))
+    const route = await engine.call("calc_route", { ...calcInput(1, query), startWay: "10", stopWay: "10" })
+
+    assert.deepEqual(wayIds(route), ["10", "11", "12", "13", "10"])
+    assert.deepEqual(stopMembersOf(route), ["node/5:stop", "node/101:platform", "node/102:platform", "node/103:platform", "node/5:stop", "node/101:platform"])
+    // the path ends at the far end of its first way, not where it started,
+    // which the roundtrip warning still says
+    assert.ok(messages(route).includes("The route is not a valid roundtrip"))
+})
+
+test("a relation whose ways start and end with one way keeps its first stop at both ends", async () => {
+    // the path's end points differ, but it comes back along its first way
+    const { engine, query } = await load(square(SOUTH_AT_BOTH_ENDS, { ways: [10, 11, 12, 13, 10] }))
+    assert.equal(query.startWay.id, "10")
+    assert.equal(query.stopWay.id, "10")
+    const route = await engine.call("calc_route", calcInput(1, query))
+
+    assert.deepEqual(wayIds(route), ["10", "11", "12", "13", "10"])
+    assert.notDeepEqual(route.latLngs[0], route.latLngs.at(-1))
+    assert.deepEqual(stopMembersOf(route), ["node/5:stop", "node/101:platform", "node/102:platform", "node/103:platform", "node/5:stop", "node/101:platform"])
+    assert.ok(unchanged(route), messages(route).join())
+})
+
+test("a path that drives its first way again decides which stop is at both ends", async () => {
+    // the relation lists North at both ends, but the path starts along way 10
+    // past South and drives way 10 again at its end
+    const { engine, query } = await load(square([["node", 103, "platform"], ...EACH_ONCE], { ways: [10, 11, 12, 13, 10] }))
+    const route = await engine.call("calc_route", calcInput(1, query))
+
+    assert.deepEqual(wayIds(route), ["10", "11", "12", "13", "10"])
+    assert.deepEqual(stopMembersOf(route), ["node/5:stop", "node/101:platform", "node/102:platform", "node/103:platform", "node/5:stop", "node/101:platform"])
+    assert.ok(!unchanged(route))
+})
+
+test("a route that is not a roundtrip never lists a stop at both ends", async () => {
+    const { engine, query } = await load(square([["node", 103, "platform"], ...EACH_ONCE], { roundtrip: "no" }))
+    const route = await engine.call("calc_route", { ...calcInput(1, query), startWay: "10", stopWay: "10" })
+    assert.deepEqual(stopMembersOf(route), ["node/5:stop_entry_only", "node/101:platform_entry_only", "node/102:platform", "node/103:platform_exit_only"])
+})
+
+test("which roundtrip stop is listed at both ends, from the member list and the path", () => {
+    // stops 1, 2, 3 as platforms; ways [id, travelled backwards], each a
+    // straight line east from where the last one ends
+    const route = (ways, stops = ["1", "2", "3"], { closed = false } = {}) => {
+        const latLngs = ways.map((_, i) => [0, i])
+        latLngs.push(closed ? [0, 0] : [0, ways.length])
+        return {
+            busStops: stops.map((id) => ({ platform: { id, type: "node" }, stop: null })),
+            ways: ways.map(([id, reversed]) => ({ way: { id }, reversed_latLngs: reversed })),
+            latLngs: latLngs,
+            tags: { roundtrip: "yes" },
+        }
+    }
+    const listed = (...ids) => ids.map((id) => ({ id, type: "node", role: "platform" }))
+    const stops = (members) => members.filter((m) => m.type === "node").map((m) => m.id)
+    const open = [
+        ["10", false],
+        ["11", false],
+    ]
+    const again = [
+        ["10", false],
+        ["11", false],
+        ["10", false],
+    ]
+    const ring = route(open, ["1", "2", "3"], { closed: true })
+    const onFirstWay = (ids) => ({ firstWayStopIds: new Set(ids) })
+
+    // from the member list, on a path that ends where it starts
+    assert.deepEqual(stops(buildMembers(ring, listed("3", "1", "2", "3"))), ["3", "1", "2", "3"])
+    assert.deepEqual(stops(buildMembers(ring, listed("1", "2", "3", "1"))), ["1", "2", "3", "1"])
+    // not on a path that ends elsewhere
+    assert.deepEqual(stops(buildMembers(route(open), listed("3", "1", "2", "3"))), ["1", "2", "3"])
+    // on a path that drives its first way again, also where the path alone
+    // would not say so (two stops on that way)
+    assert.deepEqual(stops(buildMembers(route(again), listed("1", "2", "3", "1"), onFirstWay(["1", "2"]))), ["1", "2", "3", "1"])
+
+    // a relation with a single stop, or the stop of a single pair, does not
+    // list it at both ends
+    assert.deepEqual(stops(buildMembers(route(open, ["1", "2"], { closed: true }), listed("2"))), ["1", "2"])
+    const paired = route(open, ["1", "2"], { closed: true })
+    paired.busStops[1].stop = { id: "9", type: "node" }
+    const pair = [
+        { id: "9", type: "node", role: "stop" },
+        { id: "2", type: "node", role: "platform" },
+    ]
+    assert.deepEqual(stops(buildMembers(paired, pair)), ["1", "9", "2"])
+    // nor the stop position at one end and the platform at the other
+    assert.deepEqual(stops(buildMembers(paired, [pair[0], ...listed("1"), pair[1]])), ["1", "9", "2"])
+    // the same id as another type is another object
+    assert.deepEqual(stops(buildMembers(ring, [...listed("3", "1"), { id: "3", type: "way", role: "platform" }])), ["1", "2", "3"])
+    // ways and other members do not count, only stops and platforms
+    assert.deepEqual(stops(buildMembers(ring, [...listed("3", "1", "2", "3"), { id: "10", type: "way", role: "" }])), ["3", "1", "2", "3"])
+    // the stop position the route left out of its pair, as it was given
+    const reduced = route(open, ["1", "2", "3"], { closed: true })
+    const given = reduced.busStops.map((c, i) => (i === 0 ? { ...c, stop: { id: "9", type: "node" } } : c))
+    const listedByStop = [{ id: "9", type: "node", role: "stop" }, ...listed("2", "3"), { id: "9", type: "node", role: "stop" }]
+    assert.deepEqual(stops(buildMembers(reduced, listedByStop)), ["1", "2", "3"])
+    assert.deepEqual(stops(buildMembers(reduced, listedByStop, { collections: given })), ["1", "2", "3", "1"])
+
+    // the path drives its first way again, the same way round, past the first stop
+    assert.deepEqual(stops(buildMembers(route(again), [], onFirstWay(["1"]))), ["1", "2", "3", "1"])
+    // not when the first stop is not on that way
+    assert.deepEqual(stops(buildMembers(route(again), [], onFirstWay([]))), ["1", "2", "3"])
+    // nor when the way is driven the other way round at the end
+    const back = [
+        ["10", false],
+        ["11", false],
+        ["10", true],
+    ]
+    assert.deepEqual(stops(buildMembers(route(back), [], onFirstWay(["1"]))), ["1", "2", "3"])
+    // nor with two stops on that way: which one the route starts and ends at is not clear
+    assert.deepEqual(stops(buildMembers(route(again), [], onFirstWay(["1", "2"]))), ["1", "2", "3"])
+    // a single way is not driven again
+    assert.deepEqual(stops(buildMembers(route([["10", false]]), [], onFirstWay(["1"]))), ["1", "2", "3"])
+    // where the path drives its first way again, it says which stop is at
+    // both ends: the last stop listed at both ends is not kept there
+    assert.deepEqual(stops(buildMembers(route(again), listed("3", "1", "2", "3"), onFirstWay(["1"]))), ["1", "2", "3", "1"])
+    assert.deepEqual(stops(buildMembers(route(again), listed("3", "1", "2", "3"), onFirstWay(["1", "2"]))), ["1", "2", "3"])
+})
+
+// ---------- stop roles (https://github.com/watmildon/humPTy-osm/issues/26) ----------
+
+// The street with two more platforms: 100 before 101, and 11 between 102 and
+// 103 (node 11, as there is a way 11).
+const streetWithMore = (members, tags = ROUTE_TAGS) =>
+    street({
+        nodes: { ...NODES, 100: at(0.5, -0.1), 11: at(2.5, -0.1) },
+        nodeTags: { ...STOPS, 100: PLATFORM("Zeroth"), 11: PLATFORM("Middle") },
+        relations: { 1: { tags, members: [...members, ["way", 10, ""], ["way", 11, ""], ["way", 12, ""]] } },
+    })
+const collectionOf = (query, id) => query.busStops.find((c) => c.platform?.id === id || c.stop?.id === id)
+const select = (query, ...ids) => {
+    for (const id of ids) collectionOf(query, id).platform.member = true
+}
+
+test("a stop that was first loses its automatic entry only when a stop is added before it", async () => {
+    // the first example of the issue
+    const { engine, query } = await load(
+        streetWithMore([
+            ["node", 101, "platform_entry_only"],
+            ["node", 102, "platform"],
+            ["node", 103, "platform_exit_only"],
+        ]),
+    )
+    select(query, "100")
+    const route = await engine.call("calc_route", calcInput(1, query))
+    assert.deepEqual(stopMembersOf(route), ["node/100:platform_entry_only", "node/101:platform", "node/102:platform", "node/103:platform_exit_only"])
+})
+
+test("a stop that was last loses its automatic exit only when a stop is added after it", async () => {
+    const { engine, query } = await load(
+        streetWithMore([
+            ["node", 101, "platform_entry_only"],
+            ["node", 102, "platform_exit_only"],
+        ]),
+    )
+    select(query, "103")
+    const route = await engine.call("calc_route", calcInput(1, query))
+    assert.deepEqual(stopMembersOf(route), ["node/101:platform_entry_only", "node/102:platform", "node/103:platform_exit_only"])
+})
+
+test("a way does not take the role of a node with the same number", async () => {
+    // the second example of the issue: platform node 11 listed after way 11
+    const { engine, query } = await load(
+        street({
+            nodes: { ...NODES, 11: at(2.5, -0.1) },
+            nodeTags: { ...STOPS, 11: PLATFORM("Middle") },
+            relations: {
+                1: {
+                    tags: ROUTE_TAGS,
+                    members: [
+                        ["node", 101, "platform_entry_only"],
+                        ["node", 103, "platform_exit_only"],
+                        ["way", 10, ""],
+                        ["way", 11, ""],
+                        ["way", 12, ""],
+                        ["node", 11, "platform"],
+                    ],
+                },
+            },
+        }),
+    )
+    const route = await engine.call("calc_route", calcInput(1, query))
+    assert.deepEqual(memberList(route), [
+        "node/101:platform_entry_only",
+        "node/11:platform",
+        "node/103:platform_exit_only",
+        "way/10:",
+        "way/11:",
+        "way/12:",
+    ])
+})
+
+test("a node does not take the role of a way with the same number", () => {
+    const route = {
+        busStops: ["1", "7", "3"].map((id) => ({ platform: { id, type: "node" }, stop: null })),
+        ways: [{ way: { id: "7" } }],
+        tags: {},
+    }
+    const members = buildMembers(route, [
+        { id: "7", type: "node", role: "platform" },
+        { id: "7", type: "way", role: "platform_exit_only" },
+    ])
+    assert.deepEqual(
+        members.map((m) => `${m.type}/${m.id}:${m.role}`),
+        ["node/1:platform_entry_only", "node/7:platform", "node/3:platform_exit_only", "way/7:platform_exit_only"],
+    )
+})
+
+test("the relation's first and last stop include the stop position and platform the automatic role was written on", () => {
+    // Stops as the engine has them, each alone (stop positions 1 and 3 not
+    // paired with a platform), along a line east; `near` puts one 20 m from
+    // the one before it, the others are about 90 m apart.
+    const route = (...stops) => {
+        let east = 0
+        const collections = stops.map(([type, id, near]) => {
+            east += near ? 0.00027 : 0.0012
+            const element = { id, type: "node", latLng: [47.6, -122.4 + east] }
+            return type === "stop" ? { platform: null, stop: element } : { platform: element, stop: null }
+        })
+        return { route: { busStops: collections, ways: [{ way: { id: "10" } }], tags: {} }, collections }
+    }
+    const listed = (...members) => members.map(([id, role]) => ({ id, type: "node", role }))
+    const roles = ({ route, collections }, relation) =>
+        buildMembers(route, relation, { collections })
+            .filter((m) => m.type === "node")
+            .map((m) => `${m.id}:${m.role}`)
+
+    // a stop added before a stop position and its platform close together,
+    // unpaired: both lose the automatic entry only
+    assert.deepEqual(
+        roles(
+            route(["platform", "100"], ["stop", "1"], ["platform", "101", true], ["platform", "102"], ["platform", "103"]),
+            listed(["1", "stop_entry_only"], ["101", "platform_entry_only"], ["102", "platform"], ["103", "platform_exit_only"]),
+        ),
+        ["100:platform_entry_only", "1:stop", "101:platform", "102:platform", "103:platform_exit_only"],
+    )
+    // the same with the platform listed first
+    assert.deepEqual(
+        roles(
+            route(["platform", "100"], ["platform", "101"], ["stop", "1", true], ["platform", "102"], ["platform", "103"]),
+            listed(["101", "platform_entry_only"], ["1", "stop_entry_only"], ["102", "platform"], ["103", "platform_exit_only"]),
+        ),
+        ["100:platform_entry_only", "101:platform", "1:stop", "102:platform", "103:platform_exit_only"],
+    )
+    // a stop added after them, at the end
+    assert.deepEqual(
+        roles(
+            route(["platform", "101"], ["platform", "102"], ["stop", "3"], ["platform", "103", true], ["platform", "104"]),
+            listed(["101", "platform_entry_only"], ["102", "platform"], ["3", "stop_exit_only"], ["103", "platform_exit_only"]),
+        ),
+        ["101:platform_entry_only", "102:platform", "3:stop", "103:platform", "104:platform_exit_only"],
+    )
+
+    // Far apart, they are two stops, and the second one's entry only (or the
+    // last but one's exit only) is the mapper's: nothing edited, nothing changes.
+    const first = route(["stop", "1"], ["platform", "102"], ["platform", "103"], ["platform", "104"])
+    const atStart = listed(["1", "stop_entry_only"], ["102", "platform_entry_only"], ["103", "platform"], ["104", "platform_exit_only"])
+    assert.deepEqual(roles(first, atStart), ["1:stop_entry_only", "102:platform_entry_only", "103:platform", "104:platform_exit_only"])
+    const last = route(["platform", "101"], ["platform", "102"], ["stop", "3"], ["platform", "104"])
+    const atEnd = listed(["101", "platform_entry_only"], ["102", "platform"], ["3", "stop_exit_only"], ["104", "platform_exit_only"])
+    assert.deepEqual(roles(last, atEnd), ["101:platform_entry_only", "102:platform", "3:stop_exit_only", "104:platform_exit_only"])
+    // close together, but where they are is not known: not one stop
+    const unknown = route(["platform", "100"], ["stop", "1"], ["platform", "101", true], ["platform", "102"])
+    unknown.collections = []
+    assert.deepEqual(
+        roles(unknown, listed(["1", "stop_entry_only"], ["101", "platform_entry_only"], ["102", "platform_exit_only"])),
+        ["100:platform_entry_only", "1:stop", "101:platform_entry_only", "102:platform_exit_only"],
+    )
+    // two platforms in a row are two stops
+    assert.deepEqual(
+        roles(
+            route(["platform", "100"], ["platform", "101"], ["platform", "102", true], ["platform", "103"]),
+            listed(["101", "platform_entry_only"], ["102", "platform_entry_only"], ["103", "platform_exit_only"]),
+        ),
+        ["100:platform_entry_only", "101:platform", "102:platform_entry_only", "103:platform_exit_only"],
+    )
+})
+
+test("an unedited relation whose second stop is entry only by the mapper's choice is unchanged", async () => {
+    // stop position node 2 first, platform 102 second, about 270 m apart,
+    // both entry only
+    const { engine, query } = await load(
+        street({
+            nodeTags: { ...STOPS, 2: { public_transport: "stop_position", bus: "yes", name: "Zeroth" } },
+            relations: {
+                1: {
+                    tags: ROUTE_TAGS,
+                    members: [
+                        ["node", 2, "stop_entry_only"],
+                        ["node", 102, "platform_entry_only"],
+                        ["node", 103, "platform_exit_only"],
+                        ["way", 10, ""],
+                        ["way", 11, ""],
+                        ["way", 12, ""],
+                    ],
+                },
+            },
+        }),
+    )
+    const route = await engine.call("calc_route", calcInput(1, query))
+    assert.deepEqual(stopMembersOf(route), ["node/2:stop_entry_only", "node/102:platform_entry_only", "node/103:platform_exit_only"])
+    assert.ok(unchanged(route), messages(route).join())
+})
+
+test("entry only and exit only on a stop in the middle are the mapper's, and stay", async () => {
+    const { engine, query } = await load(
+        streetWithMore([
+            ["node", 100, "platform_entry_only"],
+            ["node", 101, "platform_exit_only"],
+            ["node", 11, "platform_entry_only"],
+            ["node", 103, "platform_exit_only"],
+        ]),
+    )
+    const route = await engine.call("calc_route", calcInput(1, query))
+    assert.deepEqual(stopMembersOf(route), ["node/100:platform_entry_only", "node/101:platform_exit_only", "node/11:platform_entry_only", "node/103:platform_exit_only"])
+    assert.ok(unchanged(route), messages(route).join())
+
+    // and when another stop comes before them, too
+    const more = await load(
+        streetWithMore([
+            ["node", 101, "platform_entry_only"],
+            ["node", 102, "platform_exit_only"],
+            ["node", 103, "platform_exit_only"],
+        ]),
+    )
+    select(more.query, "100")
+    const after = await more.engine.call("calc_route", calcInput(1, more.query))
+    assert.deepEqual(stopMembersOf(after), ["node/100:platform_entry_only", "node/101:platform", "node/102:platform_exit_only", "node/103:platform_exit_only"])
+})
+
+test("on a roundtrip, entry only and exit only stay where the relation has them, in the middle and at the ends", async () => {
+    let { engine, query } = await load(
+        square([
+            ["node", 5, "stop"],
+            ["node", 101, "platform"],
+            ["node", 102, "platform_exit_only"],
+            ["node", 103, "platform"],
+        ]),
+    )
+    let route = await engine.call("calc_route", { ...calcInput(1, query), stopWay: "13" })
+    assert.deepEqual(stopMembersOf(route), ["node/5:stop", "node/101:platform", "node/102:platform_exit_only", "node/103:platform"])
+    assert.ok(unchanged(route), messages(route).join())
+
+    // on the relation's first and last stop too: nothing says they were not meant
+    ;({ engine, query } = await load(
+        square([
+            ["node", 5, "stop_entry_only"],
+            ["node", 101, "platform_entry_only"],
+            ["node", 102, "platform_entry_only"],
+            ["node", 103, "platform_exit_only"],
+        ]),
+    ))
+    route = await engine.call("calc_route", { ...calcInput(1, query), stopWay: "13" })
+    assert.deepEqual(stopMembersOf(route), ["node/5:stop_entry_only", "node/101:platform_entry_only", "node/102:platform_entry_only", "node/103:platform_exit_only"])
+    assert.ok(unchanged(route), messages(route).join())
+})
+
+test("a roundtrip keeps the entry only and exit only of a stop listed at both ends, each where it is listed", async () => {
+    // a terminus: entry only where the route starts, exit only where it ends
+    const terminus = [
+        ["node", 5, "stop_entry_only"],
+        ["node", 101, "platform_entry_only"],
+        ["node", 102, "platform"],
+        ["node", 103, "platform"],
+        ["node", 5, "stop_exit_only"],
+        ["node", 101, "platform_exit_only"],
+    ]
+    const { engine, query } = await load(square(terminus))
+    const route = await engine.call("calc_route", { ...calcInput(1, query), stopWay: "13" })
+    assert.deepEqual(stopMembersOf(route), [
+        "node/5:stop_entry_only",
+        "node/101:platform_entry_only",
+        "node/102:platform",
+        "node/103:platform",
+        "node/5:stop_exit_only",
+        "node/101:platform_exit_only",
+    ])
+    assert.ok(unchanged(route), messages(route).join())
+})
+
+test("entry only and exit only on a roundtrip: kept where the relation has them, never added", () => {
+    // stops as platforms, in the order the route reaches them; ways [id,
+    // travelled backwards]; `closed`: the path ends at the point it starts from
+    const route = (stops, { ways = ["10", "11"], closed = true, pairs = {}, choices = {} } = {}) => ({
+        busStops: stops.map((id) => ({
+            platform: { id, type: "node" },
+            stop: pairs[id] ? { id: pairs[id], type: "node" } : null,
+            ...(choices[id] ? { entryExit: choices[id] } : {}),
+        })),
+        ways: ways.map((id) => ({ way: { id }, reversed_latLngs: false })),
+        latLngs: [...ways.map((_, i) => [0, i]), closed ? [0, 0] : [0, ways.length]],
+        tags: { roundtrip: "yes" },
+    })
+    const listed = (...members) => members.map((member) => member.split(":")).map(([id, role]) => ({ id, type: "node", role }))
+    const roles = (route, relation, options) =>
+        buildMembers(route, relation, options)
+            .filter((m) => m.type === "node")
+            .map((m) => `${m.id}:${m.role}`)
+    const ring = route(["1", "2", "3"])
+    const same = (members) => assert.deepEqual(roles(ring, listed(...members)), members)
+
+    // a stop listed at both ends: each listing keeps its own role
+    same(["1:platform_entry_only", "2:platform", "3:platform", "1:platform_exit_only"])
+    same(["3:platform_entry_only", "1:platform", "2:platform", "3:platform_exit_only"])
+    // also the other way round, or on one of them only: nothing says which was meant
+    same(["1:platform_exit_only", "2:platform", "3:platform", "1:platform_entry_only"])
+    same(["1:platform", "2:platform", "3:platform", "1:platform_exit_only"])
+    // with its stop position
+    const paired = route(["1", "2", "3"], { pairs: { 1: "9" } })
+    const terminus = ["9:stop_entry_only", "1:platform_entry_only", "2:platform", "3:platform", "9:stop_exit_only", "1:platform_exit_only"]
+    assert.deepEqual(roles(paired, listed(...terminus)), terminus)
+    // the platform is listed once and is added at the end: plain there, as
+    // its entry only is of the front
+    assert.deepEqual(roles(paired, listed(...terminus.slice(0, 5))), [...terminus.slice(0, 5), "1:platform"])
+
+    // every stop once: the first keeps its entry only and the last its exit only
+    same(["1:platform_entry_only", "2:platform", "3:platform_exit_only"])
+    // none is added
+    same(["1:platform", "2:platform", "3:platform"])
+    // they go from a stop that is no longer at that end
+    assert.deepEqual(roles(route(["2", "1", "3"]), listed("1:platform_entry_only", "2:platform", "3:platform_exit_only")), ["2:platform", "1:platform", "3:platform_exit_only"])
+    assert.deepEqual(roles(route(["1", "3", "2"]), listed("1:platform_entry_only", "2:platform", "3:platform_exit_only")), ["1:platform_entry_only", "3:platform", "2:platform"])
+
+    // the path drives its first way again, and the first stop is listed again
+    // at the end: the new listing is plain, and the stop before it is no
+    // longer the last
+    const again = route(["1", "2", "3"], { ways: ["10", "11", "10"], closed: false })
+    assert.deepEqual(roles(again, listed("1:platform_entry_only", "2:platform", "3:platform_exit_only"), { firstWayStopIds: new Set(["node/1"]) }), [
+        "1:platform_entry_only",
+        "2:platform",
+        "3:platform",
+        "1:platform",
+    ])
+
+    // the route no longer comes back, so the stop is listed once: at the
+    // front, with the role of the relation's first listing
+    assert.deepEqual(roles(route(["1", "2", "3"], { closed: false }), listed("1:platform_entry_only", "2:platform", "3:platform", "1:platform_exit_only")), [
+        "1:platform_entry_only",
+        "2:platform",
+        "3:platform",
+    ])
+
+    // the platform is listed only at the end, and is added at the front: plain there
+    assert.deepEqual(roles(paired, listed("9:stop_entry_only", "2:platform", "3:platform", "9:stop_exit_only", "1:platform_exit_only")), [
+        "9:stop_entry_only",
+        "1:platform",
+        "2:platform",
+        "3:platform",
+        "9:stop_exit_only",
+        "1:platform_exit_only",
+    ])
+    // a stop that was listed at both ends and is now in the middle loses both
+    for (const terminusRoles of [
+        ["1:platform_entry_only", "1:platform_exit_only"],
+        ["1:platform_exit_only", "1:platform_entry_only"],
+        ["1:platform_entry_only", "1:platform_entry_only"],
+    ])
+        assert.deepEqual(roles(route(["2", "1", "3"]), listed(terminusRoles[0], "2:platform", "3:platform", terminusRoles[1])), ["2:platform", "1:platform", "3:platform"])
+    // a route with that stop alone
+    assert.deepEqual(roles(route(["1"]), listed("1:platform_entry_only", "2:platform", "1:platform_exit_only")), ["1:platform_entry_only", "1:platform_exit_only"])
+    // only listings as a stop position or platform are read, and each as what it is
+    const blank = { id: "1", type: "node", role: "" }
+    assert.deepEqual(roles(ring, [blank, ...listed("1:platform_entry_only", "2:platform", "3:platform")]), ["1:platform_entry_only", "2:platform", "3:platform"])
+    assert.deepEqual(roles(ring, [...listed("1:platform_entry_only", "2:platform", "3:platform", "1:platform_exit_only"), blank]), [
+        "1:platform_entry_only",
+        "2:platform",
+        "3:platform",
+        "1:platform_exit_only",
+    ])
+    assert.deepEqual(roles(ring, listed("1:stop_exit_only", "1:platform_entry_only", "2:platform", "3:platform")), ["1:platform_entry_only", "2:platform", "3:platform"])
+
+    // a choice made in the editor is for the stop: both listings get it
+    for (const [choice, role] of [
+        ["entry_and_exit", "platform"],
+        ["entry_only", "platform_entry_only"],
+        ["exit_only", "platform_exit_only"],
+    ]) {
+        const chosen = route(["1", "2", "3"], { choices: { 1: choice } })
+        assert.deepEqual(roles(chosen, listed("1:platform_entry_only", "2:platform", "3:platform", "1:platform_exit_only")), [`1:${role}`, "2:platform", "3:platform", `1:${role}`])
+    }
+})
+
+test("a route that is not a roundtrip reads a stop the relation lists twice as before", () => {
+    const route = (stops) => ({
+        busStops: stops.map((id) => ({ platform: { id, type: "node" }, stop: null })),
+        ways: [{ way: { id: "10" }, reversed_latLngs: false }],
+        latLngs: [
+            [0, 0],
+            [0, 1],
+        ],
+        tags: {},
+    })
+    const listed = (...members) => members.map((member) => member.split(/:(.*)/)).map(([id, role]) => ({ id, type: "node", role }))
+    const roles = (route, relation) =>
+        buildMembers(route, relation)
+            .filter((m) => m.type === "node")
+            .map((m) => `${m.id}:${m.role}`)
+
+    // listed at both ends: once in the route, with the automatic role of its place
+    const twice = listed("1:platform_entry_only", "2:platform", "3:platform", "1:platform_exit_only")
+    assert.deepEqual(roles(route(["1", "2", "3"]), twice), ["1:platform_entry_only", "2:platform", "3:platform_exit_only"])
+    assert.deepEqual(roles(route(["2", "3", "1"]), twice), ["2:platform_entry_only", "3:platform", "1:platform_exit_only"])
+    // in the middle it loses the roles of the ends, whichever listing has which
+    assert.deepEqual(roles(route(["2", "1", "3"]), twice), ["2:platform_entry_only", "1:platform", "3:platform_exit_only"])
+    assert.deepEqual(roles(route(["2", "1", "3"]), listed("1:platform_entry_only", "2:platform", "3:platform", "1:platform_entry_only")), [
+        "2:platform_entry_only",
+        "1:platform",
+        "3:platform_exit_only",
+    ])
+    // at the front, the role of the first listing is the one that is kept
+    assert.deepEqual(roles(route(["1", "2", "3"]), listed("1:platform_entry_only:a", "2:platform", "3:platform", "1:platform")), [
+        "1:platform_entry_only:a",
+        "2:platform",
+        "3:platform_exit_only",
+    ])
+})
+
+test("the choice made in the editor overrides the rest, for the stop position and the platform alike", async () => {
+    const { engine, query } = await load(
+        streetWithMore([
+            ["node", 101, "platform_entry_only"],
+            ["node", 102, "platform_exit_only"],
+            ["node", 103, "platform_exit_only"],
+        ]),
+    )
+    collectionOf(query, "101").entryExit = "entry_and_exit"
+    collectionOf(query, "102").entryExit = "entry_only"
+    collectionOf(query, "103").entryExit = "entry_only"
+    let route = await engine.call("calc_route", calcInput(1, query))
+    assert.deepEqual(stopMembersOf(route), ["node/101:platform", "node/102:platform_entry_only", "node/103:platform_entry_only"])
+
+    // an unknown choice is no choice
+    collectionOf(query, "102").entryExit = "sometimes"
+    route = await engine.call("calc_route", calcInput(1, query))
+    assert.equal(stopMembersOf(route)[1], "node/102:platform_exit_only")
+
+    // a pair, on a roundtrip that lists it at both ends: both, at both ends
+    const loop = await load(square(SOUTH_AT_BOTH_ENDS))
+    collectionOf(loop.query, "101").entryExit = "exit_only"
+    route = await loop.engine.call("calc_route", { ...calcInput(1, loop.query), stopWay: "13" })
+    assert.deepEqual(stopMembersOf(route), [
+        "node/5:stop_exit_only",
+        "node/101:platform_exit_only",
+        "node/102:platform",
+        "node/103:platform",
+        "node/5:stop_exit_only",
+        "node/101:platform_exit_only",
+    ])
 })
 
 test("a turning circle lets the route turn around", async () => {
@@ -844,21 +1527,25 @@ test("a split way out to a turning circle is listed out and back", async () => {
     )
 })
 
-// https://github.com/watmildon/humPTy-osm/issues/37
-test("pieces of a way are joined into the way only when all of them follow on", () => {
-    const members = (...ids) => buildMembers({ busStops: [], ways: ids.map((id) => ({ way: { id } })), tags: {} }, []).map((m) => m.id)
+// https://github.com/watmildon/humPTy-osm/issues/37 and https://github.com/watmildon/humPTy-osm/issues/14
+test("pieces a route drives on in one go are one member, the way itself when that is all of it", () => {
+    // "<": the piece is driven backwards
+    const members = (...ids) =>
+        buildMembers({ busStops: [], ways: ids.map((id) => ({ way: { id: id.replace("<", "") }, reversed_latLngs: id.endsWith("<") })), tags: {} }, []).map((m) => m.id)
     // all the pieces, forwards or backwards: the way
     assert.deepEqual(members("10", "20_1_2", "20_2_2", "10"), ["10", "20", "10"])
-    assert.deepEqual(members("10", "20_2_2", "20_1_2", "10"), ["10", "20", "10"])
+    assert.deepEqual(members("10", "20_2_2<", "20_1_2<", "10"), ["10", "20", "10"])
     assert.deepEqual(members("20_1_3", "20_2_3", "20_3_3"), ["20"])
     // out along one piece and back: that piece twice, not the way
-    assert.deepEqual(members("10", "20_1_2", "20_1_2", "10"), ["10", "20_1_2", "20_1_2", "10"])
-    // some of the pieces, or out of order
-    assert.deepEqual(members("20_1_3", "20_2_3"), ["20_1_3", "20_2_3"])
-    assert.deepEqual(members("20_2_3", "20_1_3", "20_3_3"), ["20_2_3", "20_1_3", "20_3_3"])
-    assert.deepEqual(members("20_1_3", "20_3_3", "20_2_3"), ["20_1_3", "20_3_3", "20_2_3"])
+    assert.deepEqual(members("10", "20_1_2", "20_1_2<", "10"), ["10", "20_1_2", "20_1_2", "10"])
+    // some of the pieces: joined into one, the way cut once
+    assert.deepEqual(members("20_1_3", "20_2_3"), ["20_1_2"])
+    // the next piece by number driven the other way, as round the loop of a
+    // way that meets itself: they follow on along the route, not along the way
+    assert.deepEqual(members("30", "20_2_3<", "20_3_3<", "30"), ["30", "20_2_3", "20_3_3", "30"])
+    assert.deepEqual(members("30", "20_3_3", "20_2_3", "30"), ["30", "20_3_3", "20_2_3", "30"])
     // a way used once whole and once in part keeps its pieces everywhere
-    assert.deepEqual(members("20_1_2", "20_2_2", "20_2_2"), ["20_1_2", "20_2_2", "20_2_2"])
+    assert.deepEqual(members("20_1_2", "20_2_2", "20_2_2<"), ["20_1_2", "20_2_2", "20_2_2"])
 })
 
 // The same street with a turning circle, in London: traffic keeps to the left,

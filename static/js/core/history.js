@@ -8,13 +8,14 @@
 //   label: "Remove way",
 //   ways: [{ id: "123_2_5", nodes: [1, 2, 3], before: true, after: false }],
 //   stops: [{ key: "way,123+node,456", before: false, after: true }],   // a collection key, see stops.js
+//   entryExit: [{ key: "way,123+node,456", before: null, after: "entry_only" }],   // a stop's choice, null for none
 //   start: { before: { id, nodes }, after: { id, nodes } },   // the first way of the route
 //   stop: { before: { id, nodes }, after: { id, nodes } },    // the last way
 // }
 //
 // Ways are kept with their nodes, as the pieces of a way can be cut differently
 // by the time the entry is undone (see wayPieces.js).
-import { collectionKey, findCollection, isStopMember as isMember } from "./stops.js"
+import { collectionKey, findCollection, findEntryExitCollections, isEntryExitChoice, isStopMember as isMember } from "./stops.js"
 import { findPiece, findPieces } from "./wayPieces.js"
 
 export const HISTORY_LIMIT = 100
@@ -34,11 +35,17 @@ export const stopEntry = (label, collection, member) => ({
     stops: isMember(collection) === member ? [] : [{ key: collectionKey(collection), before: !member, after: member }],
 })
 
+// The stop gets the given entry and exit choice (see stops.js).
+export const entryExitEntry = (label, collection, choice) => {
+    const before = collection.entryExit ?? null
+    return { label, entryExit: before === choice ? [] : [{ key: collectionKey(collection), before, after: choice }] }
+}
+
 // which: "start" or "stop"
 export const endpointEntry = (label, which, before, after) =>
     before?.id === after?.id ? { label } : { label, [which]: { before: pieceRef(before), after: pieceRef(after) } }
 
-export const isEmptyEntry = (entry) => !(entry.ways?.length || entry.stops?.length || entry.start || entry.stop)
+export const isEmptyEntry = (entry) => !(entry.ways?.length || entry.stops?.length || entry.entryExit?.length || entry.start || entry.stop)
 
 // --- what an entry means for the loaded data ---
 
@@ -46,6 +53,8 @@ export const isEmptyEntry = (entry) => !(entry.ways?.length || entry.stops?.leng
 // direction: "undo" or "redo" (also for doing it the first time)
 // -> {
 //   ways: [[id, member]], stops: [[index, member]],   only those that change
+//   entryExit: [[index, choice or null]],              likewise; only for an entry
+//                                                      that changes a choice
 //   start, stop: the piece to move to, when it changes
 //   points: [latLng] of everything that changes
 // }
@@ -84,6 +93,18 @@ export const resolveEntry = (entry, direction, state) => {
         result.points.push((state.stops[index].platform ?? state.stops[index].stop).latLng)
     }
 
+    // the collections the key stands for, with care (see stops.js): a choice
+    // on the wrong stop would be uploaded as its role
+    if (entry.entryExit?.length) result.entryExit = []
+    const otherSide = direction === "undo" ? "after" : "before"
+    for (const item of entry.entryExit ?? []) {
+        for (const index of findEntryExitCollections(state.stops, item.key, item[otherSide])) {
+            if ((state.stops[index].entryExit ?? null) === item[side]) continue
+            result.entryExit.push([index, item[side]])
+            result.points.push((state.stops[index].platform ?? state.stops[index].stop).latLng)
+        }
+    }
+
     return result
 }
 
@@ -91,11 +112,13 @@ export const resolveEntry = (entry, direction, state) => {
 
 const isRef = (ref) => ref === null || (typeof ref?.id === "string" && (ref.nodes === undefined || Array.isArray(ref.nodes)))
 const isChange = (change) => change === undefined || (isRef(change?.before) && isRef(change?.after))
+const isChoice = (choice) => choice === null || isEntryExitChoice(choice)
 
 const isEntry = (entry) =>
     typeof entry?.label === "string" &&
     (entry.ways ?? []).every?.((w) => isRef(w) && w !== null && typeof w.before === "boolean" && typeof w.after === "boolean") &&
     (entry.stops ?? []).every?.((s) => typeof s?.key === "string" && typeof s.before === "boolean" && typeof s.after === "boolean") &&
+    (entry.entryExit ?? []).every?.((s) => typeof s?.key === "string" && isChoice(s.before) && isChoice(s.after)) &&
     isChange(entry.start) &&
     isChange(entry.stop)
 

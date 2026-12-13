@@ -4,13 +4,14 @@
 import { describeError } from "./api.js"
 import { removeDraft } from "./core/drafts.js"
 import { endpointEntry, waysEntry } from "./core/history.js"
-import { describeDataAge, escapeHtml, formatSavedAt } from "./core/text.js"
+import { describeDataAge, escapeHtml, formatSavedAt, hiddenMembersHtml } from "./core/text.js"
 import { pinPlacer } from "./core/visibility.js"
 import {
     ERROR_ROUTE_CANCELLED,
     SEVERITY_HIGH,
     SEVERITY_LOW,
     SEVERITY_UNCHANGED,
+    WARNING_MEMBERS_NOT_LOADED,
     WARNING_RELATION_INVALID,
     WARNING_RELATION_NOT_UPDATED,
     WARNING_STOPS_FAR_AWAY,
@@ -254,6 +255,14 @@ const processRouteWarnings = (data) => {
                 <div class="btn-group-vertical ms-2">
                     <a class="btn primary btn-primary" href="${url}" target="_blank" rel="noopener">Open</a>
                 </div>
+            </div>`),
+            )
+        } else if (warning.code === WARNING_MEMBERS_NOT_LOADED) {
+            // the members, each a link to it on OpenStreetMap with its role
+            editWarnings.appendChild(
+                createElementFromHTML(`
+            <div class="warning warning-${severityText}">
+                <div class="warning-message">${escapeHtml(warning.message)}${hiddenMembersHtml(warning.members)}</div>
             </div>`),
             )
         } else {

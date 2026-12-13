@@ -4,8 +4,9 @@
 //   node tests/browser_smoke.mjs [--overpass] [relation id] [screenshot path]
 //
 // It starts the development server, loads a relation, waits for the route to
-// be calculated, builds the .osc file with the export button of the edit view,
-// then opens the summary and builds it again there. This talks to
+// be calculated, picks entry and exit for a stop in its popup and undoes that,
+// builds the .osc file with the export button of the edit view, then opens the
+// summary and builds it again there. This talks to
 // real servers: the OpenStreetMap API, and for the map data the Postpass
 // server in config.js. It first sets "Download from" to Postpass in Settings,
 // the way a visitor does. Postpass is the default here because it has been
@@ -193,6 +194,12 @@ const summary = await evaluate(`(async () => JSON.stringify({
     tags: [...document.querySelectorAll("#edit-tags tr")].map((tr) => tr.innerText.replace(/\\s+/g, " ")),
     dataAge: document.getElementById("edit-data-age").innerText,
     warnings: [...document.querySelectorAll("#edit-warnings .warning-message")].map((e) => e.innerText),
+    // the members that are not loaded, each a link to it on OpenStreetMap
+    memberLinks: [...document.querySelectorAll("#edit-warnings .warning-members a")].map((a) => a.href),
+    // the relation's stops without a name, which are shown too
+    unnamedStops: (await import("/static/js/session.js")).session.stops
+        .filter((c) => !(c.platform?.name || c.stop?.name))
+        .map((c) => [c.platform, c.stop].filter(Boolean).map((e) => e.type + "/" + e.id + (e.member ? " on" : "")).join("+")),
     // high warnings, and "the route is unchanged": nothing to finish
     blockingWarnings: document.querySelectorAll("#edit-warnings .warning-HIGH, #edit-warnings .warning-UNCHANGED").length,
     finishShown: ${visible("#view-edit .btn-next")},
@@ -223,6 +230,68 @@ if (screenshotPath) {
 if (!state.finishShown) await fail("the finish button is hidden")
 if (state.canFinish !== (state.blockingWarnings === 0))
     await fail(`the finish button is ${state.canFinish ? "enabled" : "disabled"} with ${state.blockingWarnings} blocking warning(s)`)
+
+// A stop's entry and exit: right-click a stop in the middle of the route, and
+// its popup marks the choice in effect; picking another changes the stop's
+// role in the route, and undo takes it back.
+const roleScript = (collectionKey) => `(async () => {
+    const { session } = await import("/static/js/session.js")
+    const { collectionKey } = await import("/static/js/core/stops.js")
+    const collection = session.route?.busStops.find((c) => collectionKey(c) === ${JSON.stringify(collectionKey)})
+    const element = collection && (collection.platform ?? collection.stop)
+    return element ? session.route.members.find((m) => m.type === element.type && m.id === element.id)?.role ?? null : null
+})()`
+const rightClickStop = async (point) => {
+    for (const type of ["mouseMoved", "mousePressed", "mouseReleased"])
+        await send("Input.dispatchMouseEvent", { type, x: point.x, y: point.y, button: type === "mouseMoved" ? "none" : "right", clickCount: 1 })
+    await waitFor("stop popup with the entry and exit choices", `document.querySelectorAll("button[data-choice]").length === 3`, 5000)
+    return evaluate(`document.querySelector("button[data-choice].active")?.dataset.choice ?? null`)
+}
+const stopTarget = JSON.parse(
+    await evaluate(`(async () => {
+        const { session } = await import("/static/js/session.js")
+        const { collectionKey, stopElement } = await import("/static/js/core/stops.js")
+        const { map } = await import("/static/js/map.js")
+        const stops = session.route.busStops
+        const key = collectionKey(stops[stops.length >> 1])
+        const latLng = stopElement(session.stops.find((c) => collectionKey(c) === key)).latLng
+        map.jumpTo({ center: [latLng[1], latLng[0]], zoom: 19 })
+        await new Promise((resolve) => map.once("idle", resolve))
+        const point = map.project([latLng[1], latLng[0]])
+        const box = map.getCanvas().getBoundingClientRect()
+        return JSON.stringify({ key, x: box.left + point.x, y: box.top + point.y })
+    })()`),
+)
+const roleBefore = await evaluate(roleScript(stopTarget.key))
+const shownBefore = await rightClickStop(stopTarget)
+const inEffect = (role) => (role?.endsWith("_entry_only") ? "entry_only" : role?.endsWith("_exit_only") ? "exit_only" : "entry_and_exit")
+console.log(`     stop ${stopTarget.key}: role "${roleBefore}", popup marks ${shownBefore}`)
+if (shownBefore !== inEffect(roleBefore)) await fail(`the popup marks ${shownBefore} for a stop with the role ${roleBefore}`)
+const picked = shownBefore === "exit_only" ? "entry_only" : "exit_only"
+await evaluate(`document.querySelector('button[data-choice="${picked}"]').click()`)
+await waitFor(`route calculated with the stop ${picked.replace("_", " ")}`, `(async () => ((await ${roleScript(stopTarget.key)}) ?? "").endsWith("_${picked}"))()`, 60000)
+const shownAfter = await rightClickStop(stopTarget)
+if (shownAfter !== picked) await fail(`after picking ${picked}, the popup marks ${shownAfter}`)
+// picking the choice in effect again only closes the popup
+const undoTip = `document.querySelector("#view-edit .btn-undo").dataset.tip`
+const tipBefore = await evaluate(undoTip)
+await evaluate(`document.querySelector('button[data-choice="${picked}"]').click()`)
+if ((await evaluate(`document.querySelectorAll("button[data-choice]").length`)) !== 0) await fail("the popup stayed open after picking the choice in effect")
+if ((await evaluate(undoTip)) !== tipBefore) await fail(`picking the choice in effect was recorded: ${await evaluate(undoTip)}`)
+// a new route while the popup is open: it marks what that route says
+await rightClickStop(stopTarget)
+const remarked = await evaluate(`(async () => {
+    const { session } = await import("/static/js/session.js")
+    const { collectionKey, stopKeys } = await import("/static/js/core/stops.js")
+    const keys = stopKeys(session.stops.find((c) => collectionKey(c) === ${JSON.stringify(stopTarget.key)}))
+    const plain = (m) => (keys.includes(m.type + "," + m.id) ? { ...m, role: m.role.replace(/_(entry|exit)_only$/, "") } : m)
+    session.setRoute(session.revision, { ...session.route, members: session.route.members.map(plain) })
+    return document.querySelector("button[data-choice].active")?.dataset.choice ?? null
+})()`)
+if (remarked !== "entry_and_exit") await fail(`after a new route, the open popup marks ${remarked}`)
+console.log("     the choice in effect changes nothing; the open popup follows a new route")
+await evaluate(`document.querySelector("#view-edit .btn-undo").click()`)
+await waitFor("undo puts the role back", `(async () => (await ${roleScript(stopTarget.key)}) === ${JSON.stringify(roleBefore)})()`, 60000)
 
 // capture the generated files instead of saving them
 await evaluate(`

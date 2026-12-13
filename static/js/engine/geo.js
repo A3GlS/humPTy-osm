@@ -86,3 +86,15 @@ export const bboxFromGridCells = (x, y, xMax = x, yMax = y) => ({
     maxlat: (yMax + 1) * DOWNLOAD_RELATION_GRID_SIZE,
     maxlon: (xMax + 1) * DOWNLOAD_RELATION_GRID_SIZE,
 })
+
+// 7 decimals, like every other coordinate in OpenStreetMap
+const round7 = (x) => Number(x.toFixed(7))
+
+// Center of the bounding box of nodes ({ lat, lon }), as Overpass computes
+// "out center": [lat, lon], or null without nodes.
+export const center = (nodes) => {
+    if (nodes.length === 0) return null
+    const lats = nodes.map((n) => n.lat)
+    const lons = nodes.map((n) => n.lon)
+    return [round7((Math.min(...lats) + Math.max(...lats)) / 2), round7((Math.min(...lons) + Math.max(...lons)) / 2)]
+}

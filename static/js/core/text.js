@@ -19,6 +19,11 @@ export const escapeHtml = (text) =>
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;")
 
+// What an unnamed stop is called, by the kind of the element it is known by
+// (its public_transport): the relation's own stops are shown even when they
+// have no name (https://github.com/watmildon/humPTy-osm/issues/19).
+const UNNAMED = { platform: "Unnamed platform", stop_position: "Unnamed stop position" }
+
 // The name of a stop collection: the longer of the platform's and the stop
 // position's. Returns HTML.
 export const getBusCollectionName = (collection) => {
@@ -26,7 +31,30 @@ export const getBusCollectionName = (collection) => {
     const platformName = displayName(collection.platform)
     const stopName = displayName(collection.stop)
     const longestDisplayName = platformName.length >= stopName.length ? platformName : stopName
-    return longestDisplayName ? escapeHtml(longestDisplayName) : "<i>Unnamed</i>"
+    if (longestDisplayName) return escapeHtml(longestDisplayName)
+    const kind = (collection.platform ?? collection.stop)?.public_transport
+    return `<i>${Object.hasOwn(UNNAMED, kind) ? UNNAMED[kind] : "Unnamed"}</i>`
+}
+
+// A stop in the label of a change, for the undo button: "stop Main St", or
+// "unnamed stop". Plain text.
+export const stopLabel = (collection) => {
+    const name = collection.platform?.name || collection.stop?.name
+    return name ? `stop ${name}` : "unnamed stop"
+}
+
+// The members of the relation that the editor did not load (the warning
+// members_not_loaded, see engine/codes.js), as a list of links to them on
+// OpenStreetMap with the role after each. Returns HTML.
+export const hiddenMembersHtml = (members) => {
+    const items = (members ?? [])
+        .filter((m) => ["node", "way", "relation"].includes(m.type) && Number.isSafeInteger(m.id))
+        .map((m) => {
+            const name = `${m.type}/${m.id}`
+            const role = m.role ? escapeHtml(m.role) : "no role"
+            return `<li><a href="https://www.openstreetmap.org/${name}" target="_blank" rel="noopener">${name}</a> (${role})</li>`
+        })
+    return items.length > 0 ? `<ul class="warning-members">${items.join("")}</ul>` : ""
 }
 
 // Sets a stop number at the start or the end of a name in boxed digits.

@@ -18,6 +18,8 @@
 // position when it had no platform. Keys saved before pairs were remembered
 // (a platform's key for a pair) are found the same way.
 
+import { ENTRY_EXIT_CHOICES } from "../engine/calcInput.js"
+
 // The element a collection is known by.
 export const stopElement = (collection) => collection.platform ?? collection.stop ?? null
 
@@ -65,4 +67,85 @@ export const setStopMembers = (stops, memberKeys) => {
         if (collection.platform) collection.platform.member = member
         if (collection.stop) collection.stop.member = member
     }
+}
+
+// --- entry and exit ---
+
+// The user's choice of entry and exit at a stop (see ENTRY_EXIT_CHOICES), kept
+// on the collection as `entryExit`, and remembered like membership: by the
+// collection's key. It stays with the stop when the stop is taken off the
+// route, and applies again when it is put back.
+//
+// Finding a remembered choice again is more careful than finding membership:
+// a choice that lands on the wrong stop is uploaded as that stop's role. A
+// collection that is there as it was gets its own choice. One that is not
+// there any more hands its choice on only as its membership is handed on (see
+// setStopMembers): to the collections with its loose element, if it was on the
+// route, and never to a collection that is remembered itself or already has a
+// choice. Otherwise the choice is dropped.
+
+export const isEntryExitChoice = (choice) => ENTRY_EXIT_CHOICES.includes(choice)
+
+// { collection key: choice } of the collections that have one.
+export const entryExitChoices = (stops) =>
+    Object.fromEntries((stops ?? []).filter((collection) => isEntryExitChoice(collection.entryExit)).map((collection) => [collectionKey(collection), collection.entryExit]))
+
+// Gives the collections their remembered choices (as above). memberKeys: the
+// keys of the collections that were on the route, as setStopMembers takes
+// them. Unreadable choices are left out.
+export const setEntryExitChoices = (stops, choices, memberKeys = []) => {
+    const remembered = Object.entries(choices ?? {}).filter(([, choice]) => isEntryExitChoice(choice))
+    const present = new Set(stops.map(collectionKey))
+    const known = new Set([...remembered.map(([key]) => key), ...memberKeys])
+    const members = new Set(memberKeys)
+
+    const byKey = new Map(remembered)
+    for (const collection of stops) {
+        const choice = byKey.get(collectionKey(collection))
+        if (choice) collection.entryExit = choice
+    }
+
+    for (const [key, choice] of remembered) {
+        if (present.has(key) || !members.has(key)) continue
+        const loose = looseElement(key)
+        for (const collection of stops) {
+            if (collection.entryExit || known.has(collectionKey(collection)) || !stopKeys(collection).includes(loose)) continue
+            collection.entryExit = choice
+        }
+    }
+}
+
+// The collections that an entry and exit change to the given key is to be
+// applied to, given the choice they should have now (before the change is
+// done or undone): the collection with that key, if it is there. Otherwise
+// those with its loose element that have that choice, as only a choice that
+// is still as the change left it can be told to be this one; when that is no
+// choice, only those on the route, as a choice is only made for those.
+export const findEntryExitCollections = (stops, key, current) => {
+    const exact = stops.findIndex((collection) => collectionKey(collection) === key)
+    if (exact !== -1) return [exact]
+    const loose = looseElement(key)
+    const indexes = []
+    for (const [index, collection] of stops.entries()) {
+        if (!stopKeys(collection).includes(loose) || (collection.entryExit ?? null) !== current) continue
+        if (current === null && !isStopMember(collection)) continue
+        indexes.push(index)
+    }
+    return indexes
+}
+
+// A role as the engine gives it for entry and exit: the kind, and the choice.
+const ROLE_FORM = /^(stop|platform)(_entry_only|_exit_only)?$/
+
+// The choice in effect at a stop, by the roles its members have in a
+// calculated route: one of ENTRY_EXIT_CHOICES, or null when the stop is not
+// in the route's members, or its members do not all say the same in those
+// plain forms (another role, such as "platform_on_demand", is none of the
+// three).
+export const entryExitInEffect = (collection, routeMembers) => {
+    const keys = new Set(stopKeys(collection))
+    const roles = (routeMembers ?? []).filter((m) => keys.has(`${m.type},${m.id}`)).map((m) => ROLE_FORM.exec(m.role))
+    if (roles.length === 0 || roles.some((match) => !match)) return null
+    const choices = new Set(roles.map((match) => (match[2] ? match[2].slice(1) : "entry_and_exit")))
+    return choices.size === 1 ? [...choices][0] : null
 }

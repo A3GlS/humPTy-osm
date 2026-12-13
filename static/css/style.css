@@ -209,6 +209,11 @@
   color: #f62;
 }
 
+.warning-members {
+  margin: .25em 0 0;
+  padding-left: 1.2em;
+}
+
 .warning-HIGH {
   color: #f22;
   border-color: #f22;

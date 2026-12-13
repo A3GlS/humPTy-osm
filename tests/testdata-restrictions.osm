@@ -1702,10 +1702,10 @@
     <tag k='route' v='bus' />
     <tag k='public_transport:version' v='2' />
     <tag k='ref' v='T6' />
-    <tag k='name' v='Test 6: from way split into three pieces' />
-    <tag k='_test_notes' v='no_left_turn from W via E to X. W is cut by Ya at node a and by Y at M, and the route ends at a, so W is split into S-a, a-M and M-E.' />
-    <tag k='_test_edit' v='End the route at the first side street (node a, Ya): deselect both pieces of W east of it. W is split in three: S-a, a-M, M-E.' />
-    <tag k='_test_expected' v='Restriction from = the M-E piece only. Neither S-a (keeps the id) nor the middle piece a-M is added.' />
+    <tag k='name' v='Test 6: from way with a junction beyond the split' />
+    <tag k='_test_notes' v='no_left_turn from W via E to X. W meets Ya at node a and Y at M, and the route ends at a, so W is split into S-a and a-E: not at M, where the route neither enters nor leaves W.' />
+    <tag k='_test_edit' v='End the route at the first side street (node a, Ya): deselect both pieces of W east of it. W is split in two: S-a, a-E.' />
+    <tag k='_test_expected' v='Restriction from = the a-E piece only. S-a (keeps the id) is not added.' />
     <tag k='_test_id' v='6' />
   </relation>
   <relation id='-147'>
@@ -1714,7 +1714,7 @@
     <member type='way' ref='-138' role='to' />
     <tag k='type' v='restriction' />
     <tag k='restriction' v='no_left_turn' />
-    <tag k='_test_expected' v='from = piece M-E only' />
+    <tag k='_test_expected' v='from = piece a-E only' />
     <tag k='_test_id' v='6' />
     <tag k='_test_label' v='A' />
   </relation>

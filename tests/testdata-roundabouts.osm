@@ -672,8 +672,8 @@
     <tag k='ref' v='R1' />
     <tag k='name' v='Test 1: another route through the roundabout' />
     <tag k='_test_notes' v='R is drawn from node w. Another bus route, V, R, Z, takes the same way through.' />
-    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
-    <tag k='_test_expected' v='Other route: V, then all four pieces of R from w round once (w-s, s-e, e-n, n-w), then Z.' />
+    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is cut only at e: it is drawn from w.' />
+    <tag k='_test_expected' v='Other route: V, then both pieces of R from w round once (w-e, e-w), then Z. R is cut only at e, where the route leaves it: w, where it enters, is where R is drawn from.' />
     <tag k='_test_id' v='1' />
   </relation>
   <relation id='-21'>
@@ -684,7 +684,7 @@
     <tag k='route' v='bus' />
     <tag k='ref' v='O' />
     <tag k='name' v='Other route' />
-    <tag k='_test_expected' v='V, R w-s, s-e, e-n, n-w, Z' />
+    <tag k='_test_expected' v='V, R w-e, e-w, Z' />
     <tag k='_test_id' v='1' />
     <tag k='_test_label' v='A' />
   </relation>
@@ -699,9 +699,9 @@
     <tag k='public_transport:version' v='2' />
     <tag k='ref' v='R2' />
     <tag k='name' v='Test 2: roundabout drawn from another arm' />
-    <tag k='_test_notes' v='R is drawn from node n. As test 1, but R is drawn from the north arm, so R keeps its id on the piece n-w.' />
+    <tag k='_test_notes' v='R is drawn from node n. As test 1, but R is drawn from the north arm, so R keeps its id on the piece n-w, and stays cut at n, where it is drawn from: three pieces.' />
     <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
-    <tag k='_test_expected' v='Other route: the same as test 1: V, R from w round once, Z.' />
+    <tag k='_test_expected' v='Other route: V, then all three pieces of R from w round once (w-e, e-n, n-w), then Z.' />
     <tag k='_test_id' v='2' />
   </relation>
   <relation id='-42'>
@@ -712,7 +712,7 @@
     <tag k='route' v='bus' />
     <tag k='ref' v='O' />
     <tag k='name' v='Other route' />
-    <tag k='_test_expected' v='V, R w-s, s-e, e-n, n-w, Z' />
+    <tag k='_test_expected' v='V, R w-e, e-n, n-w, Z' />
     <tag k='_test_id' v='2' />
     <tag k='_test_label' v='A' />
   </relation>
@@ -727,9 +727,9 @@
     <tag k='public_transport:version' v='2' />
     <tag k='ref' v='R3' />
     <tag k='name' v='Test 3: roundabout drawn from a node between arms' />
-    <tag k='_test_notes' v='R is drawn from node nw. As test 1, but R is drawn from nw, which is not a junction. The split cuts R at nw too, so it has five pieces.' />
+    <tag k='_test_notes' v='R is drawn from node nw. As test 1, but R is drawn from nw, which is not a junction. R stays cut at nw, where it is drawn from, so it has three pieces.' />
     <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
-    <tag k='_test_expected' v='Other route: V, then all five pieces from w round once (w-s, s-e, e-n, n-nw, nw-w), then Z.' />
+    <tag k='_test_expected' v='Other route: V, then all three pieces from w round once (w-e, e-nw, nw-w), then Z.' />
     <tag k='_test_id' v='3' />
   </relation>
   <relation id='-63'>
@@ -740,7 +740,7 @@
     <tag k='route' v='bus' />
     <tag k='ref' v='O' />
     <tag k='name' v='Other route' />
-    <tag k='_test_expected' v='V, R w-s, s-e, e-n, n-nw, nw-w, Z' />
+    <tag k='_test_expected' v='V, R w-e, e-nw, nw-w, Z' />
     <tag k='_test_id' v='3' />
     <tag k='_test_label' v='A' />
   </relation>
@@ -756,8 +756,8 @@
     <tag k='ref' v='R4' />
     <tag k='name' v='Test 4: another route enters from another arm' />
     <tag k='_test_notes' v='R is drawn from node w. Another bus route, N, R, V, enters from the north arm and leaves at w.' />
-    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
-    <tag k='_test_expected' v='Other route: N, then all four pieces from n round once (n-w, w-s, s-e, e-n), then V.' />
+    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is cut only at e: it is drawn from w.' />
+    <tag k='_test_expected' v='Other route: N, then both pieces of R, ending with the piece into w, where V starts (w-e, e-w), then V. No piece starts at n, where N meets R.' />
     <tag k='_test_id' v='4' />
   </relation>
   <relation id='-84'>
@@ -768,7 +768,7 @@
     <tag k='route' v='bus' />
     <tag k='ref' v='O' />
     <tag k='name' v='Other route' />
-    <tag k='_test_expected' v='N, R n-w, w-s, s-e, e-n, V' />
+    <tag k='_test_expected' v='N, R w-e, e-w, V' />
     <tag k='_test_id' v='4' />
     <tag k='_test_label' v='A' />
   </relation>
@@ -785,7 +785,7 @@
     <tag k='name' v='Test 5: another route starts on the roundabout' />
     <tag k='_test_notes' v='R is drawn from node n. Another bus route, R, Z, starts on the roundabout: nothing comes before R.' />
     <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
-    <tag k='_test_expected' v='Other route: all four pieces of R round once, ending at the piece into e, where Z starts (e-n, n-w, w-s, s-e), then Z.' />
+    <tag k='_test_expected' v='Other route: all three pieces of R round once, ending at the piece into e, where Z starts (e-n, n-w, w-e), then Z.' />
     <tag k='_test_id' v='5' />
   </relation>
   <relation id='-105'>
@@ -795,7 +795,7 @@
     <tag k='route' v='bus' />
     <tag k='ref' v='O' />
     <tag k='name' v='Other route' />
-    <tag k='_test_expected' v='R e-n, n-w, w-s, s-e, Z' />
+    <tag k='_test_expected' v='R e-n, n-w, w-e, Z' />
     <tag k='_test_id' v='5' />
     <tag k='_test_label' v='A' />
   </relation>
@@ -811,8 +811,8 @@
     <tag k='ref' v='R6' />
     <tag k='name' v='Test 6: another route turns around on the roundabout' />
     <tag k='_test_notes' v='R is drawn from node w. Another bus route, V, R, V, goes round the roundabout and back the way it came.' />
-    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
-    <tag k='_test_expected' v='Other route: V, then all four pieces from w round once, then V.' />
+    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is cut only at e: it is drawn from w.' />
+    <tag k='_test_expected' v='Other route: V, then both pieces from w round once (w-e, e-w), then V.' />
     <tag k='_test_id' v='6' />
   </relation>
   <relation id='-126'>
@@ -823,7 +823,7 @@
     <tag k='route' v='bus' />
     <tag k='ref' v='O' />
     <tag k='name' v='Other route' />
-    <tag k='_test_expected' v='V, R w-s, s-e, e-n, n-w, V' />
+    <tag k='_test_expected' v='V, R w-e, e-w, V' />
     <tag k='_test_id' v='6' />
     <tag k='_test_label' v='A' />
   </relation>
@@ -839,15 +839,15 @@
     <tag k='ref' v='R7' />
     <tag k='name' v='Test 7: relations whose only member is the roundabout' />
     <tag k='_test_notes' v='R is drawn from node w. A multipolygon whose only outer is R (the area of the roundabout), and a street relation whose only member is R.' />
-    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
-    <tag k='_test_expected' v='Both: the four pieces in R&apos;s own order (w-s, s-e, e-n, n-w).' />
+    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is cut only at e: it is drawn from w.' />
+    <tag k='_test_expected' v='Both: the two pieces in R&apos;s own order (w-e, e-w).' />
     <tag k='_test_id' v='7' />
   </relation>
   <relation id='-147'>
     <member type='way' ref='-140' role='outer' />
     <tag k='type' v='multipolygon' />
     <tag k='area:highway' v='tertiary' />
-    <tag k='_test_expected' v='R w-s, s-e, e-n, n-w' />
+    <tag k='_test_expected' v='R w-e, e-w' />
     <tag k='_test_id' v='7' />
     <tag k='_test_label' v='A' />
   </relation>
@@ -855,7 +855,7 @@
     <member type='way' ref='-140' role='street' />
     <tag k='type' v='street' />
     <tag k='name' v='R (Test 7)' />
-    <tag k='_test_expected' v='R w-s, s-e, e-n, n-w' />
+    <tag k='_test_expected' v='R w-e, e-w' />
     <tag k='_test_id' v='7' />
     <tag k='_test_label' v='B' />
   </relation>
@@ -871,7 +871,7 @@
     <tag k='ref' v='R8' />
     <tag k='name' v='Test 8: restriction into the roundabout, which starts at the via node' />
     <tag k='_test_notes' v='R is drawn from node w. only_right_turn from V via w to R. R starts and ends at w, so JOSM&apos;s validator accepts it, but which piece of R is meant is not clear.' />
-    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
+    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is cut only at e: it is drawn from w.' />
     <tag k='_test_expected' v='Warning relation_not_updated for the restriction, upload refused. Export: the restriction is left out.' />
     <tag k='_test_id' v='8' />
   </relation>
@@ -923,7 +923,7 @@
     <tag k='ref' v='R10' />
     <tag k='name' v='Test 10: restriction via the roundabout' />
     <tag k='_test_notes' v='R is drawn from node w. only_straight_on from V via the way R to Z, across the roundabout. A closed via way is not supported.' />
-    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
+    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is cut only at e: it is drawn from w.' />
     <tag k='_test_expected' v='Warning relation_not_updated for the restriction.' />
     <tag k='_test_id' v='10' />
   </relation>
@@ -949,7 +949,7 @@
     <tag k='ref' v='R11' />
     <tag k='name' v='Test 11: destination_sign into the roundabout' />
     <tag k='_test_notes' v='R is drawn from node w. type=destination_sign from V, intersection w, to R.' />
-    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
+    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is cut only at e: it is drawn from w.' />
     <tag k='_test_expected' v='Warning relation_not_updated for the destination sign.' />
     <tag k='_test_id' v='11' />
   </relation>

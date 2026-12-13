@@ -12,7 +12,7 @@
 // long. The page runs it in a worker of its own and stops it by ending that
 // worker (see static/js/routeSearcher.js).
 import { degrees, haversineDistance, latLngKey, sameLatLng } from "./geo.js"
-import { bestOf } from "./stops.js"
+import { bestOf, typedId } from "./stops.js"
 import { sortStopsOnPath } from "./stopsOnPath.js"
 
 const VISITED_LIMIT = 2
@@ -184,7 +184,7 @@ const stopsAt = (node, stopsByWay) => {
     return [visited, almostVisited]
 }
 
-const stopId = (entry) => bestOf(entry.collection).id
+const stopId = (entry) => typedId(bestOf(entry.collection))
 
 // Depth-first search over the paths that start with those on the stack.
 // Returns the best paths found: { valid, invalid }.
@@ -340,7 +340,7 @@ export const finalizeRoute = (found, ways, collections, tags) => {
     }
     const onRoute = new Set(latLngs.map(latLngKey))
 
-    const collectionById = new Map(collections.map((c) => [bestOf(c).id, c]))
+    const collectionById = new Map(collections.map((c) => [typedId(bestOf(c)), c]))
     const routeStops = []
 
     // in the order in which the route reaches them
@@ -355,9 +355,16 @@ export const finalizeRoute = (found, ways, collections, tags) => {
     return { ways: routeWays, latLngs: latLngs, busStops: routeStops, tags: tags }
 }
 
+// The stops ("node/1", of the element bestOf gives) that a path searchRoute found
+// counts as reached on its first way, which is step 1 of the path. The search
+// records a stop at the first step that passes it on the kerb side; one only
+// ever passed on the other side, at the first step that passes it at all.
+export const stopsOnFirstWay = (found) => new Set(found.visitedStops.filter(([, at]) => at === 1).map(([id]) => id))
+
 // The best path through the ways, as plain data that can be passed between
-// workers: { path: [[way id, travelled forward]], visitedStops: [[stop id,
-// position on the path where it is reached]] }.
+// workers: { path: [[way id, travelled forward]], visitedStops: [[stop (type
+// and id, "node/1"), position on the path where it is reached]] }. Stops go by
+// type and id: a node and a way can have the same number.
 // ways: Map of id -> way, the members only.
 export const searchRoute = (ways, startWayId, endWayId, collections) => {
     const stopsByWay = new Map()

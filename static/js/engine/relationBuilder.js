@@ -1,108 +1,274 @@
 // From a calculated route to the relation's member list, and to the osmChange
 // document that updates the relation (and splits ways where the route uses
-// only part of one).
+// only part of one, as cutWays.js describes).
 import { ERROR_RELATION_CONFLICT, ERROR_RELATIONS_NOT_UPDATED, ERROR_WAY_CONFLICT } from "./codes.js"
-import { CHANGESET_ID_PLACEHOLDER, CREATED_BY } from "./config.js"
+import { BUS_COLLECTION_SEARCH_AREA, CHANGESET_ID_PLACEHOLDER, CREATED_BY } from "./config.js"
+import { cutForUpload, cutMemberIds, joinedNodes } from "./cutWays.js"
 import { elementId, splitElementId } from "./elementId.js"
 import { ApiError, AssertionError } from "./errors.js"
+import { haversineDistance, latLngKey } from "./geo.js"
 import { KIND_ALL_PIECES, relationKind, relationLabel, relationTags, updateMembers } from "./parentRelations.js"
+import { bestOf, isStopRole } from "./stops.js"
 import { buildXml } from "./xml.js"
-
-// Route pieces "1_1_3", "1_2_3", "1_3_3" in a row are the whole way "1".
-const unsplitWayIds = (wayIds) => {
-    const parts = wayIds.map(splitElementId)
-    const whitelist = new Set()
-    const blacklist = []
-
-    // pass 1: which ways are used whole, and in one go?
-    for (let i = 0; i < parts.length; ) {
-        const part = parts[i]
-
-        // not a piece
-        if (part.extraNum === null) {
-            i += 1
-            continue
-        }
-
-        // all its pieces, one after the other, forwards or backwards: not the
-        // same piece twice, as out to a turning circle and back
-        // (https://github.com/watmildon/humPTy-osm/issues/37)
-        const run = parts.slice(i, i + part.maxNum)
-        const forwards = run.every((other, k) => other.id === part.id && other.extraNum === k + 1)
-        const backwards = run.every((other, k) => other.id === part.id && other.extraNum === part.maxNum - k)
-
-        if (run.length < part.maxNum || !(forwards || backwards)) {
-            blacklist.push(part.id)
-            i += 1
-            continue
-        }
-
-        whitelist.add(part.id)
-        i += part.maxNum
-    }
-
-    for (const id of blacklist) whitelist.delete(id)
-
-    // pass 2
-    const result = []
-    for (let i = 0; i < parts.length; ) {
-        const part = parts[i]
-        if (!whitelist.has(part.id)) {
-            result.push(wayIds[i])
-            i += 1
-        } else {
-            result.push(elementId(part.id))
-            i += part.maxNum
-        }
-    }
-    return result
-}
 
 // members: [{ id, type, role }]
 export const getRelationMembers = (relation) => relation.members.map((m) => ({ id: elementId(m.ref), type: m.type, role: m.role }))
 
 export const isRoundtrip = (route) => (route.tags.roundtrip ?? "no") === "yes"
 
-// The route's members in PTv2 order: stops and platforms, then ways. Existing
-// roles are kept where they still fit.
-export const buildMembers = (route, relationMembers) => {
-    const existing = new Map(relationMembers.map((m) => [m.id, m]))
+// The path ends at the very point where it starts.
+export const endsWhereItStarts = (route) => route.latLngs.length > 0 && latLngKey(route.latLngs[0]) === latLngKey(route.latLngs.at(-1))
+
+// The path's last way is its first way, driven the same way round.
+const drivesFirstWayAgain = (route) => {
+    const first = route.ways[0]
+    const last = route.ways.at(-1)
+    return route.ways.length > 1 && first.way.id === last.way.id && first.reversed_latLngs === last.reversed_latLngs
+}
+
+const typedKey = (element) => `${element.type}/${element.id}`
+
+// The typed keys of the stop position and the platform of a route's stop as
+// they were given to calc_route (collections): the route leaves out a stop
+// position that it does not pass over, but the relation may list it.
+const givenStopKeys = (collections) => (collection) => {
+    const best = typedKey(bestOf(collection))
+    const given = collections.findLast((c) => typedKey(bestOf(c)) === best) ?? collection
+    return new Set([collection.stop, collection.platform, given.stop, given.platform].filter(Boolean).map(typedKey))
+}
+
+// The relation's stop positions and platforms, by their roles: typed keys.
+const listedStops = (relationMembers) => relationMembers.filter((m) => isStopRole(m.role)).map(typedKey)
+
+// Which stop of a roundtrip is listed at both ends: "first" (also at the end),
+// "last" (also at the start) or null (every stop once). Only when something
+// says the route starts and ends at that stop: being close together is not
+// enough, as a terminus often has one stop to arrive at and another to leave
+// from (https://github.com/watmildon/humPTy-osm/issues/13).
+// firstWayStopIds, collections: as buildMembers takes them.
+const repeatedStop = (route, relationMembers, firstWayStopIds, collections) => {
+    const stops = route.busStops
+    if (stops.length === 0) return null
+    const keysOf = givenStopKeys(collections)
+
+    // The relation already lists one stop at both ends, and the path comes
+    // back to where it starts: the relation's first and last stop or platform
+    // are of the same stop (a stop position and a platform of one pair count
+    // as one stop), something of that stop is listed twice, there is another
+    // stop between, and that stop is still at an end of the route. A relation
+    // that the original application gave its last stop at the start as well
+    // looks the same and keeps it: the member list cannot say which it is.
+    // A path that drives its first way again does say: it passes the first
+    // stop at both ends, so there only the first stop can be listed twice.
+    const again = drivesFirstWayAgain(route)
+    const ends = again
+        ? [["first", stops[0]]]
+        : [
+              ["last", stops.at(-1)],
+              ["first", stops[0]],
+          ]
+    const listed = listedStops(relationMembers)
+    if (listed.length > 0 && (endsWhereItStarts(route) || again)) {
+        for (const [which, collection] of ends) {
+            const keys = keysOf(collection)
+            const ofThisStop = listed.filter((k) => keys.has(k))
+            if (
+                keys.has(listed[0]) &&
+                keys.has(listed.at(-1)) &&
+                ofThisStop.length < listed.length &&
+                new Set(ofThisStop).size < ofThisStop.length
+            )
+                return which
+        }
+    }
+
+    // The path drives its first way again at the end, the same way round, so
+    // it passes the stops on that way at both ends. Only when that is the
+    // first stop alone: with two stops on that way it is not clear at which
+    // the route starts and ends.
+    if (again) {
+        // by type and id; a bare id, as callers gave it before, still counts
+        const onFirstWay = stops.filter((collection) => firstWayStopIds.has(typedKey(bestOf(collection))) || firstWayStopIds.has(bestOf(collection).id))
+        if (onFirstWay.length === 1 && onFirstWay[0] === stops[0]) return "first"
+    }
+    return null
+}
+
+// The role suffix of each choice a stop can be given in the editor (see
+// calcInput.js, ENTRY_EXIT_CHOICES).
+const CHOICE_SUFFIXES = { entry_and_exit: "", entry_only: "_entry_only", exit_only: "_exit_only" }
+
+// The route's members in PTv2 order: stops and platforms, then ways.
+//
+// A stop's role (https://github.com/watmildon/humPTy-osm/issues/26): the
+// choice made for it in the editor (its collection's entryExit), for the stop
+// position and the platform alike, whatever else applies. Otherwise the first
+// stop is entry only and the last exit only, except on a roundtrip, and an
+// existing role that begins with that is kept: so is the entry only or exit
+// only of a stop in the middle, which the mapper meant. The entry only of the
+// stop that was the relation's first, and the exit only of its last, belong
+// to that end: they go when the stop is no longer listed there.
+//
+// A roundtrip gets no entry only or exit only of its own, but keeps those the
+// relation has, at its ends too: nothing says they were not meant. A stop
+// listed at both ends is read from the relation listing by listing: the one
+// at the front has the role of the relation's first listing of it, the one
+// at the end that of the last, so a terminus that is entry only where the
+// route starts and exit only where it ends stays so. A choice made in the
+// editor is for the stop, and so for both.
+//
+// Members are looked up by type and id: a node and a way can have the same
+// number. The options: firstWayStopIds, the stops reached on the route's
+// first way, by type and id ("node/1", as route.js stopsOnFirstWay gives them;
+// bare ids are understood too), which only roundtrips look at;
+// collections, the stops as they were given to calc_route.
+export const buildMembers = (route, relationMembers, { firstWayStopIds = new Set(), collections = [] } = {}) => {
+    const existing = new Map(relationMembers.map((m) => [typedKey(m), m]))
     const roundtrip = isRoundtrip(route)
+    const keysOf = givenStopKeys(collections)
 
-    const members = []
-    let lastStopMember = null
-    let lastPlatformMember = null
+    // The first and the last stop of the relation as it is (one listed at
+    // both ends is both): the first stop position or platform, and with it
+    // the one after it when the two look like the halves of one stop that the
+    // automatic role was written on, though the engine may not pair them now:
+    // a stop position and a platform, in either order, both with that role,
+    // and no farther apart than the engine looks for a stop's other half. The
+    // same for the last. Where either is is not known: not one stop.
+    const positions = new Map()
+    for (const collection of collections)
+        for (const element of [collection.stop, collection.platform]) if (element?.latLng) positions.set(typedKey(element), element.latLng)
+    const kindOf = (member) => (member.role.startsWith("stop") ? "stop" : "platform")
+    const listed = relationMembers.filter((m) => isStopRole(m.role))
+    const endOf = (outer, inner, suffix) => {
+        const keys = new Set(outer ? [typedKey(outer)] : [])
+        if (!outer || !inner || kindOf(outer) === kindOf(inner)) return keys
+        if (outer.role !== kindOf(outer) + suffix || inner.role !== kindOf(inner) + suffix) return keys
+        const [a, b] = [positions.get(typedKey(outer)), positions.get(typedKey(inner))]
+        if (a && b && haversineDistance(a, b) <= BUS_COLLECTION_SEARCH_AREA) keys.add(typedKey(inner))
+        return keys
+    }
+    const loadedFirst = endOf(listed[0], listed[1], "_entry_only")
+    const loadedLast = endOf(listed.at(-1), listed.at(-2), "_exit_only")
+    const hasAny = (keys, of) => [...of].some((key) => keys.has(key))
 
-    const stopMember = (stop, kind, suffix) => {
+    // the roles of every listing of an element as a stop position, or as a
+    // platform, in the relation's order
+    const listedRoles = new Map()
+    const listingsKey = (kind, element) => `${kind} ${typedKey(element)}`
+    for (const member of listed) {
+        const key = listingsKey(kindOf(member), member)
+        listedRoles.set(key, [...(listedRoles.get(key) ?? []), member.role])
+    }
+
+    // atFront, atEnd: this listing of the stop is the first, the last of the
+    // list that is being made. The one at the front reads the relation's
+    // first listing of the element, any other its last.
+    //
+    // The entry only of the relation's first stop belongs to the front, and
+    // the exit only of its last to the end: in the middle of the list both
+    // go. At one end, the one of the other end goes only when it is read
+    // from the same listing, which was at that other end: a stop listed at
+    // both ends has a listing for each, and each keeps what it says.
+    const stopMember = (stop, kind, suffix, { choice, wasFirst, wasLast, atFront, atEnd }) => {
+        if (Object.hasOwn(CHOICE_SUFFIXES, choice)) return { id: stop.id, type: stop.type, role: kind + CHOICE_SUFFIXES[choice] }
+
         let role = kind + suffix
-        const member = existing.get(stop.id)
-        if (member?.role.startsWith(role)) role = member.role
-        if (roundtrip && (role === `${kind}_entry_only` || role === `${kind}_exit_only`)) role = kind
+        const roles = listedRoles.get(listingsKey(kind, stop)) ?? []
+        const index = atFront ? 0 : roles.length - 1
+        let old = roles[index]
+        const offFront = wasFirst && !atFront && (!atEnd || index === 0)
+        const offEnd = wasLast && !atEnd && (!atFront || index === roles.length - 1)
+        if ((offFront && old === `${kind}_entry_only`) || (offEnd && old === `${kind}_exit_only`)) old = kind
+        if (old?.startsWith(role)) role = old
         return { id: stop.id, type: stop.type, role: role }
     }
 
-    for (const [i, collection] of route.busStops.entries()) {
-        lastStopMember = null
-        lastPlatformMember = null
-        const suffix = i === 0 ? "_entry_only" : i === route.busStops.length - 1 ? "_exit_only" : ""
+    // a roundtrip that starts and ends at one stop lists it at both ends
+    const repeated = roundtrip ? repeatedStop(route, relationMembers, firstWayStopIds, collections) : null
+    const order = [...route.busStops]
+    if (repeated === "last") order.unshift(route.busStops.at(-1))
+    if (repeated === "first") order.push(route.busStops[0])
 
-        if (collection.stop) members.push((lastStopMember = stopMember(collection.stop, "stop", suffix)))
-        if (collection.platform) members.push((lastPlatformMember = stopMember(collection.platform, "platform", suffix)))
-    }
+    // each stop's members, in the order stop position, platform
+    const members = order.flatMap((collection, i) => {
+        const [atFront, atEnd] = [i === 0, i === order.length - 1]
+        const suffix = roundtrip ? "" : atFront ? "_entry_only" : atEnd ? "_exit_only" : ""
+        const keys = keysOf(collection)
+        const context = { choice: collection.entryExit, wasFirst: hasAny(keys, loadedFirst), wasLast: hasAny(keys, loadedLast), atFront, atEnd }
+        const group = []
+        if (collection.stop) group.push(stopMember(collection.stop, "stop", suffix, context))
+        if (collection.platform) group.push(stopMember(collection.platform, "platform", suffix, context))
+        return group
+    })
 
-    // a roundtrip also starts with its last stop; order: stop, platform
-    if (roundtrip && members.length > 0) {
-        if (lastPlatformMember) members.unshift(lastPlatformMember)
-        if (lastStopMember) members.unshift(lastStopMember)
-    }
-
-    for (const wayId of unsplitWayIds(route.ways.map((routeWay) => routeWay.way.id))) {
-        const member = existing.get(wayId)
+    // the ways as they are uploaded (see cutWays.js)
+    for (const wayId of cutMemberIds(route.ways)) {
+        const member = existing.get(`way/${wayId}`)
         const role = member && !["route", "forward", "backward"].includes(member.role) ? member.role : ""
         members.push({ id: wayId, type: "way", role: role })
     }
 
     return members
+}
+
+// Puts the relation's hidden members (https://github.com/watmildon/humPTy-osm/issues/19)
+// back into a member list that buildMembers made from the others: members
+// that this editor did not load, as a stop or as a way to drive on, and so
+// cannot show or change. They keep their roles, and their places: each goes
+// directly after the nearest member before it in the relation that is still
+// in the list, or at the very start when there is none. Several in a row
+// stay in their order.
+//
+// "Still in the list" goes by occurrence: the second time the relation lists
+// a member stands for the second time the list has it. In the list, a piece
+// of a way stands for its OSM way, and pieces of one way one after the other
+// are one occurrence; a hidden member that follows that way goes after the
+// last of them. The same piece twice in a row is the route turning round on
+// the way, out and back: there a new occurrence starts. That is all this
+// depends on of how ways are cut.
+// isHidden: (relation member) -> boolean.
+export const keepHiddenMembers = (members, relationMembers, isHidden) => {
+    if (!relationMembers.some(isHidden)) return members
+
+    // where each occurrence of a member ends in the list: "type/id#n" -> index
+    const ends = new Map()
+    const counts = new Map()
+    let previous = null
+    for (const [index, member] of members.entries()) {
+        const isPiece = member.type === "way" && splitElementId(member.id).extraNum !== null
+        const key = member.type === "way" ? `way/${splitElementId(member.id).id}` : typedKey(member)
+        // the same piece again directly after itself: the route turned round
+        if (isPiece && previous?.isPiece && previous.key === key && member.id !== members[index - 1].id) {
+            ends.set(previous.occurrence, index)
+            continue
+        }
+        const n = counts.get(key) ?? 0
+        counts.set(key, n + 1)
+        previous = { key, isPiece, occurrence: `${key}#${n}` }
+        ends.set(previous.occurrence, index)
+    }
+
+    // the hidden members after each index (-1: at the start)
+    const after = new Map()
+    const seen = new Map()
+    const before = [] // the occurrences of the members before, not hidden
+    for (const member of relationMembers) {
+        const key = typedKey(member)
+        const n = seen.get(key) ?? 0
+        seen.set(key, n + 1)
+        if (!isHidden(member)) {
+            before.push(`${key}#${n}`)
+            continue
+        }
+        const anchor = before.findLast((occurrence) => ends.has(occurrence))
+        const index = anchor === undefined ? -1 : ends.get(anchor)
+        if (!after.has(index)) after.set(index, [])
+        after.get(index).push({ id: member.id, type: member.type, role: member.role })
+    }
+
+    const result = [...(after.get(-1) ?? [])]
+    for (const [index, member] of members.entries()) result.push(member, ...(after.get(index) ?? []))
+    return result
 }
 
 const stripMetadata = (element, includeChangesetId) => {
@@ -203,19 +369,10 @@ const updateRelationsAfterSplit = (ignoreRelationId, splitWays, parents, piecesB
                 }
 
                 // Every piece goes in, so that the relation covers what it
-                // covered before. A circular way may be entered at any of its
-                // pieces: start at the one that touches the member before, and
-                // go around once; with no member before, end at the one that
-                // touches the member after. Any other way: in order (reversed
-                // above to fit the members around it).
-                let start = 0
-                if (firstNode === lastNode && beforeWay) {
-                    const found = ordered.findIndex((pieceId) => hasEndNode(beforeWay, wayById.get(pieceId).nodes[0]))
-                    if (found >= 0) start = found
-                } else if (firstNode === lastNode && afterWay) {
-                    const found = ordered.findIndex((pieceId) => hasEndNode(afterWay, wayById.get(pieceId).nodes.at(-1)))
-                    if (found >= 0) start = (found + 1) % ordered.length
-                }
+                // covered before. A circular way goes round once, from where
+                // ringStart says; any other way in order (reversed above to
+                // fit the members around it).
+                const start = firstNode === lastNode ? ringStart(ordered.map((pieceId) => wayById.get(pieceId).nodes), beforeWay, afterWay) : 0
                 for (let k = 0; k < ordered.length; k++) insert(ordered[(start + k) % ordered.length])
             }
         }
@@ -224,39 +381,56 @@ const updateRelationsAfterSplit = (ignoreRelationId, splitWays, parents, piecesB
     return { relations: [...result.values()], problems }
 }
 
-// The nodes of a way from those of its pieces, which share their end nodes.
-const joinedNodes = (pieces) => pieces.flatMap((piece, i) => (i === 0 ? piece.nodes : piece.nodes.slice(1)))
-
-// The OSM ways a route splits: those with pieces among its members or among
-// the leftover pieces. -> { splitWays: Set of OSM way ids, piecesByWay: Map of
-// OSM way id -> Map of piece number -> piece id }
-export const findSplitWays = (route) => {
-    const splitWays = new Set()
-    const piecesByWay = new Map()
-    for (const item of [...(route.members ?? []), ...(route.extraWaysToUpdate ?? [])]) {
-        const parts = splitElementId(item.id)
-        if (parts.extraNum === null) continue
-        splitWays.add(parts.id)
-        if (!piecesByWay.has(parts.id)) piecesByWay.set(parts.id, new Map())
-        piecesByWay.get(parts.id).set(parts.extraNum, item.id)
+// Where an all-pieces relation starts going round a closed way that it has
+// between the member ways before and after it (XML ways, or null). The first
+// of these that applies: start with the piece that starts where the member
+// before meets the way; end with the piece that ends where the member after
+// meets it; start with the piece that has the junction with the member before
+// inside it; end with the piece that has the junction with the member after
+// inside it; else the first piece first. Before the pieces were joined
+// (https://github.com/watmildon/humPTy-osm/issues/14) the rule was the first
+// two steps alone, each tried only without a member before it, then the
+// first piece. This gives the same whenever every junction is a cut (as with
+// the editor's pieces) and the member before, if there is one, ends on the
+// way. Where the member before does not end on the way, the old rule took the
+// first piece; this one goes on to the member after.
+// pieceNodes: the node ids of the way's pieces, in order. -> an index into them
+export const ringStart = (pieceNodes, beforeWay, afterWay) => {
+    const touches = (way, nodeId) => hasEndNode(way, nodeId)
+    const inside = (way) => (nodes) => nodes.slice(1, -1).some((nodeId) => touches(way, nodeId))
+    const rules = [
+        [beforeWay, (nodes) => touches(beforeWay, nodes[0]), 0],
+        [afterWay, (nodes) => touches(afterWay, nodes.at(-1)), 1],
+        [beforeWay, beforeWay && inside(beforeWay), 0],
+        [afterWay, afterWay && inside(afterWay), 1],
+    ]
+    for (const [way, test, after] of rules) {
+        if (!way) continue
+        const found = pieceNodes.findIndex(test)
+        if (found >= 0) return (found + after) % pieceNodes.length
     }
+    return 0
+}
+
+// The OSM ways a route splits, as cutWays.js cuts them. -> { splitWays: Set of
+// OSM way ids, piecesByWay: Map of OSM way id -> Map of piece number -> piece id }
+export const findSplitWays = (route) => {
+    const { splitWays, piecesByWay } = cutForUpload(route)
     return { splitWays, piecesByWay }
 }
 
-// Does the route split any OSM way?
-export const splitsWays = (route) => findSplitWays(route).splitWays.size > 0
-
-const routeWaysById = (route) => new Map([...route.ways.map((routeWay) => routeWay.way), ...route.extraWaysToUpdate].map((way) => [way.id, way]))
+// Does the route split any OSM way? Its member list says: it names the pieces.
+export const splitsWays = (route) => (route.members ?? []).some((member) => member.type === "way" && splitElementId(member.id).extraNum !== null)
 
 // The other relations of the ways a route splits that would be left as they
 // are, because this editor does not update them (see parentRelations.js).
 // parents: what source.queryParents gave for the sorted split way ids.
 // -> [{ relation, tags, problem, invalid }]
 export const splitRelationProblems = (relationId, route, parents) => {
-    const { splitWays, piecesByWay } = findSplitWays(route)
+    const { splitWays, piecesByWay, pieces } = cutForUpload(route)
     if (splitWays.size === 0) return []
     const splitWayIds = [...splitWays].sort((a, b) => a - b)
-    return updateRelationsAfterSplit(relationId, splitWayIds, structuredClone(parents), piecesByWay, routeWaysById(route), new Map(), new Map()).problems
+    return updateRelationsAfterSplit(relationId, splitWayIds, structuredClone(parents), piecesByWay, pieces, new Map(), new Map()).problems
 }
 
 // Builds the osmChange document for a route with members (see api.js).
@@ -271,29 +445,42 @@ export const splitRelationProblems = (relationId, route, parents) => {
 // The other relations of split ways that this editor does not update (see
 // parentRelations.js) are left out of the change; with refuseUnsupported
 // (for uploading) the change is refused instead.
+//
+// The ways are cut as cutWays.js says, worked out again from the route's path:
+// the member list must list the ways of the path exactly as the cut gives
+// them, in order, or nothing is built.
 export const buildOsmChange = async (relationId, route, includeChangesetId, source, osm, baseVersion = null, refuseUnsupported = false) => {
-    // which route members and leftover pieces are pieces of a split way?
-    const { splitWays, piecesByWay } = findSplitWays(route)
+    const { splitWays, piecesByWay, pieces, pieceOf } = cutForUpload(route)
+    // The way members of the ways on the path, and any piece, must be what the
+    // cut gives for the path, in that order; the relation's other ways (those
+    // the editor did not load) are not compared.
+    const pathWays = new Set(route.ways.map((routeWay) => splitElementId(routeWay.way.id).id))
+    const named = route.members
+        .filter((member) => member.type === "way" && (pathWays.has(splitElementId(member.id).id) || splitElementId(member.id).extraNum !== null))
+        .map((member) => String(member.id))
+    const expected = cutMemberIds(route.ways)
+    if (named.length !== expected.length || named.some((id, i) => id !== expected[i]))
+        throw new AssertionError(`The member list does not fit the route: its ways are ${named.join(", ")}, where the route gives ${expected.join(", ")}`)
+
     const uniqueIds = new Map() // piece id -> the OSM id it gets: the way's own for piece 1, a new (negative) one otherwise
     const nativeIds = new Map() // new (negative) id -> OSM way id
     let nextUniqueId = -1
-
-    for (const item of [...route.members, ...route.extraWaysToUpdate]) {
-        const parts = splitElementId(item.id)
-        if (parts.extraNum === null) continue
-        if (uniqueIds.has(item.id)) continue
-        if (parts.extraNum === 1) uniqueIds.set(item.id, parts.id)
+    const give = (pieceId) => {
+        if (uniqueIds.has(pieceId)) return
+        const parts = splitElementId(pieceId)
+        if (parts.extraNum === 1) uniqueIds.set(pieceId, parts.id)
         else {
-            uniqueIds.set(item.id, nextUniqueId)
+            uniqueIds.set(pieceId, nextUniqueId)
             nativeIds.set(nextUniqueId, parts.id)
             nextUniqueId -= 1
         }
     }
-
-    for (const group of piecesByWay.values()) {
-        if (!group.has(1) || group.size !== splitElementId(group.get(1)).maxNum)
-            throw new AssertionError(`Split ways are not complete: ${[...group].map(([k, v]) => `${k}=${v}`).join(", ")}`)
-    }
+    // the pieces the members name first, then the others in the order of the
+    // editor pieces they hold, then any left: where nothing is joined, the
+    // numbering of the editor pieces as they were uploaded before
+    for (const member of route.members) if (pieces.has(String(member.id))) give(String(member.id))
+    for (const way of route.extraWaysToUpdate ?? []) if (pieceOf.has(String(way.id))) give(pieceOf.get(String(way.id)))
+    for (const pieceId of pieces.keys()) give(pieceId)
 
     const relationPromise = osm.getRelationXml(relationId)
     relationPromise.catch(() => {}) // awaited at the end
@@ -314,8 +501,6 @@ export const buildOsmChange = async (relationId, route, includeChangesetId, sour
         parentsPromise.catch(() => {})
         const ways = await osm.getWaysXml(splitWayIds)
 
-        const wayById = routeWaysById(route)
-
         // the split ways as they are on OpenStreetMap now
         for (const wayData of ways) {
             const wayId = Number(wayData["@id"])
@@ -324,13 +509,13 @@ export const buildOsmChange = async (relationId, route, includeChangesetId, sour
             // The pieces are of the way as it was downloaded. They replace
             // its nodes, so it must still have those nodes, in that order.
             const numbered = piecesByWay.get(wayId)
-            const downloaded = joinedNodes([...numbered.keys()].sort((a, b) => a - b).map((extraNum) => wayById.get(numbered.get(extraNum))))
+            const downloaded = joinedNodes([...numbered.keys()].sort((a, b) => a - b).map((extraNum) => pieces.get(numbered.get(extraNum))))
             const current = [wayData.nd ?? []].flat().map((nd) => Number(nd["@ref"]))
             if (current.length !== downloaded.length || current.some((nodeId, i) => nodeId !== downloaded[i]))
                 throw new ApiError(409, `Conflict: Way ${wayId} was modified on OpenStreetMap after it was downloaded.`, ERROR_WAY_CONFLICT, { type: "way", id: wayId })
 
             for (const [extraNum, pieceId] of numbered) {
-                const piece = wayById.get(pieceId)
+                const piece = pieces.get(pieceId)
                 const newData = { ...wayData, nd: piece.nodes.map((nodeId) => ({ "@ref": nodeId })) }
 
                 if (extraNum === 1) {
@@ -346,7 +531,7 @@ export const buildOsmChange = async (relationId, route, includeChangesetId, sour
 
         // the other relations these ways are members of
         const parents = structuredClone(await parentsPromise)
-        const updated = updateRelationsAfterSplit(relationId, splitWayIds, parents, piecesByWay, wayById, uniqueIds, nativeIds)
+        const updated = updateRelationsAfterSplit(relationId, splitWayIds, parents, piecesByWay, pieces, uniqueIds, nativeIds)
         if (refuseUnsupported && updated.problems.length > 0) {
             const labels = updated.problems.map(({ relation, tags }) => relationLabel(relation, tags))
             throw new ApiError(

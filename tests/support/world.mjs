@@ -13,9 +13,18 @@
 // in is read on every request, so a test can change the map after the engine
 // has downloaded it.
 //   const engine = createEngine({ transport: world.transport })
+//
+// A download for a tram route gets the ways whose railway value the request
+// asks for, in place of the roads.
+//
+// It answers Postpass at POSTPASS_URL too, roughly: every road and every
+// tagged stop, wherever it is, and no stop areas. The engine filters what it
+// is given again, as it does with the real server's answers.
+//   await engine.call("configure", { usePostpass: true, postpassUrl: POSTPASS_URL })
 import { buildXml } from "../../static/js/engine/xml.js"
 
 const OSM = "https://api.openstreetmap.org/api"
+export const POSTPASS_URL = "https://postpass.example/api/interpreter"
 
 export const ROUTE_TAGS = { type: "route", route: "bus", "public_transport:version": "2", name: "Bus 1", ref: "1" }
 
@@ -57,7 +66,7 @@ export const makeWorld = ({ nodes, nodeTags = {}, ways, relations }) => {
     })
 
     const boxesOf = (query, statement) =>
-        [...query.matchAll(new RegExp(`${statement.replace(/[[\]]/g, "\\$&")}\\(([-\\d.,]+)\\)`, "g"))].map((m) => m[1].split(",").map(Number))
+        [...query.matchAll(new RegExp(`${statement.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\(([-\\d.,]+)\\)`, "g"))].map((m) => m[1].split(",").map(Number))
 
     const overpass = (query) => {
         // the bounds of the relation's ways
@@ -114,10 +123,13 @@ export const makeWorld = ({ nodes, nodeTags = {}, ways, relations }) => {
         }
 
         // the map in the given boxes
-        const roadBoxes = boxesOf(query, "way[highway][!footway]")
+        // roads, or for a tram route the track of the kinds the query asks for
+        const track = query.match(/way\[railway~"\^\(([^)]*)\)\$"\]/)
+        const asked = track ? (way) => track[1].split("|").includes(way.tags.railway) : (way) => way.tags.highway
+        const roadBoxes = boxesOf(query, track ? track[0] : "way[highway][!footway]")
         const count = { type: "count" }
         const foundWays = Object.entries(ways)
-            .filter(([, way]) => way.tags.highway && way.nodes.some((n) => roadBoxes.some((box) => inBox(nodes[n], box))))
+            .filter(([, way]) => asked(way) && way.nodes.some((n) => roadBoxes.some((box) => inBox(nodes[n], box))))
             .map(([id, way]) => ({ type: "way", id: Number(id), nodes: way.nodes, tags: way.tags }))
         const wayNodes = [...new Set(foundWays.flatMap((way) => way.nodes))].map((n) => ({ type: "node", id: n, lat: nodes[n][0], lon: nodes[n][1] }))
         const tagged = Object.entries(nodeTags).map(([id, tags]) => ({ type: "node", id: Number(id), lat: nodes[id][0], lon: nodes[id][1], tags }))
@@ -127,16 +139,52 @@ export const makeWorld = ({ nodes, nodeTags = {}, ways, relations }) => {
         return JSON.stringify({ osm3s: { timestamp_osm_base: "2026-01-01T00:00:00Z" }, elements })
     }
 
+    const postpass = (sql) => {
+        let result = []
+        if (sql.includes("planet_osm_rels")) result = []
+        else if (sql.includes("postpass_line")) {
+            // roads, or the track of the kinds the request asks for
+            const track = [...sql.matchAll(/"railway":"([^"]+)"/g)].map((m) => m[1])
+            result = Object.entries(ways)
+                .filter(([, way]) => (track.length > 0 ? track.includes(way.tags.railway) : way.tags.highway))
+                .map(([id]) => ({ osm_id: Number(id) }))
+        }
+        else
+            result = Object.entries(nodeTags)
+                .filter(([, tags]) => tags.public_transport || tags.highway === "bus_stop")
+                .map(([id]) => ({ osm_type: "N", osm_id: Number(id) }))
+        return JSON.stringify({ postpass_properties: { timestamp: "2026-01-01T00:00:00Z" }, result })
+    }
+
     const transport = async (method, url, body, headers) => {
         requests.push({ method, url, body, headers })
 
+        if (url === POSTPASS_URL) return { status: 200, text: postpass(new URLSearchParams(body).get("data")) }
         if (!url.startsWith(OSM)) return { status: 200, text: overpass(new URLSearchParams(body).get("data")) }
 
         const parsed = new URL(url)
         const path = parsed.pathname.replace(/^\/api/, "")
-        if (path === "/0.6/relations.json") {
-            const id = parsed.searchParams.get("relations")
-            return id in relations ? { status: 200, text: JSON.stringify({ elements: [relationJson(id)] }) } : { status: 404, text: "" }
+        // several at once, as the API does: one unknown id fails the whole call
+        const known = { nodes, ways, relations }
+        const jsonOf = {
+            nodes: (id) => ({ type: "node", id: Number(id), lat: nodes[id][0], lon: nodes[id][1], ...(nodeTags[id] && { tags: nodeTags[id] }) }),
+            ways: (id) => ({ type: "way", id: Number(id), version: ways[id].version ?? 2, nodes: ways[id].nodes, tags: ways[id].tags }),
+            relations: relationJson,
+        }
+        const multi = path.match(/^\/0\.6\/(nodes|ways|relations)\.json$/)
+        if (multi) {
+            const ids = parsed.searchParams.get(multi[1]).split(",")
+            if (ids.some((id) => !(id in known[multi[1]]))) return { status: 404, text: "" }
+            return { status: 200, text: JSON.stringify({ elements: ids.map(jsonOf[multi[1]]) }) }
+        }
+        const full = path.match(/^\/0\.6\/relation\/(\d+)\/full\.json$/)
+        if (full) {
+            if (!(full[1] in relations)) return { status: 404, text: "" }
+            const members = relations[full[1]].members
+            const wayIds = members.filter(([type]) => type === "way").map(([, ref]) => ref)
+            const nodeIds = new Set([...members.filter(([type]) => type === "node").map(([, ref]) => ref), ...wayIds.flatMap((id) => ways[id].nodes)])
+            const elements = [...[...nodeIds].map(jsonOf.nodes), ...wayIds.map(jsonOf.ways), relationJson(full[1])]
+            return { status: 200, text: JSON.stringify({ elements }) }
         }
         if (path === "/0.6/relations") return { status: 200, text: buildXml({ osm: { "@version": "0.6", relation: [relationXml(parsed.searchParams.get("relations"))] } }) }
         if (path === "/0.6/ways") {

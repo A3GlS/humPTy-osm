@@ -17,6 +17,9 @@
 //   nodes: { "123": [1, 2, 3], ... },  // nodes of the pieces of ways in use (see wayPieces.js);
 //                                    // absent in drafts saved before it was added
 //   stops: ["node,456", ...],        // member stops, by collection key (see stops.js)
+//   entryExit: { "node,456": "entry_only", ... },  // the user's entry and exit choices, by
+//                                    // collection key (see stops.js); absent in drafts saved
+//                                    // before it was added
 //   startWay: "123", stopWay: "789",
 //   history: { undo: [...], redo: [...] },  // what can be undone (see history.js); may be absent
 // }

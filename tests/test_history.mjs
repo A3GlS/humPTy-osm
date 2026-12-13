@@ -2,7 +2,7 @@
 // (static/js/core/drafts.js).
 import assert from "node:assert/strict"
 import { beforeEach, test } from "node:test"
-import { HISTORY_LIMIT, createHistory, endpointEntry, isEmptyEntry, resolveEntry, stopEntry, waysEntry } from "../static/js/core/history.js"
+import { HISTORY_LIMIT, createHistory, endpointEntry, entryExitEntry, isEmptyEntry, resolveEntry, stopEntry, waysEntry } from "../static/js/core/history.js"
 
 // nodes 1..20 in a north-south line, 0.001° (about 111 m) apart
 const latLngOf = (node) => [47.6 + node * 0.001, -122.4]
@@ -266,6 +266,45 @@ test("saved history that cannot be read is dropped as a whole", () => {
     history.load({ undo: [good], redo: [{ label: "Set start", start: { before: { id: "1" }, after: { id: "2", nodes: [2, 3] } } }] })
     assert.equal(history.undoLabel, "Add way")
     assert.equal(history.redoLabel, "Set start")
+})
+
+test("a stop's entry and exit choice is undone and redone, and kept in saved history", () => {
+    const stops = [collection(101, true), collection(102, true)]
+    const state = { ways: loaded(piece("1", [1, 2], true)), stops, startWay: null, stopWay: null }
+    const apply = (entry, direction) => {
+        const changes = resolveEntry(entry, direction, state)
+        for (const [i, choice] of changes.entryExit ?? []) {
+            if (choice === null) delete stops[i].entryExit
+            else stops[i].entryExit = choice
+        }
+        return changes
+    }
+
+    const first = entryExitEntry("Set stop to entry only", stops[1], "entry_only")
+    assert.deepEqual(first.entryExit, [{ key: "node,102", before: null, after: "entry_only" }])
+    assert.deepEqual(apply(first, "redo"), { ways: [], stops: [], entryExit: [[1, "entry_only"]], points: [latLngOf(102)] })
+    assert.equal(stops[1].entryExit, "entry_only")
+
+    // the same choice again is no change
+    assert.ok(isEmptyEntry(entryExitEntry("Set stop to entry only", stops[1], "entry_only")))
+
+    const second = entryExitEntry("Set stop to exit only", stops[1], "exit_only")
+    apply(second, "redo")
+    assert.equal(stops[1].entryExit, "exit_only")
+    apply(second, "undo")
+    assert.equal(stops[1].entryExit, "entry_only")
+    apply(first, "undo")
+    assert.equal("entryExit" in stops[1], false, "back to no choice")
+    // undoing what is undone already changes nothing
+    assert.deepEqual(apply(first, "undo").entryExit, [])
+
+    const history = createHistory()
+    history.load(JSON.parse(JSON.stringify({ undo: [first, second], redo: [] })))
+    assert.equal(history.undoLabel, "Set stop to exit only")
+    for (const bad of [{ key: "node,1", before: null, after: "sometimes" }, { key: 1, before: null, after: "entry_only" }, { key: "node,1", after: "entry_only" }]) {
+        history.load({ undo: [{ label: "x", entryExit: [bad] }], redo: [] })
+        assert.equal(history.undoLabel, null, JSON.stringify(bad))
+    }
 })
 
 // --- the draft ---

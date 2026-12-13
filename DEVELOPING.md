@@ -37,6 +37,9 @@ node tests/browser_smoke.mjs --overpass   # the same, downloading with Overpass
 | `test_routes_in_view.mjs` | Finding the routes in a box, from Overpass and from Postpass: which are listed, under which master, the queries, too-large and bad boxes, Postpass's limit |
 | `test_route_list.mjs` | The found routes as the page lists them: sorting by number, grouping under masters, filtering, the line that says what was found (page code) |
 | `test_route.mjs` | Loading, routing, members, warnings and the osmChange, on a tiny made-up map |
+| `test_cut_ways.mjs` | How the ways a route uses are cut for upload: only where the route enters, leaves or turns round on a way, the pieces that result and the members, ids and other relations that follow, and going round a closed way |
+| `test_light_rail.mjs` | A tram route over light rail track: downloaded and driven on, from Overpass and from Postpass; other track is not |
+| `test_hidden_members.mjs` | The relation's own stops shown whatever their name, kind or place, and its members that are not loaded kept where they are, from Overpass and from Postpass, through an edit, a split and the osmChange |
 | `test_restrictions.mjs` | The other relations of a way the route splits, on the test maps (see below): restrictions, destination signs and the like updated, broken and unsupported ones left alone with a warning, and a split roundabout |
 | `test_ordering.mjs` | Merging download cells into boxes, and the order of things that are otherwise equal |
 | `test_history.mjs` | Undo and redo, also when ways are cut differently in between, and the draft that keeps them (page code) |
@@ -44,7 +47,7 @@ node tests/browser_smoke.mjs --overpass   # the same, downloading with Overpass
 | `test_session.mjs` | The editing session: loading, more map, changes, undo, drafts, and the events the page listens to (page code) |
 | `test_queues.mjs` | Calculating the route and downloading map with answers arriving late or out of order: a route is only kept for what is on the screen, the other relations of the ways it splits are checked after it and only for it, and a refresh and a download cannot overwrite each other (page code) |
 | `test_calc_input.mjs` | Building the route calculation request from the loaded ways and stops |
-| `test_stop_members.mjs` | Which stops are on the route, and putting that back after a download (page code) |
+| `test_stop_members.mjs` | Which stops are on the route and the entry and exit chosen for them, putting that back after a download, and reading the choice in effect from the route (page code) |
 | `test_visibility.mjs` | Which ways and stops are shown on the map (page code) |
 | `test_page_text.mjs` | Text and HTML made from OpenStreetMap data, including hostile names (page code) |
 | `test_start_params.mjs` | What the page's address asks for at start-up: a relation, loading it, going on to the summary (page code) |
@@ -108,6 +111,13 @@ exported, shortened so that a way has to be split, exported again, and extended 
 downloaded area. `replay` runs the same steps on the recordings. Store its results as the
 reference when the engine is in a state you trust; `npm test` then reports any step whose result
 changes.
+
+When the engine starts to read something new from the OpenStreetMap API, `node tests/parity/run.mjs topup`
+adds just those reads to the recordings (elements by id and `relation/{id}/full.json`, from
+api.openstreetmap.org, read-only) and changes nothing that is there; anything else missing stops
+it without saving, unless `--known results.json` shows that step failing the same way already, and
+nothing is added for a step that fails.
+What it adds is OpenStreetMap as it is on the day it runs, not on the day of the recording.
 
 ### Where the stored results come from
 
@@ -237,7 +247,8 @@ endpoint other than the default. With Postpass selected, loading a relation work
 ([postpass.js](static/js/engine/postpass.js)):
 
 1. The relation and its member ways come from the OpenStreetMap API, which gives the area to
-   download.
+   download. So do the relation's own stops and platforms, as with Overpass (see
+   [Deliberate differences in the engine](#deliberate-differences-in-the-engine)).
 2. Three SQL queries ask Postpass for ids only: the ways a bus or tram can use, the objects that
    may be stops or platforms, and the stop areas they belong to.
 3. Those ways, nodes and relations are downloaded from the OpenStreetMap API in batches of 500,
@@ -275,6 +286,12 @@ Matching the original's output is no longer a goal. Compared with the original a
 - Unsaved changes are saved to `localStorage` on every change. There is one draft: loading
   another relation replaces it (the page asks first), and uploading or discarding removes it.
   The editor warns when the relation has changed on OpenStreetMap since the draft was made.
+- A stop can be made entry only or exit only, or served both ways, in its popup (right-click
+  it); the popup marks the choice in effect. The choice overrides the roles the engine would give
+  (see [Deliberate differences in the engine](#deliberate-differences-in-the-engine)), for the stop
+  position and the platform alike, and is kept in the undo history and the draft, and through more
+  map ([#26](https://github.com/watmildon/humPTy-osm/issues/26)). It stays with a stop that is taken
+  off the route, and applies again when it is put back.
 - Undo and redo, 100 changes deep, kept in the draft. When a change that is undone or redone is
   out of view, the map moves to it.
 - Login is only needed to upload.
@@ -286,7 +303,7 @@ Matching the original's output is no longer a goal. Compared with the original a
 The engine follows the structure of the original's Python code (commit `646f9d5`): `overpass.js`,
 `route.js`, `relationBuilder.js`, `warnings.js` and `stops.js` correspond to `overpass.py`,
 `cython_lib/route.py`, `relation_builder.py`, `route_warnings.py` and
-`bus_collection_builder.py`, and `engine.js` to `main.py`. It differs on purpose in seven places:
+`bus_collection_builder.py`, and `engine.js` to `main.py`. It differs on purpose in twelve places:
 
 - Download cells are merged into boxes along rows first or columns first, whichever gives fewer
   boxes. The original always merges rows first.
@@ -305,9 +322,15 @@ The engine follows the structure of the original's Python code (commit `646f9d5`
   original gave every relation all the pieces, but sometimes not all of them: it stopped at the
   piece where the next member joined, which dropped the rest of a way when that member branched off
   part-way along it, or left a roundabout with only the pieces up to the exit. A roundabout now gets
-  all its pieces, round once from the member before it (or, first in a relation, round once into the
-  member after it). A restriction with a closed way as a member is not updated, even where it is
-  valid: which piece is meant is not clear.
+  all its pieces, round once: starting with the piece that starts where the member before it meets
+  it; or else ending with the piece that ends where the member after it meets it; or else starting
+  with the piece that has the junction with the member before inside it; or else ending with the one
+  that has the junction with the member after inside it; or else from its first piece (`ringStart` in
+  [relationBuilder.js](static/js/engine/relationBuilder.js)). Where every junction is a cut, as with
+  the editor's own pieces, this is the order from before #14, as long as the member before (if any)
+  ends on the roundabout; when it does not, the order from before started with the first piece, and
+  this one goes by the member after. A restriction with a closed way as a
+  member is not updated, even where it is valid: which piece is meant is not clear.
 - A stop is served from the side of the road that traffic keeps to where the stop is: the left
   in Britain, Japan, India, Australia and so on. The original assumes right-hand traffic
   everywhere. The places that drive on the left are outlines in
@@ -327,10 +350,101 @@ The engine follows the structure of the original's Python code (commit `646f9d5`
   ([#36](https://github.com/watmildon/humPTy-osm/issues/36)).
 - A way that the route drives out to a turning circle and back is listed twice, out and back
   ([#18](https://github.com/watmildon/humPTy-osm/issues/18)). The original listed it once, which
-  left a gap at the turning circle. Pieces of a way are joined back into the way only when all of
-  them follow on, in order one way or the other; the original compared only the way ids, so out
-  along one piece and back became the whole way, once
-  ([#37](https://github.com/watmildon/humPTy-osm/issues/37)).
+  left a gap at the turning circle. A way counts as used whole only when the route drives all of it
+  in one go, one way or the other; the original compared only the way ids, so out along part of a way
+  and back became the whole way, once ([#37](https://github.com/watmildon/humPTy-osm/issues/37)).
+- A way the route uses only part of is cut for upload only where the route enters it, leaves it or
+  turns round on it ([cutWays.js](static/js/engine/cutWays.js),
+  [#14](https://github.com/watmildon/humPTy-osm/issues/14)); the pieces between are joined again,
+  used and unused alike, and the first keeps the way's id. The editor still cuts every way at each
+  junction, so that any junction can be clicked, but those pieces are not what is uploaded. The
+  original uploaded every one of them, so a street the route left part-way along came out in as many
+  pieces as it had junctions ([Zaczero/osm-relatify#64](https://github.com/Zaczero/osm-relatify/issues/64)),
+  tram tracks included at a crossing where no tram can turn
+  ([Zaczero/osm-relatify#124](https://github.com/Zaczero/osm-relatify/issues/124)). Pieces count as
+  driven in one go only when they follow on along the way in the direction they are driven, so on a
+  way that meets itself, pieces that follow on along the route but not along the way are cut apart.
+  The cut is worked out from the route's path each time it is needed, and the change is refused when
+  the member list does not list the ways of the path exactly as the cut gives them, in order. A
+  limit: a closed way (a roundabout) is always cut at its closing
+  node, as if it were its two ends, so it can come out in one piece more than it needs when the route
+  does not enter or leave it there; joining across that node would need every step that reads the
+  pieces in order to handle a ring that starts part-way round.
+- A roundtrip lists a stop at both ends of its member list only when something says the route
+  starts and ends there ([#13](https://github.com/watmildon/humPTy-osm/issues/13)). Otherwise each
+  stop is listed once, in the order the route reaches it. Two things say so:
+  - The relation already lists it that way. Its first and last stop members belong to one stop (its
+    stop position or its platform), at least one of them is listed twice, and other stops come
+    between. That stop must still be the route's first or last stop, and the path must come back to
+    where it starts: it ends at the point it starts from, or it ends along its first way, driven the
+    same way round.
+  - The path does. It drives its first way again at its end, the same way round, and the first stop
+    is the only stop on that way. Then the first stop is listed again at the end.
+
+  When the path drives its first way again, it passes the first stop at both ends, so only the
+  first stop can be listed twice, whatever the relation lists.
+
+  Stops close to each other are not taken for one stop: a terminus often has one stop to arrive at
+  and another to leave from. The original always listed the last stop again at the start, which put
+  a stop the bus does not serve there whenever the route starts at another stop.
+
+  A relation the original saved that way looks the same as one whose route really starts and ends at
+  that stop, and the member list cannot say which it is. So on a path that ends at the point it
+  starts from, a relation that already lists a stop at both ends keeps it, right or wrong. Such a
+  relation is tidied in another editor; this one no longer makes them.
+- Stop roles ([#26](https://github.com/watmildon/humPTy-osm/issues/26)). The first stop is entry only
+  and the last exit only, except on a roundtrip, and an existing role that begins with that is kept,
+  as in the original. But the entry only of the stop that was the relation's first, and the exit
+  only of its last, belong to that end (a stop position and a platform listed there together, in
+  either order, both with that role and no farther apart than the engine looks for a stop's other
+  half, count as that stop, paired or not): they go when that stop is no longer listed there. On any
+  other stop they are the mapper's and stay.
+
+  A roundtrip gets no entry only or exit only from the engine, but keeps those the relation has, at
+  its ends too: nothing says they were not meant. The original removed them all. A stop listed at
+  both ends keeps the role of each listing, so a terminus that is entry only where the route starts
+  and exit only where it ends stays that way. A listing the editor adds at the other end is plain.
+
+  A choice made in the editor (see [Differences from OSM Relatify](#differences-from-osm-relatify))
+  overrides all of this; on a stop listed at both ends it applies to both listings. Existing roles
+  are looked up by type and id: the original looked them up by id alone, so a way could take the
+  role of a node with the same number, and the other way round.
+- The relation's own members ([#19](https://github.com/watmildon/humPTy-osm/issues/19)). The
+  original showed only the stops its download found (named, of the route's kind, in the downloaded
+  area), and an upload removed every other member: an unnamed platform, a tram stop on a bus route,
+  a footpath, a node with no role. Now the relation's stops and platforms are read from the
+  OpenStreetMap API with it ([memberStops.js](static/js/engine/memberStops.js): every node member,
+  and the way and relation members that are not roads; up to three bulk reads, of ways, relations and
+  nodes, and one more for each platform mapped as a relation, whichever source the map comes from),
+  and shown whatever their name, kind or place. A member is a stop by its role, or by its tags
+  whatever its role; which kind by its tags, and when they do not say, by its role. A road is never a
+  stop: it stays a way member, with its role. An unnamed one is matched, one to one and the nearest
+  first, with a stop of the relation of the other kind no farther than 50 m from it, named or not, as
+  long as a named one's group has nothing of its kind; so an unnamed stop position pairs with its
+  platform. A match is the pairing: the two become a collection of their own before the name groups
+  are paired. Within that distance a lone stop position can also pair with the next stop's platform:
+  nothing tells the two apart. Such a stop is a stop like any other: it can be taken off the route, which removes it. One
+  that the relation lists in a way that fits none of the engine's pairings (a platform between two
+  tracks without either stop position, a stop position shared by two platforms without either) gets a
+  collection of its own, on the route, so that the relation keeps what it has and gains nothing; when
+  the user puts one of its pairs on the route as well, the pair stands for it. One that no collection
+  takes at all (a platform area beside a bus stop node of the same name) counts as not loaded. Members that were not
+  loaded, as a stop or as a way to drive on, are kept with their roles, each directly after the
+  nearest member before it that is still there, or at the start (`keepHiddenMembers` in
+  [relationBuilder.js](static/js/engine/relationBuilder.js)), with a low warning that lists them; they
+  do not count as the relation's first or last stop for the roles above. Hidden members never make a
+  relation changed; the editor still rewrites what it always did, such as the order of the stops, the
+  automatic entry and exit roles, and the role of a stop listed with none.
+- A tram route runs on `railway=tram` and on `railway=light_rail` track (`TRAM_TRACK` in
+  [overpass.js](static/js/engine/overpass.js)), from both sources. Trams share light rail track in
+  places (a bridge, a tunnel, a trunk line), and about 190 of the 5,000 tram routes in OpenStreetMap
+  have such a way as a member. The original loaded tram track only, so such a route could not be
+  put together across that stretch. Other track (`rail`, `narrow_gauge`, `subway`) is still not
+  loaded: a member on it is kept as not loaded. A `route=light_rail` relation is still not edited,
+  and the list of routes in view (Postpass) still finds a tram route only through its roads and tram
+  tracks in the box. The stops that are offered have not changed either: a stop position on light
+  rail track that is tagged `railway=stop` and not `railway=tram_stop` is shown when the relation
+  already has it, and is not offered otherwise.
 
 ## Layout
 

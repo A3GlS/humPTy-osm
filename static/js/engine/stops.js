@@ -17,6 +17,9 @@ export const STOP_POSITION = "stop_position"
 export const bestOf = (collection) => collection.platform ?? collection.stop
 export const typedId = (stop) => `${stop.type}/${stop.id}`
 
+// A member that is a stop position or a platform, by its role.
+export const isStopRole = (role) => /^(stop|platform)(_|$)/.test(role)
+
 const compareStrings = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 
 // data: an element with lat, lon and tags, as Overpass returns it
@@ -94,7 +97,9 @@ const assign = (primary, elements, allowElementReuse) => {
 // 2. group by name in area
 // 3. discard unnamed if in area with named
 // 4. for each named group, pick best platform and best stop
-export const buildStopCollections = (stops) => {
+// memberKeys: typed ids ("node/1") of the relation's own stops and platforms,
+// which are never discarded (https://github.com/watmildon/humPTy-osm/issues/19).
+export const buildStopCollections = (stops, memberKeys = new Set()) => {
     if (stops.length === 0) return []
 
     const searchRad = radians(BUS_COLLECTION_SEARCH_AREA / 111_111)
@@ -116,9 +121,10 @@ export const buildStopCollections = (stops) => {
             else nameGroups.set(stop.groupName, [stop])
         }
 
-        // discard unnamed if in area with named; never discard platforms
+        // discard unnamed if in area with named; never discard platforms, or
+        // the relation's own stops
         if (nameGroups.size > 1 && nameGroups.has("")) {
-            const unnamed = nameGroups.get("").filter((s) => s.public_transport === PLATFORM)
+            const unnamed = nameGroups.get("").filter((s) => s.public_transport === PLATFORM || memberKeys.has(typedId(s)))
             if (unnamed.length > 0) nameGroups.set("", unnamed)
             else nameGroups.delete("")
         }
@@ -155,6 +161,51 @@ export const buildStopCollections = (stops) => {
                 }
 
                 if (expanded) nameGroups.delete(expandKey)
+            }
+        }
+
+        // The relation's own unnamed stops are matched with the relation's
+        // stops of the other kind beside them, so that an unnamed stop
+        // position pairs with its platform, a common way to map a stop.
+        // Candidates: members only, of the other kind, no farther apart than
+        // a stop's two halves are looked for, measured between the two; a
+        // named one only when its name group has nothing of the unnamed one's
+        // kind (the groups as they were before any joined). One to one, the
+        // nearest first. A match is the pairing: the two become a collection
+        // of their own and leave their groups before the pairing below runs
+        // on what is left, which would otherwise pair them afresh. Taking a
+        // named match out of its group takes no one's partner, as that group
+        // has nothing of the other kind. Unmatched, a stop stays where it is.
+        const unnamedMembers = (nameGroups.get("") ?? []).filter((s) => memberKeys.has(typedId(s)))
+        if (unnamedMembers.length > 0) {
+            const groupOf = new Map()
+            for (const [key, group] of nameGroups) for (const s of group) groupOf.set(s, key)
+            const kindsOf = new Map([...nameGroups].map(([key, group]) => [key, new Set(group.map((s) => s.public_transport))]))
+            const members = [...groupOf.keys()].filter((s) => memberKeys.has(typedId(s)))
+
+            const candidates = []
+            for (const x of unnamedMembers)
+                for (const y of members) {
+                    if (y.public_transport === x.public_transport) continue
+                    const yKey = groupOf.get(y)
+                    // two unnamed ones: the pair once
+                    if (yKey === "" ? typedId(y) < typedId(x) : kindsOf.get(yKey).has(x.public_transport)) continue
+                    const distance = haversineDistance(x.latLng, y.latLng)
+                    if (distance <= BUS_COLLECTION_SEARCH_AREA) candidates.push([distance, x, y])
+                }
+            candidates.sort((a, b) => a[0] - b[0] || compareStrings(typedId(a[1]), typedId(b[1])) || compareStrings(typedId(a[2]), typedId(b[2])))
+
+            const taken = new Set()
+            for (const [, x, y] of candidates) {
+                if (taken.has(x) || taken.has(y)) continue
+                taken.add(x)
+                taken.add(y)
+                collections.push(x.public_transport === PLATFORM ? { platform: x, stop: y } : { platform: y, stop: x })
+            }
+            for (const [key, group] of nameGroups) {
+                const rest = group.filter((s) => !taken.has(s))
+                if (rest.length > 0) nameGroups.set(key, rest)
+                else nameGroups.delete(key)
             }
         }
 
@@ -246,5 +297,33 @@ export const assignMembers = (collections, relation) => {
         if (i !== -1) result[i] = { platform: null, stop: { ...result[i].stop, member: true } }
     }
 
+    return result
+}
+
+// The relation's stops and platforms that assignMembers could not put on the
+// route: a platform in several collections (between two tracks) when the
+// relation lists none of its stop positions, a stop position in several
+// collections when it lists no platform, or a stop position listed without
+// the platform it was paired with. Each gets a collection of its own, on the
+// route, so that the relation keeps what it has and gains nothing: no
+// pairing is picked for it. The collections it is in otherwise stay as they
+// are, off the route. Returns new collections.
+export const addUnplacedMembers = (collections, relation) => {
+    const memberKeys = new Set(relation.members.map((member) => `${member.type}/${elementId(member.ref)}`))
+    const elementsOf = (collection) => [collection.platform, collection.stop].filter(Boolean)
+
+    const placed = new Set()
+    for (const collection of collections)
+        if (collection.platform?.member || collection.stop?.member) for (const element of elementsOf(collection)) placed.add(typedId(element))
+
+    const result = [...collections]
+    for (const collection of collections)
+        for (const element of elementsOf(collection)) {
+            const key = typedId(element)
+            if (!memberKeys.has(key) || placed.has(key)) continue
+            placed.add(key)
+            const own = { ...element, member: true }
+            result.push(element.public_transport === PLATFORM ? { platform: own, stop: null } : { platform: null, stop: own })
+        }
     return result
 }

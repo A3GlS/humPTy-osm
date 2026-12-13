@@ -71,3 +71,17 @@ test("nothing given is changed", () => {
 
     assert.equal(JSON.stringify({ ways, busStops }), before)
 })
+
+test("what was loaded is passed too, on the route or not: the ways by OSM id, the stops' elements by type and id", () => {
+    const ways = waysOf(way("1", true), way("20_1_2", true), way("20_2_2", false), way("30", false))
+    const busStops = [
+        stop(101, true),
+        stop(102, false),
+        { platform: { type: "way", id: 104, member: false }, stop: { type: "node", id: 105, member: false } },
+        { platform: null, stop: { type: "node", id: 105, member: true } },
+    ]
+    const input = build(ways, { busStops, stopWay: "20_1_2" })
+
+    assert.deepEqual(input.loaded.ways.sort(), ["1", "20", "30"])
+    assert.deepEqual(input.loaded.stops, ["node/101", "node/102", "way/104", "node/105"])
+})

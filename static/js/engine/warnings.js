@@ -5,6 +5,7 @@ import {
     SEVERITY_LOW,
     SEVERITY_UNCHANGED,
     WARNING_END_NOT_REACHED,
+    WARNING_MEMBERS_NOT_LOADED,
     WARNING_NOT_ROUNDTRIP,
     WARNING_RELATION_INVALID,
     WARNING_RELATION_NOT_UPDATED,
@@ -19,8 +20,8 @@ import {
 } from "./codes.js"
 import { latLngKey } from "./geo.js"
 import { relationLabel } from "./parentRelations.js"
-import { isRoundtrip } from "./relationBuilder.js"
-import { bestOf } from "./stops.js"
+import { endsWhereItStarts, isRoundtrip } from "./relationBuilder.js"
+import { bestOf, typedId } from "./stops.js"
 import { sortStopsOnPath } from "./stopsOnPath.js"
 
 export { SEVERITY_HIGH, SEVERITY_LOW, SEVERITY_UNCHANGED }
@@ -190,8 +191,9 @@ const misplacedEnds = (route, ways, unusedWayIds, endWayId) => {
 }
 
 // ways: Map of id -> way (the members); collections: the member stops;
-// relationMembers: the relation's current members.
-export const checkForIssues = (route, ways, endWayId, collections, relationMembers) => {
+// relationMembers: the relation's current members; hiddenMembers: those of
+// them that were not loaded (see relationBuilder.keepHiddenMembers).
+export const checkForIssues = (route, ways, endWayId, collections, relationMembers, hiddenMembers = []) => {
     const warnings = []
     const routeWayIds = new Set(route.ways.map((routeWay) => routeWay.way.id))
 
@@ -238,20 +240,35 @@ export const checkForIssues = (route, ways, endWayId, collections, relationMembe
     // on each of two tracks), and one of them being reached does not make the
     // other reached. The route's collections are not always the very objects
     // given (a stop position that is not on the path is left out of its
-    // pair), so they are compared by the element a collection is known by.
-    const countById = (list) => {
+    // pair), so they are compared by the element a collection is known by:
+    // by type and id, as a node and a way can have the same number. The
+    // warning names them by id, as the others do.
+    const countByElement = (list) => {
         const counts = new Map()
-        for (const c of list) counts.set(bestOf(c).id, (counts.get(bestOf(c).id) ?? 0) + 1)
+        for (const c of list) counts.set(typedId(bestOf(c)), (counts.get(typedId(bestOf(c))) ?? 0) + 1)
         return counts
     }
-    const reached = countById(route.busStops)
-    const notReached = [...countById(collections)].filter(([id, count]) => (reached.get(id) ?? 0) < count).map(([id]) => id)
+    const idOf = new Map(collections.map((c) => [typedId(bestOf(c)), bestOf(c).id]))
+    const reached = countByElement(route.busStops)
+    const notReached = [...countByElement(collections)].filter(([key, count]) => (reached.get(key) ?? 0) < count).map(([key]) => idOf.get(key))
     if (notReached.length > 0) warnings.push(warning(SEVERITY_HIGH, WARNING_STOPS_NOT_REACHED, "Some stops are not reached", notReached))
 
     if (route.busStops.length < 2) warnings.push(warning(SEVERITY_HIGH, WARNING_TOO_FEW_STOPS, "The route has less than 2 stops"))
 
-    if (isRoundtrip(route) && route.latLngs.length > 0 && latLngKey(route.latLngs[0]) !== latLngKey(route.latLngs.at(-1)))
+    if (isRoundtrip(route) && route.latLngs.length > 0 && !endsWhereItStarts(route))
         warnings.push(warning(SEVERITY_LOW, WARNING_NOT_ROUNDTRIP, "The route is not a valid roundtrip"))
+
+    // Each member once, with its role, which the page shows with it.
+    const hidden = new Map()
+    for (const member of hiddenMembers) {
+        const key = `${member.type}/${member.id}`
+        if (!hidden.has(key)) hidden.set(key, { type: member.type, id: Number(member.id), role: member.role })
+    }
+    if (hidden.size > 0)
+        warnings.push({
+            ...warning(SEVERITY_LOW, WARNING_MEMBERS_NOT_LOADED, "Some members cannot be shown here and are kept where they are in the member list", [...hidden.keys()]),
+            members: [...hidden.values()],
+        })
 
     const sameMember = (a, b) => a.id === b.id && a.type === b.type && a.role === b.role
     if (route.members.length === relationMembers.length && route.members.every((member, i) => sameMember(member, relationMembers[i])))

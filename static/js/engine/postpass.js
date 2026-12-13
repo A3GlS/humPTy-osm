@@ -15,9 +15,10 @@
 // - Roads mapped as areas are not looked up; isRoutable() rejects them anyway.
 import { DEFAULT_POSTPASS_API_INTERPRETER } from "./config.js"
 import { ApiError, HttpStatusError } from "./errors.js"
+import { center } from "./geo.js"
 import { batches, gatherLimited } from "./openstreetmap.js"
 import { needsAllMemberWays, relationTags } from "./parentRelations.js"
-import { NON_ROUTABLE_SERVICE, Overpass, ROUTABLE_HIGHWAY, ROUTABLE_HIGHWAY_DESIGNATED, collectParents, isRoutable } from "./overpass.js"
+import { NON_ROUTABLE_SERVICE, Overpass, ROUTABLE_HIGHWAY, ROUTABLE_HIGHWAY_DESIGNATED, TRAM_TRACK, collectParents, isRoutable } from "./overpass.js"
 import { TtlCache } from "./ttlCache.js"
 import { parseXml } from "./xml.js"
 
@@ -74,7 +75,7 @@ export const buildRoadsSql = (cellBbs, routeType) => {
             ` OR (tags->>'highway' IN (${sqlList(ROUTABLE_HIGHWAY_DESIGNATED)}) AND ${designated}))` +
             " AND NOT tags ? 'footway'" +
             ` AND (COALESCE(tags->>'service','') NOT IN (${sqlList(NON_ROUTABLE_SERVICE)}) OR ${designated})`
-    } else if (routeType === "tram") tags = `tags @> '{"railway":"tram"}'`
+    } else if (routeType === "tram") tags = `(${TRAM_TRACK.map((value) => sqlTagEquals(["railway", value])).join(" OR ")})`
     else throw new Error(`Unsupported route type '${routeType}'`)
 
     return `SELECT osm_id FROM postpass_line WHERE osm_type='W' AND ${tags} AND ${sqlArea(cellBbs)}`
@@ -165,7 +166,7 @@ const isRoad = (way, routeType) => {
     const tags = way.tags ?? {}
     if (!way.nodes?.length) return false
     if (routeType === "bus") return "highway" in tags && !("footway" in tags) && isRoutable(tags, routeType)
-    if (routeType === "tram") return tags.railway === "tram"
+    if (routeType === "tram") return TRAM_TRACK.includes(tags.railway)
     throw new Error(`Unsupported route type '${routeType}'`)
 }
 
@@ -189,17 +190,6 @@ const isStop = (element, routeType) => {
 }
 
 const contains = (bbs, node) => bbs.some((bb) => bb.minlat <= node.lat && node.lat <= bb.maxlat && bb.minlon <= node.lon && node.lon <= bb.maxlon)
-
-// 7 decimals, like every other coordinate in OpenStreetMap
-const round7 = (x) => Number(x.toFixed(7))
-
-// Center of the bounding box, as Overpass computes "out center"; null without nodes.
-const center = (nodes) => {
-    if (nodes.length === 0) return null
-    const lats = nodes.map((n) => n.lat)
-    const lons = nodes.map((n) => n.lon)
-    return [round7((Math.min(...lats) + Math.max(...lats)) / 2), round7((Math.min(...lons) + Math.max(...lons)) / 2)]
-}
 
 const point = (element, lat, lon) => ({ type: element.type, id: element.id, lat, lon, tags: { ...element.tags } })
 

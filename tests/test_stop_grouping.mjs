@@ -3,7 +3,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { assignMembers } from "../static/js/engine/stops.js"
+import { addUnplacedMembers, assignMembers } from "../static/js/engine/stops.js"
 
 const element = (type, id) => ({ type, id: String(id), member: null, name: "Hub", latLng: [47.6, -122.4] })
 const relationWith = (...members) => ({ members: members.map(([type, ref, role]) => ({ type, ref, role })) })
@@ -70,4 +70,57 @@ test("two platforms with the same two stop positions: each goes with the stop po
     const marked = assignMembers(collections, relationWith(["node", 12, "stop"], ["way", 10, "platform"]))
 
     assert.deepEqual(onRoute(marked), [false, true, false, false])
+})
+
+// ---------- what assignMembers cannot place (https://github.com/watmildon/humPTy-osm/issues/19) ----------
+
+const elementWith = (type, id, publicTransport) => ({ ...element(type, id), public_transport: publicTransport })
+const describe = (collections) =>
+    collections.map((c) => `${c.platform ? `${c.platform.type}/${c.platform.id}` : "-"}+${c.stop ? `${c.stop.type}/${c.stop.id}` : "-"}${(c.platform ?? c.stop).member ? " on" : ""}`)
+
+test("a platform between two tracks, listed without a stop position, gets a collection of its own on the route", () => {
+    const platform = elementWith("way", 10, "platform")
+    const collections = [
+        { platform, stop: elementWith("node", 11, "stop_position") },
+        { platform, stop: elementWith("node", 12, "stop_position") },
+    ]
+    const relation = relationWith(["way", 10, "platform"])
+    const placed = addUnplacedMembers(assignMembers(collections, relation), relation)
+
+    assert.deepEqual(describe(placed), ["way/10+node/11", "way/10+node/12", "way/10+- on"])
+    assert.equal(placed[2].platform.member, true)
+    assert.equal(platform.member, null, "the collections given are left as they were")
+})
+
+test("a stop position shared by two platforms, listed without either, gets a collection of its own on the route", () => {
+    const position = elementWith("node", 500, "stop_position")
+    const collections = [
+        { platform: elementWith("node", 601, "platform"), stop: position },
+        { platform: elementWith("node", 602, "platform"), stop: position },
+    ]
+    const relation = relationWith(["node", 500, "stop"])
+    assert.deepEqual(describe(addUnplacedMembers(assignMembers(collections, relation), relation)), ["node/601+node/500", "node/602+node/500", "-+node/500 on"])
+})
+
+test("a stop position listed without the platform it is paired with is kept, without the platform", () => {
+    const collections = [{ platform: elementWith("node", 1, "platform"), stop: elementWith("node", 2, "stop_position") }]
+    const relation = relationWith(["node", 2, "stop"])
+    assert.deepEqual(describe(addUnplacedMembers(assignMembers(collections, relation), relation)), ["node/1+node/2", "-+node/2 on"])
+})
+
+test("each element the relation lists and no collection on the route holds gets one collection, once", () => {
+    const marked = addUnplacedMembers(
+        assignMembers(
+            island().map((c) => ({ platform: c.platform && { ...c.platform, public_transport: "platform" }, stop: c.stop && { ...c.stop, public_transport: "stop_position" } })),
+            relationWith(["way", 10, "platform"], ["node", 11, "stop"], ["node", 12, "stop"], ["node", 20, "platform"]),
+        ),
+        relationWith(["way", 10, "platform"], ["node", 11, "stop"], ["node", 12, "stop"], ["node", 20, "platform"]),
+    )
+    assert.deepEqual(describe(marked), ["way/10+node/11", "way/10+node/12", "node/20+- on", "way/10+- on", "-+node/11 on", "-+node/12 on"])
+})
+
+test("nothing is added when every listed element is on the route already", () => {
+    const relation = relationWith(["node", 12, "stop"], ["way", 10, "platform"], ["node", 20, "platform"])
+    const marked = assignMembers(island(), relation)
+    assert.deepEqual(addUnplacedMembers(marked, relation), marked)
 })

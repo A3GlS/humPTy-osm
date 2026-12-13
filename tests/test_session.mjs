@@ -3,7 +3,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { endpointEntry, stopEntry, waysEntry } from "../static/js/core/history.js"
+import { endpointEntry, entryExitEntry, stopEntry, waysEntry } from "../static/js/core/history.js"
 import { createSession } from "../static/js/core/session.js"
 import { piece, platform, result } from "./support/session_data.mjs"
 
@@ -567,4 +567,178 @@ test("a listener can be removed again", () => {
     session.setRoute(session.revision, null)
 
     assert.equal(calls, 1)
+})
+
+// --- entry and exit (https://github.com/watmildon/humPTy-osm/issues/26) ---
+
+const entryExits = (session) => session.stops.map((c) => c.entryExit ?? null)
+
+test("a stop's entry and exit choice is a change: it goes to the calculation, and can be undone", () => {
+    const { session, names, events } = opened()
+    events.length = 0
+    const changes = session.commit(entryExitEntry("Set stop Stop 102 to exit only", session.stops[1], "exit_only"))
+
+    assert.deepEqual(changes.entryExit, [[1, "exit_only"]])
+    assert.deepEqual(names(), ["history", "route", "edit"])
+    assert.equal(session.edited, true)
+    assert.deepEqual(
+        session.calcInput().busStops.map((c) => c.entryExit ?? null),
+        [null, "exit_only"],
+    )
+
+    session.undo()
+    assert.deepEqual(entryExits(session), [null, null, null])
+    session.redo()
+    assert.deepEqual(entryExits(session), [null, "exit_only", null])
+
+    // it stays with the stop off the route, and applies again when it is back
+    session.commit(stopEntry("Remove stop", session.stops[1], false))
+    assert.deepEqual(
+        session.calcInput().busStops.map((c) => c.platform.id),
+        [101],
+    )
+    session.commit(stopEntry("Add stop", session.stops[1], true))
+    assert.equal(session.calcInput().busStops[1].entryExit, "exit_only")
+})
+
+test("entry and exit choices survive more map, also where stops are grouped differently, and undo still finds them", () => {
+    const position = (id, member) => ({ type: "node", id, member, latLng: [47.6, -122.4], name: `Stop ${id}` })
+    const { session } = opened(result({ stops: [platform(101, true), { platform: null, stop: position(201, true) }] }))
+    session.commit(entryExitEntry("Set stop to entry only", session.stops[1], "entry_only"))
+    session.commit(entryExitEntry("Set stop to exit only", session.stops[0], "exit_only"))
+
+    // more map brings stop position 201 its platform, and one more stop first
+    const paired = { platform: { type: "way", id: 301, member: false, latLng: [47.6, -122.4], name: "Stop 201" }, stop: position(201, true) }
+    session.load(result({ stops: [platform(104, false), platform(101, true), paired], fetchMerge: true }))
+    assert.deepEqual(entryExits(session), [null, "exit_only", "entry_only"])
+    assert.deepEqual(
+        session.calcInput().busStops.map((c) => c.entryExit ?? null),
+        ["exit_only", "entry_only"],
+    )
+
+    session.undo()
+    session.undo()
+    assert.deepEqual(entryExits(session), [null, null, null])
+})
+
+test("a choice on a lone stop position goes to both platforms more map pairs it with, and undo takes it from both", () => {
+    const position = (id, member) => ({ type: "node", id, member, latLng: [47.6, -122.4], name: `Stop ${id}` })
+    const bay = (id) => ({ type: "way", id, member: false, latLng: [47.6, -122.4], name: `Bay ${id}` })
+    const { session } = opened(result({ stops: [platform(101, true), { platform: null, stop: position(201, true) }] }))
+    session.commit(entryExitEntry("Set stop to exit only", session.stops[1], "exit_only"))
+
+    session.load(
+        result({
+            stops: [platform(101, true), { platform: bay(301), stop: position(201, false) }, { platform: bay(302), stop: position(201, false) }],
+            fetchMerge: true,
+        }),
+    )
+    assert.deepEqual(
+        session.stops.map((c) => (c.platform ?? c.stop).member),
+        [true, true, true],
+    )
+    assert.deepEqual(entryExits(session), [null, "exit_only", "exit_only"])
+
+    session.undo()
+    assert.deepEqual(entryExits(session), [null, null, null])
+    session.redo()
+    assert.deepEqual(entryExits(session), [null, "exit_only", "exit_only"])
+})
+
+test("a draft keeps the entry and exit choices; one saved before they were kept still loads", () => {
+    const { session } = opened()
+    session.commit(entryExitEntry("Set stop to entry only", session.stops[0], "entry_only"))
+    session.commit(entryExitEntry("Set stop to exit only", session.stops[2], "exit_only"))
+    const { draft, history } = session.toDraft()
+    assert.deepEqual(draft.entryExit, { "node,101": "entry_only", "node,103": "exit_only" })
+
+    const restored = createSession()
+    restored.open(5)
+    restored.load(result({ fetchMerge: true }), JSON.parse(JSON.stringify({ ...draft, history })))
+    assert.deepEqual(entryExits(restored), ["entry_only", null, "exit_only"])
+    restored.undo()
+    assert.deepEqual(entryExits(restored), ["entry_only", null, null])
+
+    // a draft without them, as saved before
+    const older = createSession()
+    older.open(5)
+    const { entryExit, ...withoutChoices } = draft
+    older.load(result({ fetchMerge: true }), JSON.parse(JSON.stringify(withoutChoices)))
+    assert.deepEqual(entryExits(older), [null, null, null])
+
+    // a draft with no choices does not mention them
+    const plain = opened().session
+    plain.commit(stopEntry("Add stop", plain.stops[2], true))
+    assert.equal("entryExit" in plain.toDraft().draft, false)
+})
+
+test("loading the relation again as on OpenStreetMap drops the entry and exit choices", () => {
+    const { session } = opened()
+    session.commit(entryExitEntry("Set stop to entry only", session.stops[0], "entry_only"))
+    session.load(result())
+    assert.deepEqual(entryExits(session), [null, null, null])
+})
+
+// A platform between two tracks that the relation lists without a stop
+// position: the engine gives it a collection of its own, on the route, beside
+// its two pairings, which are not (https://github.com/watmildon/humPTy-osm/issues/19).
+const islandListedAlone = () => {
+    const island = (member) => ({ type: "way", id: 300, member, latLng: [47.6, -122.4], name: "Island", public_transport: "platform" })
+    const position = (id) => ({ type: "node", id, member: null, latLng: [47.6, -122.4], name: "Island", public_transport: "stop_position" })
+    const shared = island(null)
+    return [platform(101, true), { platform: shared, stop: position(311) }, { platform: shared, stop: position(312) }, { platform: island(true), stop: null }]
+}
+const onRoute = (session) => session.stops.map((c) => Boolean((c.platform ?? c.stop).member))
+
+test("a platform in three collections: only its own collection is on the route, through more map and a draft", () => {
+    const { session } = opened(result({ stops: islandListedAlone() }))
+    assert.deepEqual(onRoute(session), [true, false, false, true])
+    assert.deepEqual(session.calcInput().busStops.map((c) => [c.platform.id, c.stop?.id ?? null]), [
+        [101, null],
+        [300, null],
+    ])
+
+    session.commit(entryExitEntry("Set stop Island to exit only", session.stops[3], "exit_only"))
+    session.commit(stopEntry("Add stop Island", session.stops[1], true))
+    const { draft, history } = session.toDraft()
+    assert.deepEqual(draft.stops, ["node,101", "way,300+node,311", "way,300"])
+    assert.deepEqual(draft.entryExit, { "way,300": "exit_only" })
+
+    // more map: the same three collections again
+    session.load(result({ stops: islandListedAlone(), fetchMerge: true }))
+    assert.deepEqual(onRoute(session), [true, true, false, true])
+    assert.deepEqual(
+        session.stops.map((c) => c.entryExit ?? null),
+        [null, null, null, "exit_only"],
+    )
+
+    const restored = createSession()
+    restored.open(5)
+    restored.load(result({ stops: islandListedAlone(), fetchMerge: true }), JSON.parse(JSON.stringify({ ...draft, history })))
+    assert.deepEqual(onRoute(restored), [true, true, false, true])
+    assert.deepEqual(
+        restored.stops.map((c) => c.entryExit ?? null),
+        [null, null, null, "exit_only"],
+    )
+
+    // undone, in turn
+    restored.undo()
+    assert.deepEqual(onRoute(restored), [true, false, false, true])
+    restored.undo()
+    assert.deepEqual(
+        restored.stops.map((c) => c.entryExit ?? null),
+        [null, null, null, null],
+    )
+})
+
+test("a platform's own collection taken off the route stays off through more map", () => {
+    const { session } = opened(result({ stops: islandListedAlone() }))
+    session.commit(stopEntry("Remove stop Island", session.stops[3], false))
+    assert.deepEqual(onRoute(session), [true, false, false, false])
+
+    session.load(result({ stops: islandListedAlone(), fetchMerge: true }))
+    assert.deepEqual(onRoute(session), [true, false, false, false])
+    assert.deepEqual(session.calcInput().busStops.map((c) => c.platform.id), [101])
+    // what was loaded is still told to the calculation, so the platform is removed
+    assert.ok(session.calcInput().loaded.stops.includes("way/300"))
 })

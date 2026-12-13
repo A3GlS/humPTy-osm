@@ -252,30 +252,16 @@
     <nd ref='-5' />
     <nd ref='-6' />
     <nd ref='-7' />
+    <nd ref='-8' />
+    <nd ref='-1' />
     <tag k='highway' v='tertiary' />
     <tag k='junction' v='roundabout' />
     <tag k='name' v='R (Test 1)' />
     <tag k='_test_change' v='modified' />
   </way>
   <way id='-233'>
-    <nd ref='-7' />
-    <nd ref='-8' />
-    <nd ref='-1' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 1)' />
-    <tag k='_test_change' v='created' />
-  </way>
-  <way id='-234'>
     <nd ref='-1' />
     <nd ref='-2' />
-    <nd ref='-3' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 1)' />
-    <tag k='_test_change' v='created' />
-  </way>
-  <way id='-235'>
     <nd ref='-3' />
     <nd ref='-4' />
     <nd ref='-5' />
@@ -317,16 +303,9 @@
     <tag k='name' v='R (Test 2)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-236'>
+  <way id='-234'>
     <nd ref='-26' />
     <nd ref='-27' />
-    <nd ref='-28' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 2)' />
-    <tag k='_test_change' v='created' />
-  </way>
-  <way id='-237'>
     <nd ref='-28' />
     <nd ref='-29' />
     <nd ref='-22' />
@@ -335,7 +314,7 @@
     <tag k='name' v='R (Test 2)' />
     <tag k='_test_change' v='created' />
   </way>
-  <way id='-238'>
+  <way id='-235'>
     <nd ref='-22' />
     <nd ref='-23' />
     <nd ref='-24' />
@@ -376,16 +355,9 @@
     <tag k='name' v='R (Test 3)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-239'>
+  <way id='-236'>
     <nd ref='-47' />
     <nd ref='-48' />
-    <nd ref='-49' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 3)' />
-    <tag k='_test_change' v='created' />
-  </way>
-  <way id='-240'>
     <nd ref='-49' />
     <nd ref='-50' />
     <nd ref='-43' />
@@ -394,16 +366,9 @@
     <tag k='name' v='R (Test 3)' />
     <tag k='_test_change' v='created' />
   </way>
-  <way id='-241'>
+  <way id='-237'>
     <nd ref='-43' />
     <nd ref='-44' />
-    <nd ref='-45' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 3)' />
-    <tag k='_test_change' v='created' />
-  </way>
-  <way id='-242'>
     <nd ref='-45' />
     <nd ref='-46' />
     <tag k='highway' v='tertiary' />
@@ -439,30 +404,16 @@
     <nd ref='-68' />
     <nd ref='-69' />
     <nd ref='-70' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 4)' />
-    <tag k='_test_change' v='modified' />
-  </way>
-  <way id='-243'>
-    <nd ref='-70' />
     <nd ref='-71' />
     <nd ref='-64' />
     <tag k='highway' v='tertiary' />
     <tag k='junction' v='roundabout' />
     <tag k='name' v='R (Test 4)' />
-    <tag k='_test_change' v='created' />
+    <tag k='_test_change' v='modified' />
   </way>
-  <way id='-244'>
+  <way id='-238'>
     <nd ref='-64' />
     <nd ref='-65' />
-    <nd ref='-66' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 4)' />
-    <tag k='_test_change' v='created' />
-  </way>
-  <way id='-245'>
     <nd ref='-66' />
     <nd ref='-67' />
     <nd ref='-68' />
@@ -504,16 +455,9 @@
     <tag k='name' v='R (Test 5)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-246'>
+  <way id='-239'>
     <nd ref='-89' />
     <nd ref='-90' />
-    <nd ref='-91' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 5)' />
-    <tag k='_test_change' v='created' />
-  </way>
-  <way id='-247'>
     <nd ref='-91' />
     <nd ref='-92' />
     <nd ref='-85' />
@@ -522,7 +466,7 @@
     <tag k='name' v='R (Test 5)' />
     <tag k='_test_change' v='created' />
   </way>
-  <way id='-248'>
+  <way id='-240'>
     <nd ref='-85' />
     <nd ref='-86' />
     <nd ref='-87' />
@@ -559,30 +503,16 @@
     <nd ref='-110' />
     <nd ref='-111' />
     <nd ref='-112' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 6)' />
-    <tag k='_test_change' v='modified' />
-  </way>
-  <way id='-249'>
-    <nd ref='-112' />
     <nd ref='-113' />
     <nd ref='-106' />
     <tag k='highway' v='tertiary' />
     <tag k='junction' v='roundabout' />
     <tag k='name' v='R (Test 6)' />
-    <tag k='_test_change' v='created' />
+    <tag k='_test_change' v='modified' />
   </way>
-  <way id='-250'>
+  <way id='-241'>
     <nd ref='-106' />
     <nd ref='-107' />
-    <nd ref='-108' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 6)' />
-    <tag k='_test_change' v='created' />
-  </way>
-  <way id='-251'>
     <nd ref='-108' />
     <nd ref='-109' />
     <nd ref='-110' />
@@ -619,30 +549,16 @@
     <nd ref='-131' />
     <nd ref='-132' />
     <nd ref='-133' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 7)' />
-    <tag k='_test_change' v='modified' />
-  </way>
-  <way id='-252'>
-    <nd ref='-133' />
     <nd ref='-134' />
     <nd ref='-127' />
     <tag k='highway' v='tertiary' />
     <tag k='junction' v='roundabout' />
     <tag k='name' v='R (Test 7)' />
-    <tag k='_test_change' v='created' />
+    <tag k='_test_change' v='modified' />
   </way>
-  <way id='-253'>
+  <way id='-242'>
     <nd ref='-127' />
     <nd ref='-128' />
-    <nd ref='-129' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 7)' />
-    <tag k='_test_change' v='created' />
-  </way>
-  <way id='-254'>
     <nd ref='-129' />
     <nd ref='-130' />
     <nd ref='-131' />
@@ -679,30 +595,16 @@
     <nd ref='-153' />
     <nd ref='-154' />
     <nd ref='-155' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 8)' />
-    <tag k='_test_change' v='modified' />
-  </way>
-  <way id='-255'>
-    <nd ref='-155' />
     <nd ref='-156' />
     <nd ref='-149' />
     <tag k='highway' v='tertiary' />
     <tag k='junction' v='roundabout' />
     <tag k='name' v='R (Test 8)' />
-    <tag k='_test_change' v='created' />
+    <tag k='_test_change' v='modified' />
   </way>
-  <way id='-256'>
+  <way id='-243'>
     <nd ref='-149' />
     <nd ref='-150' />
-    <nd ref='-151' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 8)' />
-    <tag k='_test_change' v='created' />
-  </way>
-  <way id='-257'>
     <nd ref='-151' />
     <nd ref='-152' />
     <nd ref='-153' />
@@ -744,16 +646,9 @@
     <tag k='name' v='R (Test 9)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-258'>
+  <way id='-244'>
     <nd ref='-174' />
     <nd ref='-175' />
-    <nd ref='-176' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 9)' />
-    <tag k='_test_change' v='created' />
-  </way>
-  <way id='-259'>
     <nd ref='-176' />
     <nd ref='-177' />
     <nd ref='-170' />
@@ -762,7 +657,7 @@
     <tag k='name' v='R (Test 9)' />
     <tag k='_test_change' v='created' />
   </way>
-  <way id='-260'>
+  <way id='-245'>
     <nd ref='-170' />
     <nd ref='-171' />
     <nd ref='-172' />
@@ -799,30 +694,16 @@
     <nd ref='-195' />
     <nd ref='-196' />
     <nd ref='-197' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 10)' />
-    <tag k='_test_change' v='modified' />
-  </way>
-  <way id='-261'>
-    <nd ref='-197' />
     <nd ref='-198' />
     <nd ref='-191' />
     <tag k='highway' v='tertiary' />
     <tag k='junction' v='roundabout' />
     <tag k='name' v='R (Test 10)' />
-    <tag k='_test_change' v='created' />
+    <tag k='_test_change' v='modified' />
   </way>
-  <way id='-262'>
+  <way id='-246'>
     <nd ref='-191' />
     <nd ref='-192' />
-    <nd ref='-193' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 10)' />
-    <tag k='_test_change' v='created' />
-  </way>
-  <way id='-263'>
     <nd ref='-193' />
     <nd ref='-194' />
     <nd ref='-195' />
@@ -859,30 +740,16 @@
     <nd ref='-216' />
     <nd ref='-217' />
     <nd ref='-218' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 11)' />
-    <tag k='_test_change' v='modified' />
-  </way>
-  <way id='-264'>
-    <nd ref='-218' />
     <nd ref='-219' />
     <nd ref='-212' />
     <tag k='highway' v='tertiary' />
     <tag k='junction' v='roundabout' />
     <tag k='name' v='R (Test 11)' />
-    <tag k='_test_change' v='created' />
+    <tag k='_test_change' v='modified' />
   </way>
-  <way id='-265'>
+  <way id='-247'>
     <nd ref='-212' />
     <nd ref='-213' />
-    <nd ref='-214' />
-    <tag k='highway' v='tertiary' />
-    <tag k='junction' v='roundabout' />
-    <tag k='name' v='R (Test 11)' />
-    <tag k='_test_change' v='created' />
-  </way>
-  <way id='-266'>
     <nd ref='-214' />
     <nd ref='-215' />
     <nd ref='-216' />
@@ -914,7 +781,6 @@
     <member type='node' ref='-19' role='platform_exit_only' />
     <member type='way' ref='-13' role='' />
     <member type='way' ref='-14' role='' />
-    <member type='way' ref='-233' role='' />
     <member type='way' ref='-15' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
@@ -922,8 +788,8 @@
     <tag k='ref' v='R1' />
     <tag k='name' v='Test 1: another route through the roundabout' />
     <tag k='_test_notes' v='R is drawn from node w. Another bus route, V, R, Z, takes the same way through.' />
-    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
-    <tag k='_test_expected' v='Other route: V, then all four pieces of R from w round once (w-s, s-e, e-n, n-w), then Z.' />
+    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is cut only at e: it is drawn from w.' />
+    <tag k='_test_expected' v='Other route: V, then both pieces of R from w round once (w-e, e-w), then Z. R is cut only at e, where the route leaves it: w, where it enters, is where R is drawn from.' />
     <tag k='_test_id' v='1' />
     <tag k='_test_change' v='modified' />
   </relation>
@@ -931,14 +797,12 @@
     <member type='way' ref='-13' role='' />
     <member type='way' ref='-14' role='' />
     <member type='way' ref='-233' role='' />
-    <member type='way' ref='-234' role='' />
-    <member type='way' ref='-235' role='' />
     <member type='way' ref='-15' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
     <tag k='ref' v='O' />
     <tag k='name' v='Other route' />
-    <tag k='_test_expected' v='V, R w-s, s-e, e-n, n-w, Z' />
+    <tag k='_test_expected' v='V, R w-e, e-w, Z' />
     <tag k='_test_id' v='1' />
     <tag k='_test_label' v='A' />
     <tag k='_test_change' v='modified' />
@@ -947,32 +811,30 @@
     <member type='node' ref='-39' role='platform_entry_only' />
     <member type='node' ref='-40' role='platform_exit_only' />
     <member type='way' ref='-34' role='' />
-    <member type='way' ref='-236' role='' />
-    <member type='way' ref='-237' role='' />
+    <member type='way' ref='-234' role='' />
     <member type='way' ref='-36' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
     <tag k='public_transport:version' v='2' />
     <tag k='ref' v='R2' />
     <tag k='name' v='Test 2: roundabout drawn from another arm' />
-    <tag k='_test_notes' v='R is drawn from node n. As test 1, but R is drawn from the north arm, so R keeps its id on the piece n-w.' />
+    <tag k='_test_notes' v='R is drawn from node n. As test 1, but R is drawn from the north arm, so R keeps its id on the piece n-w, and stays cut at n, where it is drawn from: three pieces.' />
     <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
-    <tag k='_test_expected' v='Other route: the same as test 1: V, R from w round once, Z.' />
+    <tag k='_test_expected' v='Other route: V, then all three pieces of R from w round once (w-e, e-n, n-w), then Z.' />
     <tag k='_test_id' v='2' />
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-42'>
     <member type='way' ref='-34' role='' />
-    <member type='way' ref='-236' role='' />
-    <member type='way' ref='-237' role='' />
-    <member type='way' ref='-238' role='' />
+    <member type='way' ref='-234' role='' />
+    <member type='way' ref='-235' role='' />
     <member type='way' ref='-35' role='' />
     <member type='way' ref='-36' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
     <tag k='ref' v='O' />
     <tag k='name' v='Other route' />
-    <tag k='_test_expected' v='V, R w-s, s-e, e-n, n-w, Z' />
+    <tag k='_test_expected' v='V, R w-e, e-n, n-w, Z' />
     <tag k='_test_id' v='2' />
     <tag k='_test_label' v='A' />
     <tag k='_test_change' v='modified' />
@@ -981,33 +843,30 @@
     <member type='node' ref='-60' role='platform_entry_only' />
     <member type='node' ref='-61' role='platform_exit_only' />
     <member type='way' ref='-55' role='' />
-    <member type='way' ref='-239' role='' />
-    <member type='way' ref='-240' role='' />
+    <member type='way' ref='-236' role='' />
     <member type='way' ref='-57' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
     <tag k='public_transport:version' v='2' />
     <tag k='ref' v='R3' />
     <tag k='name' v='Test 3: roundabout drawn from a node between arms' />
-    <tag k='_test_notes' v='R is drawn from node nw. As test 1, but R is drawn from nw, which is not a junction. The split cuts R at nw too, so it has five pieces.' />
+    <tag k='_test_notes' v='R is drawn from node nw. As test 1, but R is drawn from nw, which is not a junction. R stays cut at nw, where it is drawn from, so it has three pieces.' />
     <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
-    <tag k='_test_expected' v='Other route: V, then all five pieces from w round once (w-s, s-e, e-n, n-nw, nw-w), then Z.' />
+    <tag k='_test_expected' v='Other route: V, then all three pieces from w round once (w-e, e-nw, nw-w), then Z.' />
     <tag k='_test_id' v='3' />
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-63'>
     <member type='way' ref='-55' role='' />
-    <member type='way' ref='-239' role='' />
-    <member type='way' ref='-240' role='' />
-    <member type='way' ref='-241' role='' />
-    <member type='way' ref='-242' role='' />
+    <member type='way' ref='-236' role='' />
+    <member type='way' ref='-237' role='' />
     <member type='way' ref='-56' role='' />
     <member type='way' ref='-57' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
     <tag k='ref' v='O' />
     <tag k='name' v='Other route' />
-    <tag k='_test_expected' v='V, R w-s, s-e, e-n, n-nw, nw-w, Z' />
+    <tag k='_test_expected' v='V, R w-e, e-nw, nw-w, Z' />
     <tag k='_test_id' v='3' />
     <tag k='_test_label' v='A' />
     <tag k='_test_change' v='modified' />
@@ -1017,7 +876,6 @@
     <member type='node' ref='-82' role='platform_exit_only' />
     <member type='way' ref='-76' role='' />
     <member type='way' ref='-77' role='' />
-    <member type='way' ref='-243' role='' />
     <member type='way' ref='-78' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
@@ -1025,23 +883,21 @@
     <tag k='ref' v='R4' />
     <tag k='name' v='Test 4: another route enters from another arm' />
     <tag k='_test_notes' v='R is drawn from node w. Another bus route, N, R, V, enters from the north arm and leaves at w.' />
-    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
-    <tag k='_test_expected' v='Other route: N, then all four pieces from n round once (n-w, w-s, s-e, e-n), then V.' />
+    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is cut only at e: it is drawn from w.' />
+    <tag k='_test_expected' v='Other route: N, then both pieces of R, ending with the piece into w, where V starts (w-e, e-w), then V. No piece starts at n, where N meets R.' />
     <tag k='_test_id' v='4' />
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-84'>
     <member type='way' ref='-79' role='' />
-    <member type='way' ref='-245' role='' />
     <member type='way' ref='-77' role='' />
-    <member type='way' ref='-243' role='' />
-    <member type='way' ref='-244' role='' />
+    <member type='way' ref='-238' role='' />
     <member type='way' ref='-76' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
     <tag k='ref' v='O' />
     <tag k='name' v='Other route' />
-    <tag k='_test_expected' v='N, R n-w, w-s, s-e, e-n, V' />
+    <tag k='_test_expected' v='N, R w-e, e-w, V' />
     <tag k='_test_id' v='4' />
     <tag k='_test_label' v='A' />
     <tag k='_test_change' v='modified' />
@@ -1050,8 +906,7 @@
     <member type='node' ref='-102' role='platform_entry_only' />
     <member type='node' ref='-103' role='platform_exit_only' />
     <member type='way' ref='-97' role='' />
-    <member type='way' ref='-246' role='' />
-    <member type='way' ref='-247' role='' />
+    <member type='way' ref='-239' role='' />
     <member type='way' ref='-99' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
@@ -1060,21 +915,20 @@
     <tag k='name' v='Test 5: another route starts on the roundabout' />
     <tag k='_test_notes' v='R is drawn from node n. Another bus route, R, Z, starts on the roundabout: nothing comes before R.' />
     <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
-    <tag k='_test_expected' v='Other route: all four pieces of R round once, ending at the piece into e, where Z starts (e-n, n-w, w-s, s-e), then Z.' />
+    <tag k='_test_expected' v='Other route: all three pieces of R round once, ending at the piece into e, where Z starts (e-n, n-w, w-e), then Z.' />
     <tag k='_test_id' v='5' />
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-105'>
-    <member type='way' ref='-248' role='' />
+    <member type='way' ref='-240' role='' />
     <member type='way' ref='-98' role='' />
-    <member type='way' ref='-246' role='' />
-    <member type='way' ref='-247' role='' />
+    <member type='way' ref='-239' role='' />
     <member type='way' ref='-99' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
     <tag k='ref' v='O' />
     <tag k='name' v='Other route' />
-    <tag k='_test_expected' v='R e-n, n-w, w-s, s-e, Z' />
+    <tag k='_test_expected' v='R e-n, n-w, w-e, Z' />
     <tag k='_test_id' v='5' />
     <tag k='_test_label' v='A' />
     <tag k='_test_change' v='modified' />
@@ -1084,7 +938,6 @@
     <member type='node' ref='-124' role='platform_exit_only' />
     <member type='way' ref='-118' role='' />
     <member type='way' ref='-119' role='' />
-    <member type='way' ref='-249' role='' />
     <member type='way' ref='-120' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
@@ -1092,23 +945,21 @@
     <tag k='ref' v='R6' />
     <tag k='name' v='Test 6: another route turns around on the roundabout' />
     <tag k='_test_notes' v='R is drawn from node w. Another bus route, V, R, V, goes round the roundabout and back the way it came.' />
-    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
-    <tag k='_test_expected' v='Other route: V, then all four pieces from w round once, then V.' />
+    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is cut only at e: it is drawn from w.' />
+    <tag k='_test_expected' v='Other route: V, then both pieces from w round once (w-e, e-w), then V.' />
     <tag k='_test_id' v='6' />
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-126'>
     <member type='way' ref='-118' role='' />
     <member type='way' ref='-119' role='' />
-    <member type='way' ref='-249' role='' />
-    <member type='way' ref='-250' role='' />
-    <member type='way' ref='-251' role='' />
+    <member type='way' ref='-241' role='' />
     <member type='way' ref='-118' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
     <tag k='ref' v='O' />
     <tag k='name' v='Other route' />
-    <tag k='_test_expected' v='V, R w-s, s-e, e-n, n-w, V' />
+    <tag k='_test_expected' v='V, R w-e, e-w, V' />
     <tag k='_test_id' v='6' />
     <tag k='_test_label' v='A' />
     <tag k='_test_change' v='modified' />
@@ -1118,7 +969,6 @@
     <member type='node' ref='-145' role='platform_exit_only' />
     <member type='way' ref='-139' role='' />
     <member type='way' ref='-140' role='' />
-    <member type='way' ref='-252' role='' />
     <member type='way' ref='-141' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
@@ -1126,31 +976,27 @@
     <tag k='ref' v='R7' />
     <tag k='name' v='Test 7: relations whose only member is the roundabout' />
     <tag k='_test_notes' v='R is drawn from node w. A multipolygon whose only outer is R (the area of the roundabout), and a street relation whose only member is R.' />
-    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
-    <tag k='_test_expected' v='Both: the four pieces in R&apos;s own order (w-s, s-e, e-n, n-w).' />
+    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is cut only at e: it is drawn from w.' />
+    <tag k='_test_expected' v='Both: the two pieces in R&apos;s own order (w-e, e-w).' />
     <tag k='_test_id' v='7' />
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-147'>
     <member type='way' ref='-140' role='outer' />
-    <member type='way' ref='-252' role='outer' />
-    <member type='way' ref='-253' role='outer' />
-    <member type='way' ref='-254' role='outer' />
+    <member type='way' ref='-242' role='outer' />
     <tag k='type' v='multipolygon' />
     <tag k='area:highway' v='tertiary' />
-    <tag k='_test_expected' v='R w-s, s-e, e-n, n-w' />
+    <tag k='_test_expected' v='R w-e, e-w' />
     <tag k='_test_id' v='7' />
     <tag k='_test_label' v='A' />
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-148'>
     <member type='way' ref='-140' role='street' />
-    <member type='way' ref='-252' role='street' />
-    <member type='way' ref='-253' role='street' />
-    <member type='way' ref='-254' role='street' />
+    <member type='way' ref='-242' role='street' />
     <tag k='type' v='street' />
     <tag k='name' v='R (Test 7)' />
-    <tag k='_test_expected' v='R w-s, s-e, e-n, n-w' />
+    <tag k='_test_expected' v='R w-e, e-w' />
     <tag k='_test_id' v='7' />
     <tag k='_test_label' v='B' />
     <tag k='_test_change' v='modified' />
@@ -1160,7 +1006,6 @@
     <member type='node' ref='-167' role='platform_exit_only' />
     <member type='way' ref='-161' role='' />
     <member type='way' ref='-162' role='' />
-    <member type='way' ref='-255' role='' />
     <member type='way' ref='-163' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
@@ -1168,7 +1013,7 @@
     <tag k='ref' v='R8' />
     <tag k='name' v='Test 8: restriction into the roundabout, which starts at the via node' />
     <tag k='_test_notes' v='R is drawn from node w. only_right_turn from V via w to R. R starts and ends at w, so JOSM&apos;s validator accepts it, but which piece of R is meant is not clear.' />
-    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
+    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is cut only at e: it is drawn from w.' />
     <tag k='_test_expected' v='Warning relation_not_updated for the restriction, upload refused. Export: the restriction is left out.' />
     <tag k='_test_id' v='8' />
     <tag k='_test_change' v='modified' />
@@ -1188,8 +1033,7 @@
     <member type='node' ref='-187' role='platform_entry_only' />
     <member type='node' ref='-188' role='platform_exit_only' />
     <member type='way' ref='-182' role='' />
-    <member type='way' ref='-258' role='' />
-    <member type='way' ref='-259' role='' />
+    <member type='way' ref='-244' role='' />
     <member type='way' ref='-184' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
@@ -1218,7 +1062,6 @@
     <member type='node' ref='-209' role='platform_exit_only' />
     <member type='way' ref='-203' role='' />
     <member type='way' ref='-204' role='' />
-    <member type='way' ref='-261' role='' />
     <member type='way' ref='-205' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
@@ -1226,7 +1069,7 @@
     <tag k='ref' v='R10' />
     <tag k='name' v='Test 10: restriction via the roundabout' />
     <tag k='_test_notes' v='R is drawn from node w. only_straight_on from V via the way R to Z, across the roundabout. A closed via way is not supported.' />
-    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
+    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is cut only at e: it is drawn from w.' />
     <tag k='_test_expected' v='Warning relation_not_updated for the restriction.' />
     <tag k='_test_id' v='10' />
     <tag k='_test_change' v='modified' />
@@ -1247,7 +1090,6 @@
     <member type='node' ref='-230' role='platform_exit_only' />
     <member type='way' ref='-224' role='' />
     <member type='way' ref='-225' role='' />
-    <member type='way' ref='-264' role='' />
     <member type='way' ref='-226' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='bus' />
@@ -1255,7 +1097,7 @@
     <tag k='ref' v='R11' />
     <tag k='name' v='Test 11: destination_sign into the roundabout' />
     <tag k='_test_notes' v='R is drawn from node w. type=destination_sign from V, intersection w, to R.' />
-    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is split at e and w.' />
+    <tag k='_test_edit' v='Deselect the pieces of R that the route does not use (from e round by n to w). R is cut only at e: it is drawn from w.' />
     <tag k='_test_expected' v='Warning relation_not_updated for the destination sign.' />
     <tag k='_test_id' v='11' />
     <tag k='_test_change' v='modified' />

@@ -20,15 +20,17 @@ import {
     ERROR_ROUTE_CANCELLED,
 } from "./codes.js"
 import { CREATED_BY } from "./config.js"
+import { splitElementId } from "./elementId.js"
 import { ApiError, AssertionError, HttpStatusError, NetworkError, assert } from "./errors.js"
+import { fetchMemberStops } from "./memberStops.js"
 import { fetchTransport, makeRequest } from "./net.js"
 import { OpenStreetMap } from "./openstreetmap.js"
 import { Overpass, lengthAndMidpoint, makeSession } from "./overpass.js"
 import { Postpass } from "./postpass.js"
-import { buildMembers, buildOsmChange, findSplitWays, getRelationMembers, splitRelationProblems } from "./relationBuilder.js"
-import { finalizeRoute, searchRoute } from "./route.js"
+import { buildMembers, buildOsmChange, findSplitWays, getRelationMembers, keepHiddenMembers, splitRelationProblems } from "./relationBuilder.js"
+import { finalizeRoute, searchRoute, stopsOnFirstWay } from "./route.js"
 import { checkedBox, summarizeRoutes } from "./routesInBox.js"
-import { assignMembers } from "./stops.js"
+import { addUnplacedMembers, assignMembers, typedId } from "./stops.js"
 import { TtlCache } from "./ttlCache.js"
 import { checkForIssues, checkSplitRelations } from "./warnings.js"
 
@@ -227,7 +229,11 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
         const routeType = getRouteType(tags)
         if (routeType === null) throw new ApiError(400, "Relation must be a PTv2 bus/tram/trolleybus route")
 
-        const data = await timed("Querying relation data", () => source().queryRelation(relationId, downloadHistory, downloadTargets, routeType))
+        // the relation's own stops and platforms, read from OpenStreetMap
+        const memberStops = (roadIds) => timed("Reading the relation's stops", () => fetchMemberStops(osm, relation, roadIds))
+        const data = await timed("Querying relation data", () =>
+            source().queryRelation(relationId, downloadHistory, downloadTargets, routeType, { version: relation.version ?? null, memberStops }),
+        )
 
         const [startWay, stopWay] = findStartStopWays(data.ways, data.idMap, relation)
 
@@ -241,7 +247,7 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
             startWay: startWay,
             stopWay: stopWay,
             ways: Object.fromEntries(data.ways),
-            busStops: assignMembers(data.stopCollections, relation),
+            busStops: addUnplacedMembers(assignMembers(data.stopCollections, relation), relation),
             // lets the page warn about stale data
             overpassTimestamp: source().lastTimestamp,
             dataSource: source().name,
@@ -252,9 +258,12 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
     }
 
     // Calculates the route through the member ways:
-    // { relationId, startWay, stopWay, ways: { id: way }, busStops: [collection], tags }
+    // { relationId, startWay, stopWay, ways: { id: way }, busStops: [collection], tags, loaded }
     // ways holds the members and the other pieces of their ways; busStops the
-    // member stops. Returns the route, with members and warnings. The other
+    // member stops, with the user's entry and exit choices; loaded, what was
+    // loaded at all (all as calcInput.js builds them). Members of the relation
+    // that were not loaded are kept as they are, where they are (see
+    // relationBuilder.keepHiddenMembers). Returns the route, with members and warnings. The other
     // relations of the ways it splits (relationBuilder.findSplitWays) are not
     // looked at here, which needs the network: check_split_relations does that.
     // signal: aborting it stops the calculation, which then fails with
@@ -270,7 +279,7 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
         log(`Calculating route (${relationId})`)
 
         const members = new Map()
-        const nonMembers = []
+        const given = [] // every way, in the order given
         // ways may also be a Map or a list of entries, which keep their order
         const entries = model.ways instanceof Map || Array.isArray(model.ways) ? [...model.ways] : Object.entries(model.ways)
         for (let [id, way] of entries) {
@@ -280,23 +289,39 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
                 way = { ...way, length, midpoint }
             }
             if (way.member) members.set(way.id, way)
-            else nonMembers.push(way)
+            given.push(way)
         }
         assert(entries.some(([id]) => String(id) === startWayId), "Start way not in ways")
         assert(entries.some(([id]) => String(id) === stopWayId), "Stop way not in ways")
         assert(members.size > 0, "No ways are members of the relation")
 
-        const collections = model.busStops
         assert(
-            collections.every((c) => !c.platform || c.platform.member),
+            model.busStops.every((c) => !c.platform || c.platform.member),
             "All bus platforms must be members of the relation",
         )
         assert(
-            collections.every((c) => !c.stop || c.stop.member),
+            model.busStops.every((c) => !c.stop || c.stop.member),
             "All bus stops must be members of the relation",
         )
+        // A stop or platform on the route alone (a collection of its own,
+        // see stops.addUnplacedMembers) and in a pair as well: the pair stands
+        // for it, so that it is listed once, with the other half the user
+        // chose. Left out here, before everything else, so that the search,
+        // the route, its warnings and its members all go by the same stops.
+        const inPairs = new Set(model.busStops.filter((c) => c.platform && c.stop).flatMap((c) => [typedId(c.platform), typedId(c.stop)]))
+        const collections = model.busStops.filter((c) => (c.platform && c.stop) || !(c.platform ?? c.stop) || !inPairs.has(typedId(c.platform ?? c.stop)))
 
         const relationMembers = getRelationMembers(await osm.getRelation(relationId))
+
+        // The members that were not loaded, as a stop or as a way to drive
+        // on: hidden. Loaded and taken off the route is not hidden. Without
+        // `loaded` (a caller from before it), what is given counts as loaded,
+        // which keeps more rather than less.
+        const loadedStops = new Set(model.loaded?.stops ?? collections.flatMap((c) => [c.platform, c.stop]).filter(Boolean).map(typedId))
+        const loadedWays = new Set(model.loaded?.ways ?? entries.map(([id]) => String(id).split("_")[0]))
+        const isHidden = (member) => !loadedStops.has(`${member.type}/${member.id}`) && !(member.type === "way" && loadedWays.has(String(member.id)))
+        const hiddenMembers = relationMembers.filter(isHidden)
+        const shownMembers = relationMembers.filter((member) => !isHidden(member))
 
         stopIfCancelled()
 
@@ -311,10 +336,23 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
 
         const route = finalizeRoute(found, members, collections, model.tags)
 
-        // the remaining pieces of split ways, which are not members of the route
-        route.extraWaysToUpdate = nonMembers
-        route.members = buildMembers(route, relationMembers)
-        route.warnings = checkForIssues(route, members, stopWayId, collections, relationMembers)
+        // The leftover pieces, in the order given: every way that is not
+        // selected, as before; and the selected pieces the path does not
+        // drive of a way the path is on. The cut needs every piece of a way it
+        // cuts, as it joins the ones the route does not drive into the
+        // uploaded pieces (see cutWays.js). Nothing else: no selected whole
+        // way, no selected piece of a way the path does not touch.
+        const onPath = new Set(route.ways.map((routeWay) => routeWay.way.id))
+        const pathWays = new Set(route.ways.map((routeWay) => splitElementId(routeWay.way.id).id))
+        route.extraWaysToUpdate = given.filter((way) => {
+            if (!way.member) return true
+            if (onPath.has(way.id)) return false
+            const parts = splitElementId(way.id)
+            return parts.extraNum !== null && pathWays.has(parts.id)
+        })
+        // the hidden members take no part in the rules for the others
+        route.members = keepHiddenMembers(buildMembers(route, shownMembers, { firstWayStopIds: stopsOnFirstWay(found), collections }), relationMembers, isHidden)
+        route.warnings = checkForIssues(route, members, stopWayId, collections, relationMembers, hiddenMembers)
         return route
     }
 

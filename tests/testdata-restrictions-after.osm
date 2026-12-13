@@ -798,12 +798,6 @@
   <way id='-510'>
     <nd ref='-124' />
     <nd ref='-125' />
-    <tag k='highway' v='tertiary' />
-    <tag k='name' v='W (Test 6)' />
-    <tag k='_test_change' v='created' />
-  </way>
-  <way id='-511'>
-    <nd ref='-125' />
     <nd ref='-126' />
     <nd ref='-127' />
     <tag k='highway' v='tertiary' />
@@ -866,7 +860,7 @@
     <tag k='name' v='W (Test 7)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-512'>
+  <way id='-511'>
     <nd ref='-151' />
     <nd ref='-152' />
     <nd ref='-153' />
@@ -924,7 +918,7 @@
     <tag k='name' v='W (Test 8)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-513'>
+  <way id='-512'>
     <nd ref='-175' />
     <nd ref='-176' />
     <nd ref='-177' />
@@ -982,7 +976,7 @@
     <tag k='name' v='W (Test 9)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-514'>
+  <way id='-513'>
     <nd ref='-199' />
     <nd ref='-200' />
     <nd ref='-201' />
@@ -1040,7 +1034,7 @@
     <tag k='name' v='W (Test 10)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-515'>
+  <way id='-514'>
     <nd ref='-226' />
     <nd ref='-227' />
     <nd ref='-228' />
@@ -1099,7 +1093,7 @@
     <tag k='name' v='W (Test 11)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-516'>
+  <way id='-515'>
     <nd ref='-251' />
     <nd ref='-252' />
     <nd ref='-253' />
@@ -1159,7 +1153,7 @@
     <tag k='name' v='W (Test 12)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-517'>
+  <way id='-516'>
     <nd ref='-275' />
     <nd ref='-276' />
     <nd ref='-277' />
@@ -1217,7 +1211,7 @@
     <tag k='name' v='W (Test 13)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-518'>
+  <way id='-517'>
     <nd ref='-301' />
     <nd ref='-302' />
     <nd ref='-303' />
@@ -1281,7 +1275,7 @@
     <tag k='name' v='W (Test 14)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-519'>
+  <way id='-518'>
     <nd ref='-327' />
     <nd ref='-328' />
     <nd ref='-329' />
@@ -1339,7 +1333,7 @@
     <tag k='name' v='W (Test 15)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-520'>
+  <way id='-519'>
     <nd ref='-351' />
     <nd ref='-352' />
     <nd ref='-353' />
@@ -1397,7 +1391,7 @@
     <tag k='name' v='W (Test 16)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-521'>
+  <way id='-520'>
     <nd ref='-375' />
     <nd ref='-376' />
     <nd ref='-377' />
@@ -1462,7 +1456,7 @@
     <tag k='name' v='W (Test 17)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-522'>
+  <way id='-521'>
     <nd ref='-403' />
     <nd ref='-404' />
     <nd ref='-405' />
@@ -1520,7 +1514,7 @@
     <tag k='name' v='W (Test 18)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-523'>
+  <way id='-522'>
     <nd ref='-428' />
     <nd ref='-429' />
     <nd ref='-430' />
@@ -1597,7 +1591,7 @@
     <tag k='name' v='W (Test 19)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-524'>
+  <way id='-523'>
     <nd ref='-460' />
     <nd ref='-461' />
     <nd ref='-462' />
@@ -1661,7 +1655,7 @@
     <tag k='name' v='W (Test 20)' />
     <tag k='_test_change' v='modified' />
   </way>
-  <way id='-525'>
+  <way id='-524'>
     <nd ref='-484' />
     <nd ref='-485' />
     <nd ref='-486' />
@@ -1862,20 +1856,20 @@
     <tag k='route' v='bus' />
     <tag k='public_transport:version' v='2' />
     <tag k='ref' v='T6' />
-    <tag k='name' v='Test 6: from way split into three pieces' />
-    <tag k='_test_notes' v='no_left_turn from W via E to X. W is cut by Ya at node a and by Y at M, and the route ends at a, so W is split into S-a, a-M and M-E.' />
-    <tag k='_test_edit' v='End the route at the first side street (node a, Ya): deselect both pieces of W east of it. W is split in three: S-a, a-M, M-E.' />
-    <tag k='_test_expected' v='Restriction from = the M-E piece only. Neither S-a (keeps the id) nor the middle piece a-M is added.' />
+    <tag k='name' v='Test 6: from way with a junction beyond the split' />
+    <tag k='_test_notes' v='no_left_turn from W via E to X. W meets Ya at node a and Y at M, and the route ends at a, so W is split into S-a and a-E: not at M, where the route neither enters nor leaves W.' />
+    <tag k='_test_edit' v='End the route at the first side street (node a, Ya): deselect both pieces of W east of it. W is split in two: S-a, a-E.' />
+    <tag k='_test_expected' v='Restriction from = the a-E piece only. S-a (keeps the id) is not added.' />
     <tag k='_test_id' v='6' />
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-147'>
-    <member type='way' ref='-511' role='from' />
+    <member type='way' ref='-510' role='from' />
     <member type='node' ref='-127' role='via' />
     <member type='way' ref='-138' role='to' />
     <tag k='type' v='restriction' />
     <tag k='restriction' v='no_left_turn' />
-    <tag k='_test_expected' v='from = piece M-E only' />
+    <tag k='_test_expected' v='from = piece a-E only' />
     <tag k='_test_id' v='6' />
     <tag k='_test_label' v='A' />
     <tag k='_test_change' v='modified' />
@@ -1899,7 +1893,7 @@
   <relation id='-171'>
     <member type='way' ref='-160' role='from' />
     <member type='way' ref='-161' role='via' />
-    <member type='way' ref='-512' role='via' />
+    <member type='way' ref='-511' role='via' />
     <member type='way' ref='-163' role='to' />
     <tag k='type' v='restriction' />
     <tag k='restriction' v='no_left_turn' />
@@ -1925,7 +1919,7 @@
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-195'>
-    <member type='way' ref='-513' role='from' />
+    <member type='way' ref='-512' role='from' />
     <member type='way' ref='-188' role='via' />
     <member type='way' ref='-189' role='to' />
     <tag k='type' v='restriction' />
@@ -1952,7 +1946,7 @@
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-219'>
-    <member type='way' ref='-514' role='from' />
+    <member type='way' ref='-513' role='from' />
     <member type='node' ref='-201' role='via' />
     <member type='way' ref='-211' role='to' />
     <tag k='type' v='restriction' />
@@ -1963,7 +1957,7 @@
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-220'>
-    <member type='way' ref='-514' role='from' />
+    <member type='way' ref='-513' role='from' />
     <member type='node' ref='-201' role='via' />
     <member type='way' ref='-211' role='to' />
     <tag k='type' v='restriction' />
@@ -1974,7 +1968,7 @@
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-221'>
-    <member type='way' ref='-514' role='from' />
+    <member type='way' ref='-513' role='from' />
     <member type='node' ref='-201' role='via' />
     <member type='way' ref='-212' role='to' />
     <tag k='type' v='restriction' />
@@ -1985,7 +1979,7 @@
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-222'>
-    <member type='way' ref='-514' role='from' />
+    <member type='way' ref='-513' role='from' />
     <member type='node' ref='-201' role='via' />
     <member type='way' ref='-211' role='to' />
     <tag k='type' v='restriction:hgv' />
@@ -2012,7 +2006,7 @@
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-247'>
-    <member type='way' ref='-515' role='from' />
+    <member type='way' ref='-514' role='from' />
     <member type='node' ref='-228' role='intersection' />
     <member type='way' ref='-238' role='to' />
     <member type='node' ref='-246' role='sign' />
@@ -2040,7 +2034,7 @@
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-271'>
-    <member type='way' ref='-516' role='from' />
+    <member type='way' ref='-515' role='from' />
     <member type='node' ref='-253' role='via' />
     <member type='way' ref='-264' role='to' />
     <tag k='type' v='connectivity' />
@@ -2069,7 +2063,7 @@
   <relation id='-295'>
     <member type='way' ref='-284' role='forward' />
     <member type='way' ref='-285' role='forward' />
-    <member type='way' ref='-517' role='forward' />
+    <member type='way' ref='-516' role='forward' />
     <member type='way' ref='-288' role='forward' />
     <member type='way' ref='-290' role='forward' />
     <tag k='type' v='route' />
@@ -2083,7 +2077,7 @@
   <relation id='-296'>
     <member type='way' ref='-284' role='street' />
     <member type='way' ref='-285' role='street' />
-    <member type='way' ref='-517' role='street' />
+    <member type='way' ref='-516' role='street' />
     <tag k='type' v='street' />
     <tag k='name' v='Street control' />
     <tag k='_test_expected' v='V, W-west, W-east' />
@@ -2092,7 +2086,7 @@
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-297'>
-    <member type='way' ref='-517' role='from' />
+    <member type='way' ref='-516' role='from' />
     <member type='node' ref='-277' role='via' />
     <member type='way' ref='-287' role='to' />
     <tag k='type' v='restriction' />
@@ -2145,7 +2139,7 @@
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-347'>
-    <member type='way' ref='-519' role='from' />
+    <member type='way' ref='-518' role='from' />
     <member type='way' ref='-339' role='from' />
     <member type='node' ref='-329' role='via' />
     <member type='way' ref='-340' role='to' />
@@ -2173,7 +2167,7 @@
     <tag k='_test_change' v='modified' />
   </relation>
   <relation id='-371'>
-    <member type='way' ref='-520' role='from' />
+    <member type='way' ref='-519' role='from' />
     <member type='node' ref='-353' role='via' />
     <member type='way' ref='-363' role='to' />
     <member type='way' ref='-364' role='to' />
@@ -2202,7 +2196,7 @@
   </relation>
   <relation id='-397'>
     <member type='way' ref='-385' role='outer' />
-    <member type='way' ref='-521' role='outer' />
+    <member type='way' ref='-520' role='outer' />
     <member type='way' ref='-387' role='outer' />
     <member type='way' ref='-396' role='outer' />
     <tag k='type' v='boundary' />
@@ -2216,7 +2210,7 @@
   </relation>
   <relation id='-398'>
     <member type='way' ref='-385' role='outer' />
-    <member type='way' ref='-521' role='outer' />
+    <member type='way' ref='-520' role='outer' />
     <member type='way' ref='-387' role='outer' />
     <member type='way' ref='-396' role='outer' />
     <tag k='type' v='multipolygon' />
@@ -2229,7 +2223,7 @@
   <relation id='-399'>
     <member type='node' ref='-393' role='platform' />
     <member type='way' ref='-385' role='' />
-    <member type='way' ref='-521' role='' />
+    <member type='way' ref='-520' role='' />
     <tag k='type' v='public_transport' />
     <tag k='public_transport' v='stop_area' />
     <tag k='name' v='Stop area control' />
@@ -2256,7 +2250,7 @@
   </relation>
   <relation id='-423'>
     <member type='way' ref='-413' role='street' />
-    <member type='way' ref='-522' role='street' />
+    <member type='way' ref='-521' role='street' />
     <tag k='type' v='street' />
     <tag k='name' v='Street of one way' />
     <tag k='_test_expected' v='W-west, W-east' />
@@ -2266,7 +2260,7 @@
   </relation>
   <relation id='-424'>
     <member type='way' ref='-413' role='' />
-    <member type='way' ref='-522' role='' />
+    <member type='way' ref='-521' role='' />
     <tag k='type' v='route' />
     <tag k='route' v='road' />
     <tag k='ref' v='R1' />
@@ -2295,7 +2289,7 @@
     <member type='way' ref='-450' role='across' />
     <member type='way' ref='-455' role='outline' />
     <member type='way' ref='-438' role='under' />
-    <member type='way' ref='-523' role='under' />
+    <member type='way' ref='-522' role='under' />
     <tag k='type' v='bridge' />
     <tag k='name' v='Bridge control' />
     <tag k='_test_expected' v='across B, outline, under W-west, under W-east' />
@@ -2321,7 +2315,7 @@
   </relation>
   <relation id='-480'>
     <member type='way' ref='-470' role='across' />
-    <member type='way' ref='-524' role='across' />
+    <member type='way' ref='-523' role='across' />
     <member type='way' ref='-471' role='across' />
     <tag k='type' v='bridge' />
     <tag k='name' v='Viaduct control' />
@@ -2348,7 +2342,7 @@
   </relation>
   <relation id='-504'>
     <member type='way' ref='-494' role='through' />
-    <member type='way' ref='-525' role='through' />
+    <member type='way' ref='-524' role='through' />
     <member type='way' ref='-495' role='through' />
     <member type='node' ref='-482' role='portal' />
     <member type='node' ref='-486' role='portal' />

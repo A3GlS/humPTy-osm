@@ -69,7 +69,7 @@ const SUPPORTED = {
     3: { title: "to way split", relations: { A: ["from:X", "via:node", "to:W:2-4"] } },
     4: { title: "no_u_turn from and to the split way", relations: { A: ["from:W:2-4", "via:node", "to:W:2-4"] } },
     5: { title: "restrictions at both ends of the split way", relations: { B: EAST } },
-    6: { title: "from way split into three pieces", relations: { A: EAST } },
+    6: { title: "from way with a junction beyond the split: one piece beyond it", relations: { A: ["from:W:1-4", "via:node", "to:X"] } },
     7: { title: "via way split", relations: { A: ["from:V", "via:W:0-2", "via:W:2-4", "to:X"] } },
     8: { title: "from way split, via is a way", relations: { A: ["from:W:2-4", "via:Z", "to:T"] } },
     9: { title: "restriction tag variants", relations: { A: EAST, B: EAST, C: ["from:W:2-4", "via:node", "to:Z"], D: EAST } },
@@ -159,17 +159,17 @@ test("the warnings stop the route from being finished, and uploading refuses", a
 // (and B) is updated, or left out with a warning.
 const ROUND = (...pieces) => pieces.map((piece) => `-:R:${piece}`)
 const ROUNDABOUTS = {
-    1: { title: "another route through the roundabout", relations: { A: ["-:V", ...ROUND("w-s", "s-e", "e-n", "n-w"), "-:Z"] } },
-    2: { title: "roundabout drawn from another arm", relations: { A: ["-:V", ...ROUND("w-s", "s-e", "e-n", "n-w"), "-:Z"] } },
-    3: { title: "roundabout drawn from a node between arms", relations: { A: ["-:V", ...ROUND("w-s", "s-e", "e-n", "n-nw", "nw-w"), "-:Z"] } },
-    4: { title: "another route enters from another arm", relations: { A: ["-:N", ...ROUND("n-w", "w-s", "s-e", "e-n"), "-:V"] } },
-    5: { title: "another route starts on the roundabout", relations: { A: [...ROUND("e-n", "n-w", "w-s", "s-e"), "-:Z"] } },
-    6: { title: "another route turns around on the roundabout", relations: { A: ["-:V", ...ROUND("w-s", "s-e", "e-n", "n-w"), "-:V"] } },
+    1: { title: "another route through the roundabout", relations: { A: ["-:V", ...ROUND("w-e", "e-w"), "-:Z"] } },
+    2: { title: "roundabout drawn from another arm", relations: { A: ["-:V", ...ROUND("w-e", "e-n", "n-w"), "-:Z"] } },
+    3: { title: "roundabout drawn from a node between arms", relations: { A: ["-:V", ...ROUND("w-e", "e-nw", "nw-w"), "-:Z"] } },
+    4: { title: "another route enters from another arm", relations: { A: ["-:N", ...ROUND("w-e", "e-w"), "-:V"] } },
+    5: { title: "another route starts on the roundabout", relations: { A: [...ROUND("e-n", "n-w", "w-e"), "-:Z"] } },
+    6: { title: "another route turns around on the roundabout", relations: { A: ["-:V", ...ROUND("w-e", "e-w"), "-:V"] } },
     7: {
         title: "relations whose only member is the roundabout",
         relations: {
-            A: ["outer:R:w-s", "outer:R:s-e", "outer:R:e-n", "outer:R:n-w"],
-            B: ["street:R:w-s", "street:R:s-e", "street:R:e-n", "street:R:n-w"],
+            A: ["outer:R:w-e", "outer:R:e-w"],
+            B: ["street:R:w-e", "street:R:e-w"],
         },
     },
     8: { title: "restriction into the roundabout, which starts at the via node", warning: NOT_UPDATED },

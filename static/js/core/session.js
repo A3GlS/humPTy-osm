@@ -34,8 +34,15 @@
 import { buildCalcInput } from "../engine/calcInput.js"
 import { splitsWays } from "../engine/relationBuilder.js"
 import { createHistory, isEmptyEntry, resolveEntry } from "./history.js"
-import { setStopMembers, stopMemberKeys } from "./stops.js"
+import { entryExitChoices, setEntryExitChoices, setStopMembers, stopMemberKeys } from "./stops.js"
 import { carryOverMembership, findPiece, piecesForDraft, piecesFromDraft } from "./wayPieces.js"
+
+// What a draft keeps of the entry and exit choices: nothing when there are
+// none, so that a draft without them is as it was before they were added.
+const entryExitDraft = (stops) => {
+    const choices = entryExitChoices(stops)
+    return Object.keys(choices).length > 0 ? { entryExit: choices } : {}
+}
 
 export const createSession = () => {
     const listeners = new Map()
@@ -88,6 +95,11 @@ export const createSession = () => {
             const collection = stops[index]
             if (collection.platform) collection.platform.member = member
             if (collection.stop) collection.stop.member = member
+        }
+
+        for (const [index, choice] of changes.entryExit ?? []) {
+            if (choice === null) delete stops[index].entryExit
+            else stops[index].entryExit = choice
         }
 
         for (const [id, member] of changes.ways) ways[id].member = member
@@ -220,12 +232,15 @@ export const createSession = () => {
             // collection gets elements of its own, as each is on the route or
             // not by itself: `member` is set on its elements.
             const members = draft ? draft.stops : merge ? stopMemberKeys(stops) : null
+            // the user's entry and exit choices, kept in the same way
+            const choices = draft ? draft.entryExit : merge ? entryExitChoices(stops) : null
             stops = data.busStops.map((collection) => ({
                 ...collection,
                 platform: collection.platform ? { ...collection.platform } : collection.platform,
                 stop: collection.stop ? { ...collection.stop } : collection.stop,
             }))
             if (members) setStopMembers(stops, members)
+            if (choices) setEntryExitChoices(stops, choices, members ?? [])
 
             downloadHistory = data.downloadHistory
             downloadTriggers = data.downloadTriggers
@@ -335,6 +350,7 @@ export const createSession = () => {
                     downloadHistory: downloadHistory,
                     ...piecesForDraft(ways, [startWay?.id, stopWay?.id]),
                     stops: stopMemberKeys(stops),
+                    ...entryExitDraft(stops),
                     startWay: startWay?.id ?? null,
                     stopWay: stopWay?.id ?? null,
                 },

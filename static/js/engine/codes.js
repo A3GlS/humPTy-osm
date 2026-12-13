@@ -26,6 +26,12 @@ export const WARNING_STOPS_NOT_REACHED = "stops_not_reached" // extra: the ids o
 export const WARNING_TOO_FEW_STOPS = "too_few_stops"
 export const WARNING_NOT_ROUNDTRIP = "not_roundtrip"
 export const WARNING_UNCHANGED = "unchanged"
+// The relation has members that this editor did not load, as a stop or as a
+// way to drive on, and so cannot show or change: they are kept as they are,
+// where they are in the member list (https://github.com/watmildon/humPTy-osm/issues/19).
+// Low. extra: them, as "type/id" ("node/9"), each once; members: the same as
+// [{ type, id, role }], with id a number, for showing their roles.
+export const WARNING_MEMBERS_NOT_LOADED = "members_not_loaded"
 // The route splits a way of another relation that this editor does not
 // update, so it would be left as it is (see parentRelations.js). One warning
 // for each relation; extra: [the relation's id].
