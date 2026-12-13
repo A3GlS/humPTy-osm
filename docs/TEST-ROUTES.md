@@ -70,7 +70,7 @@ More trolleybuses: 6802021 (route 3, Madrona → Downtown Seattle; 81 pieces, 21
 
 ## Left-hand traffic
 
-A stop is served from the side of the road that traffic keeps to where the stop is (see [DEVELOPING.md](DEVELOPING.md#deliberate-differences-in-the-engine)). London, Sydney and Tokyo above already drive on the left. These add other places, and loops, where the driving side decides which way round the route goes. All of them loaded in the engine on 2026-12-12.
+A stop is served from the side of the road that traffic keeps to where the stop is (see [drivingSide.js](../static/js/engine/drivingSide.js)). London, Sydney and Tokyo above already drive on the left. These add other places, and loops, where the driving side decides which way round the route goes. All of them loaded in the engine on 2026-12-12.
 
 | ID | Route | Line | Pieces | Stops | Notes |
 |---|---|---|---|---|---|
@@ -98,4 +98,4 @@ Each stop is placed by the driving side where it is, so a route can change sides
 
 ## Already used by the tests
 
-The recorded routes in [tests/parity/scenarios.mjs](tests/parity/scenarios.mjs): 6752443, 6833791 and 5145486 (bus, Seattle), 1621889 (bus, Kraków), 4748655 (tram, Seattle), 4566679 (tram, Portland, roundtrip).
+The recorded routes in [tests/parity/scenarios.mjs](../tests/parity/scenarios.mjs): 6752443, 6833791 and 5145486 (bus, Seattle), 1621889 (bus, Kraków), 4748655 (tram, Seattle), 4566679 (tram, Portland, roundtrip).

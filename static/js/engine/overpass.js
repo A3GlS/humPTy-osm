@@ -39,7 +39,9 @@ const STOP_AREA_QUERY =
 
 // The railway values of the track a tram route can run on: tram track, and
 // light rail track, which trams share in places (a bridge, a tunnel, a trunk
-// line). Other track (rail, narrow gauge, subway) is not loaded.
+// line). Other track (rail, narrow gauge, subway) is not loaded. The stops
+// that are offered on light rail track are still those tagged
+// railway=tram_stop.
 export const TRAM_TRACK = ["tram", "light_rail"]
 
 // Seven parts, each ended by a count: ways, their nodes, turning circles, stops

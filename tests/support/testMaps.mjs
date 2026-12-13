@@ -1,4 +1,4 @@
-// The test maps tests/testdata-*.osm (see DEVELOPING.md): loading one into a
+// The test maps tests/testdata-*.osm (see docs/TESTING.md): loading one into a
 // made-up world, running a case through the engine, and writing the map as it
 // is after the engine has run every case (the *-after.osm files).
 //

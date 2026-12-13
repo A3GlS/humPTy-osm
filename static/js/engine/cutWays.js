@@ -35,8 +35,10 @@
 // A closed way (a roundabout) is cut the same way: its closing node is its
 // b0 and bn, so no piece runs across it, and it stays a cut where joining
 // across it would do; a route that drives across it has two members for that
-// pass. The pieces come from the piece numbers and the directions alone, so the
-// member list can be made without the pieces' nodes.
+// pass (joining across it would need every step that reads the pieces in
+// order to handle a ring that starts part-way round). The pieces come from the
+// piece numbers and the directions alone, so the member list can be made
+// without the pieces' nodes.
 import { elementId, splitElementId } from "./elementId.js"
 import { AssertionError } from "./errors.js"
 
