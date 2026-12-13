@@ -369,7 +369,19 @@ export const searchRoute = (ways, startWayId, endWayId, collections) => {
 
     const graph = buildGraph(ways)
     const bestPath = search(graph, ways, startWayId, endWayId, stopsByWay)
-    return { path: bestPath.path.map((node) => [node.way.id, node.isStart]), visitedStops: [...bestPath.visitedStops] }
+
+    // A U-turn at the far end of a way (at a turning circle) is a step to a
+    // way that starts where this one was entered. The way is driven back to
+    // there, so it is listed again, the other way round
+    // (https://github.com/watmildon/humPTy-osm/issues/18).
+    const entryOf = (node) => (node.isStart ? node.way.latLngs[0] : last(node.way.latLngs))
+    const path = []
+    for (const [i, node] of bestPath.path.entries()) {
+        path.push([node.way.id, node.isStart])
+        const next = bestPath.path[i + 1]
+        if (next && sameLatLng(entryOf(next), entryOf(node)) && !sameLatLng(entryOf(next), entryOf(node.opposite))) path.push([node.way.id, !node.isStart])
+    }
+    return { path, visitedStops: [...bestPath.visitedStops] }
 }
 
 // Searches, and makes the route of what was found.

@@ -24,12 +24,14 @@ const unsplitWayIds = (wayIds) => {
             continue
         }
 
-        const iEnd = i + part.maxNum - 1
-        const startsInTheMiddle = part.extraNum > 1 && part.extraNum < part.maxNum
-        const outOfBounds = iEnd >= wayIds.length
-        const nonLinear = () => !parts.slice(i + 1, iEnd + 1).every((other) => other.id === part.id)
+        // all its pieces, one after the other, forwards or backwards: not the
+        // same piece twice, as out to a turning circle and back
+        // (https://github.com/watmildon/humPTy-osm/issues/37)
+        const run = parts.slice(i, i + part.maxNum)
+        const forwards = run.every((other, k) => other.id === part.id && other.extraNum === k + 1)
+        const backwards = run.every((other, k) => other.id === part.id && other.extraNum === part.maxNum - k)
 
-        if (startsInTheMiddle || outOfBounds || nonLinear()) {
+        if (run.length < part.maxNum || !(forwards || backwards)) {
             blacklist.push(part.id)
             i += 1
             continue

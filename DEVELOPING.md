@@ -286,7 +286,7 @@ Matching the original's output is no longer a goal. Compared with the original a
 The engine follows the structure of the original's Python code (commit `646f9d5`): `overpass.js`,
 `route.js`, `relationBuilder.js`, `warnings.js` and `stops.js` correspond to `overpass.py`,
 `cython_lib/route.py`, `relation_builder.py`, `route_warnings.py` and
-`bus_collection_builder.py`, and `engine.js` to `main.py`. It differs on purpose in six places:
+`bus_collection_builder.py`, and `engine.js` to `main.py`. It differs on purpose in seven places:
 
 - Download cells are merged into boxes along rows first or columns first, whichever gives fewer
   boxes. The original always merges rows first.
@@ -325,6 +325,12 @@ The engine follows the structure of the original's Python code (commit `646f9d5`
   started the route both ways along a one-way first way, and let it turn round at a turning circle
   at the end of a one-way way and drive back along it
   ([#36](https://github.com/watmildon/humPTy-osm/issues/36)).
+- A way that the route drives out to a turning circle and back is listed twice, out and back
+  ([#18](https://github.com/watmildon/humPTy-osm/issues/18)). The original listed it once, which
+  left a gap at the turning circle. Pieces of a way are joined back into the way only when all of
+  them follow on, in order one way or the other; the original compared only the way ids, so out
+  along one piece and back became the whole way, once
+  ([#37](https://github.com/watmildon/humPTy-osm/issues/37)).
 
 ## Layout
 

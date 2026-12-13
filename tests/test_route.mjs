@@ -4,6 +4,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { createEngine } from "../static/js/engine/engine.js"
 import { onewayOf } from "../static/js/engine/overpass.js"
+import { buildMembers } from "../static/js/engine/relationBuilder.js"
 import { angleBetweenWays, searchRoute, selectBest } from "../static/js/engine/route.js"
 import { parseXml } from "../static/js/engine/xml.js"
 import { calcInput } from "./parity/scenarios.mjs"
@@ -804,18 +805,60 @@ test("a turning circle lets the route turn around", async () => {
     assert.equal(query.ways["11"].turn_in_place_end, true)
     const route = await engine.call("calc_route", { ...calcInput(1, query), startWay: "10", stopWay: "10" })
 
-    // way 11 is driven to its end and back, and listed once
-    assert.deepEqual(wayIds(route), ["10", "11", "10"])
+    // way 11 is driven to its end and back, and listed out and back
+    assert.deepEqual(wayIds(route), ["10", "11", "11", "10"])
     assert.deepEqual(
         route.ways.map((w) => w.reversed_latLngs),
-        [false, false, true],
+        [false, false, true, true],
     )
-    assert.deepEqual(memberList(route).slice(-3), ["way/10:", "way/11:", "way/10:"])
+    assert.deepEqual(memberList(route).slice(-4), ["way/10:", "way/11:", "way/11:", "way/10:"])
     // each platform is passed on its own side of the street
     assert.deepEqual(
         route.busStops.map((c) => c.platform.name),
         ["Out", "Back"],
     )
+})
+
+// https://github.com/watmildon/humPTy-osm/issues/18
+test("a split way out to a turning circle is listed out and back", async () => {
+    // 10 along 1-2, then way 20 along 2-3-4 to a turning circle at 4; a side
+    // street at 3 cuts 20 into two pieces
+    const { engine, query } = await load({
+        nodes: { 1: at(0), 2: at(1), 3: at(2), 4: at(3), 5: at(2, 1), 101: at(1.5, -0.1), 102: at(0.5, 0.1) },
+        nodeTags: { 4: { highway: "turning_circle" }, 101: PLATFORM("Out"), 102: PLATFORM("Back") },
+        ways: { 10: { nodes: [1, 2], tags: ROAD }, 20: { nodes: [2, 3, 4], tags: ROAD }, 13: { nodes: [3, 5], tags: ROAD } },
+        relations: { 1: { tags: ROUTE_TAGS, members: [["node", 101, "platform"], ["node", 102, "platform"], ["way", 10, ""], ["way", 20, ""]] } },
+    })
+    const route = await engine.call("calc_route", { ...calcInput(1, query), startWay: "10", stopWay: "10" })
+
+    assert.deepEqual(wayIds(route), ["10", "20_1_2", "20_2_2", "20_2_2", "20_1_2", "10"])
+    assert.deepEqual(
+        route.ways.map((w) => w.reversed_latLngs),
+        [false, false, false, true, true, true],
+    )
+    // the whole of way 20 each time
+    assert.deepEqual(memberList(route).slice(-4), ["way/10:", "way/20:", "way/20:", "way/10:"])
+    assert.deepEqual(
+        route.busStops.map((c) => c.platform.name),
+        ["Out", "Back"],
+    )
+})
+
+// https://github.com/watmildon/humPTy-osm/issues/37
+test("pieces of a way are joined into the way only when all of them follow on", () => {
+    const members = (...ids) => buildMembers({ busStops: [], ways: ids.map((id) => ({ way: { id } })), tags: {} }, []).map((m) => m.id)
+    // all the pieces, forwards or backwards: the way
+    assert.deepEqual(members("10", "20_1_2", "20_2_2", "10"), ["10", "20", "10"])
+    assert.deepEqual(members("10", "20_2_2", "20_1_2", "10"), ["10", "20", "10"])
+    assert.deepEqual(members("20_1_3", "20_2_3", "20_3_3"), ["20"])
+    // out along one piece and back: that piece twice, not the way
+    assert.deepEqual(members("10", "20_1_2", "20_1_2", "10"), ["10", "20_1_2", "20_1_2", "10"])
+    // some of the pieces, or out of order
+    assert.deepEqual(members("20_1_3", "20_2_3"), ["20_1_3", "20_2_3"])
+    assert.deepEqual(members("20_2_3", "20_1_3", "20_3_3"), ["20_2_3", "20_1_3", "20_3_3"])
+    assert.deepEqual(members("20_1_3", "20_3_3", "20_2_3"), ["20_1_3", "20_3_3", "20_2_3"])
+    // a way used once whole and once in part keeps its pieces everywhere
+    assert.deepEqual(members("20_1_2", "20_2_2", "20_2_2"), ["20_1_2", "20_2_2", "20_2_2"])
 })
 
 // The same street with a turning circle, in London: traffic keeps to the left,
@@ -830,7 +873,7 @@ test("where traffic keeps to the left, stops are served from the left", async ()
     })
     const route = await engine.call("calc_route", { ...calcInput(1, query), startWay: "10", stopWay: "10" })
 
-    assert.deepEqual(wayIds(route), ["10", "11", "10"])
+    assert.deepEqual(wayIds(route), ["10", "11", "11", "10"])
     // north on the way out, south on the way back: the other way round from
     // "a turning circle lets the route turn around"
     assert.deepEqual(
