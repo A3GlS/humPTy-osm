@@ -37,11 +37,12 @@ node tests/browser_smoke.mjs --overpass   # the same, downloading with Overpass
 | `test_routes_in_view.mjs` | Finding the routes in a box, from Overpass and from Postpass: which are listed, under which master, the queries, too-large and bad boxes, Postpass's limit |
 | `test_route_list.mjs` | The found routes as the page lists them: sorting by number, grouping under masters, filtering, the line that says what was found (page code) |
 | `test_route.mjs` | Loading, routing, members, warnings and the osmChange, on a tiny made-up map |
+| `test_restrictions.mjs` | The other relations of a way the route splits, on the test maps (see below): restrictions, destination signs and the like updated, broken and unsupported ones left alone with a warning, and a split roundabout |
 | `test_ordering.mjs` | Merging download cells into boxes, and the order of things that are otherwise equal |
 | `test_history.mjs` | Undo and redo, also when ways are cut differently in between, and the draft that keeps them (page code) |
 | `test_way_pieces.mjs` | Carrying the selection over when ways are cut differently (page code) |
 | `test_session.mjs` | The editing session: loading, more map, changes, undo, drafts, and the events the page listens to (page code) |
-| `test_queues.mjs` | Calculating the route and downloading map with answers arriving late or out of order: a route is only kept for what is on the screen, and a refresh and a download cannot overwrite each other (page code) |
+| `test_queues.mjs` | Calculating the route and downloading map with answers arriving late or out of order: a route is only kept for what is on the screen, the other relations of the ways it splits are checked after it and only for it, and a refresh and a download cannot overwrite each other (page code) |
 | `test_calc_input.mjs` | Building the route calculation request from the loaded ways and stops |
 | `test_stop_members.mjs` | Which stops are on the route, and putting that back after a download (page code) |
 | `test_visibility.mjs` | Which ways and stops are shown on the map (page code) |
@@ -51,6 +52,32 @@ node tests/browser_smoke.mjs --overpass   # the same, downloading with Overpass
 | `test_storage_keys.mjs` | Moving what the browser stored under the old name's keys to the new ones (page code) |
 | `test_auth.mjs` | The OpenStreetMap login: the redirect URI the page sends, and the token exchange |
 | `test_parity.mjs` | Real routes with recorded traffic, compared with stored results. Skipped without the recordings |
+
+### Test maps
+
+`tests/testdata-*.osm` are small made-up maps in JOSM's format, to open and edit in JOSM. Each case
+is a bus route tagged `_test_id`, with `_test_notes` (what the case is), `_test_edit` (what to change
+in the editor) and `_test_expected` (what should come of it); the other relations of a case carry the
+same `_test_id` and a `_test_label`, and `_test_split=yes` marks the node where a way gets split.
+Where no node is marked, the edit is to deselect the pieces the route does not use.
+Search for `_test_id=5` in JOSM to find a case. The ids are negative, as for new objects in JOSM, and
+the files say `upload='never'` so that JOSM will not upload them. The tests give the objects positive
+ids when they load a map.
+
+| File | Cases |
+|---|---|
+| `testdata-restrictions.osm` | Relations the engine updates when it splits a way |
+| `testdata-restrictions-invalid.osm` | Broken relations, and ones it does not update: it warns and leaves them alone |
+| `testdata-roundabouts.osm` | A roundabout (a closed way) that the route goes only part-way round: the other relations it belongs to |
+| `testdata-roundabouts-lhd.osm` | The same in England, where traffic keeps to the left: mirrored, with the roundabouts drawn clockwise |
+
+Next to each map, `*-after.osm` is the same map after the engine has run every case on it: the
+route shortened as its `_test_edit` says, the change applied, unchanged cases included. Objects the
+change touched are tagged `_test_change=modified` or `created`, and a route that got warnings about
+other relations `_test_warnings` (`A relation_invalid`: the relation labelled A). Open both in JOSM
+to review a case. `node tools/build-after-maps.mjs` writes them again; run it after changing a map or
+what the engine does with one, and review the difference. `test_restrictions.mjs` fails while they
+are out of date.
 
 `npm run check` covers what the tests cannot reach. The tests only load the modules that run
 under Node, so the check parses every script, makes sure every import names a file and an export
@@ -157,12 +184,14 @@ const route = await engine.call(
         tags: relation.tags,
     }),
 )
+// the other relations of the ways the route splits, which need the network
+route.warnings.push(...(await engine.call("check_split_relations", { relationId: 4748655, route })).warnings)
 console.log(route.warnings)
 const osmChange = await engine.call("download_osm_change", { relationId: 4748655, route })
 ```
 
-The methods are `configure`, `routes_in_view`, `query`, `calc_route`, `download_osm_change` and
-`upload_osm`;
+The methods are `configure`, `routes_in_view`, `query`, `calc_route`, `check_split_relations`,
+`download_osm_change` and `upload_osm`;
 [engine.js](static/js/engine/engine.js) describes each. They take and return plain JSON data.
 Every warning on a calculated route has a `code` that says which warning it is, and so have the
 errors a caller may want to tell apart; [codes.js](static/js/engine/codes.js) lists them. The
@@ -254,7 +283,7 @@ Matching the original's output is no longer a goal. Compared with the original a
 The engine follows the structure of the original's Python code (commit `646f9d5`): `overpass.js`,
 `route.js`, `relationBuilder.js`, `warnings.js` and `stops.js` correspond to `overpass.py`,
 `cython_lib/route.py`, `relation_builder.py`, `route_warnings.py` and
-`bus_collection_builder.py`, and `engine.js` to `main.py`. It differs on purpose in four places:
+`bus_collection_builder.py`, and `engine.js` to `main.py`. It differs on purpose in five places:
 
 - Download cells are merged into boxes along rows first or columns first, whichever gives fewer
   boxes. The original always merges rows first.
@@ -264,6 +293,18 @@ The engine follows the structure of the original's Python code (commit `646f9d5`
   reproduces Python's order; it is not used at present.
 - A stop position and a platform that are not paired and are at the same place on the route
   become members in that order. In the original their order is that of the set above.
+- When the route splits a way, the other relations of that way are updated only if they are of a
+  kind the engine knows ([parentRelations.js](static/js/engine/parentRelations.js) lists them, and
+  the shapes it handles): routes, areas, streets, stop areas, bridges and tunnels get all the
+  pieces; restrictions, destination signs and connectivity relations get the one piece at the
+  junction ([#12](https://github.com/watmildon/humPTy-osm/issues/12)). Any other relation, or a
+  broken one, gets a warning that stops the upload, and an exported change leaves it as it is. The
+  original gave every relation all the pieces, but sometimes not all of them: it stopped at the
+  piece where the next member joined, which dropped the rest of a way when that member branched off
+  part-way along it, or left a roundabout with only the pieces up to the exit. A roundabout now gets
+  all its pieces, round once from the member before it (or, first in a relation, round once into the
+  member after it). A restriction with a closed way as a member is not updated, even where it is
+  valid: which piece is meant is not clear.
 - A stop is served from the side of the road that traffic keeps to where the stop is: the left
   in Britain, Japan, India, Australia and so on. The original assumes right-hand traffic
   everywhere. The places that drive on the left are outlines in
@@ -282,6 +323,7 @@ The engine follows the structure of the original's Python code (commit `646f9d5`
 | `tests/` | Tests |
 | `tools/serve.mjs` | A static file server for development |
 | `tools/check.mjs` | Checks of the source that the tests cannot make (see [Tests](#tests)) |
+| `tools/build-after-maps.mjs` | Writes the `*-after.osm` files of the test maps (see [Test maps](#test-maps)) |
 | `tools/build-left-hand-traffic.mjs` | Makes the outlines of the places that drive on the left (see [Deliberate differences in the engine](#deliberate-differences-in-the-engine)) |
 | `.github/workflows/ci.yml` | Runs the tests and the checks on GitHub for every push |
 

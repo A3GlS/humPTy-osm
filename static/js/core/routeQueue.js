@@ -7,12 +7,27 @@
 // Each request carries the session's revision, and the session takes the
 // result only if nothing has changed since (see session.js).
 //
+// A route that splits ways is shown at once; the other relations of those
+// ways are checked after it (check_split_relations), outside the queue, and
+// the session takes the warnings only for the route they were asked for.
+//
 // call(method, model, { signal }) -> promise: runs an engine method (see
 // api.js). Aborting the signal makes a running calculation fail.
+import { splitsWays } from "../engine/relationBuilder.js"
+
 export const createRouteQueue = ({ session, call }) => {
     let waiting = null // { revision, input }
     let running = false
     let controller = null // of the running calculation
+
+    const checkSplitRelations = async (revision, relationId, route) => {
+        try {
+            const { warnings } = await call("check_split_relations", { relationId, route })
+            session.setRelationCheck(revision, warnings)
+        } catch (error) {
+            session.setRelationCheck(revision, null, error)
+        }
+    }
 
     const run = async () => {
         if (!waiting || running) return
@@ -23,7 +38,8 @@ export const createRouteQueue = ({ session, call }) => {
         controller = new AbortController()
 
         try {
-            session.setRoute(revision, await call("calc_route", input, { signal: controller.signal }))
+            const route = await call("calc_route", input, { signal: controller.signal })
+            if (session.setRoute(revision, route) && route && splitsWays(route)) checkSplitRelations(revision, input.relationId, route)
         } catch (error) {
             session.setRoute(revision, null, error)
         } finally {

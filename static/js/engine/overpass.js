@@ -350,7 +350,7 @@ export class Overpass {
         this.lastTimestamp = null
         this.cellsCache = new TtlCache({ maxsize: 1024, ttl: 7200 }) // 2 hours
         this.relationCache = new TtlCache({ maxsize: 128, ttl: 60 })
-        this.parentsCache = new TtlCache({ maxsize: 128, ttl: 60 })
+        this.parentsCache = new TtlCache({ maxsize: 1024, ttl: 60 }) // by way
     }
 
     clearCaches() {
@@ -561,10 +561,35 @@ export class Overpass {
 
     // What splitting the given OSM ways affects:
     //   relations: Map of way id -> the relations (XML elements with numeric ids
-    //              and refs) it is a member of, other than single-member ones
+    //              and refs) it is a member of
     //   ways: Map of way id -> way XML element, for the ways of those relations
-    queryParents(wayIds) {
-        return this.parentsCache.get(wayIds.join(","), () => this._queryParents(wayIds))
+    //         that are needed (see parentRelations.js)
+    // Kept for each way: as a route is edited, only the ways it newly splits
+    // are downloaded. The result is shared with the cache: do not change it.
+    async queryParents(wayIds) {
+        const entries = new Map()
+        for (const wayId of wayIds) {
+            const entry = this.parentsCache.peek(wayId)
+            if (entry !== undefined) entries.set(wayId, entry)
+        }
+        const missing = wayIds.filter((wayId) => !entries.has(wayId))
+        if (missing.length > 0) {
+            const found = await this._queryParents(missing)
+            for (const wayId of missing) {
+                const entry = { relations: found.relations.get(wayId) ?? [], ways: found.ways }
+                this.parentsCache.set(wayId, entry)
+                entries.set(wayId, entry)
+            }
+        }
+
+        const relations = new Map()
+        const ways = new Map()
+        for (const wayId of wayIds) {
+            const entry = entries.get(wayId)
+            if (entry.relations.length > 0) relations.set(wayId, entry.relations)
+            for (const [id, way] of entry.ways) ways.set(id, way)
+        }
+        return { relations, ways }
     }
 
     async _queryParents(wayIds) {
@@ -583,12 +608,14 @@ export const parseParentsXml = (text) =>
         convertAttribute: (name, value) => (NUMERIC_ATTRIBUTES.has(name) ? Number(value) : value),
     })
 
+// The relations of the given ways, by way, and the ways they have. A relation
+// whose only member is the way counts too: split, it would be left with only
+// the first piece.
 export const collectParents = (relations, ways, wayIds) => {
     const byWay = new Map()
 
     for (const relation of relations) {
         relation.member ??= []
-        if (relation.member.length <= 1) continue
 
         for (const member of relation.member) {
             if (member["@type"] !== "way" || !wayIds.has(member["@ref"])) continue

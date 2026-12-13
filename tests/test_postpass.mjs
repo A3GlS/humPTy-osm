@@ -61,6 +61,13 @@ const PARENTS_XML =
     '<relation id="2" visible="true" version="1" changeset="5" timestamp="2026-01-01T00:00:00Z" user="u" uid="7">' +
     '<member type="way" ref="10" role=""/></relation>' +
     "</osm>"
+// a restriction: its to way is not next to way 30 in the member list
+const RESTRICTION_PARENTS_XML =
+    '<osm version="0.6">' +
+    '<relation id="60" visible="true" version="1" changeset="5" timestamp="2026-01-01T00:00:00Z" user="u" uid="7">' +
+    '<member type="way" ref="30" role="from"/><member type="node" ref="31" role="via"/><member type="way" ref="32" role="to"/>' +
+    '<tag k="type" v="restriction"/><tag k="restriction" v="no_left_turn"/></relation>' +
+    "</osm>"
 const NEIGHBOUR_XML = '<osm version="0.6"><way id="9" visible="true" version="1"><nd ref="99"/><nd ref="100"/></way></osm>'
 
 let requests
@@ -92,6 +99,7 @@ const transport = async (method, url, body, headers) => {
         return { status: 200, text: JSON.stringify({ elements: [...nodes, WAYS[10], RELATIONS[1]] }) }
     }
     if (path === "/0.6/way/10/relations") return { status: 200, text: PARENTS_XML }
+    if (path === "/0.6/way/30/relations") return { status: 200, text: RESTRICTION_PARENTS_XML }
     if (path === "/0.6/ways") return { status: 200, text: NEIGHBOUR_XML }
     for (const [kind, known] of [
         ["relations", RELATIONS],
@@ -221,10 +229,10 @@ test("parents come from OpenStreetMap", async () => {
     requests = []
     const parents = await engine.source().queryParents([10])
 
-    // relation 2 has a single member, so splitting the way cannot break it
+    // relation 2 has a single member: splitting the way would leave it with only the first piece
     assert.deepEqual(
         parents.relations.get(10).map((r) => r["@id"]),
-        [1],
+        [1, 2],
     )
     const relation = parents.relations.get(10)[0]
     assert.equal(relation["@version"], 3)
@@ -238,6 +246,37 @@ test("parents come from OpenStreetMap", async () => {
         requests.map((r) => r.url.slice(OSM.length)),
         ["/0.6/way/10/relations", "/0.6/ways?ways=9"],
     )
+})
+
+test("parents: every way of a restriction is fetched, to check it", async () => {
+    requests = []
+    const parents = await engine.source().queryParents([30])
+    assert.deepEqual(
+        parents.relations.get(30).map((r) => r["@id"]),
+        [60],
+    )
+    assert.deepEqual(
+        requests.map((r) => r.url.slice(OSM.length)),
+        // the split way too: what is kept for way 30 must do also when other ways are split with it
+        ["/0.6/way/30/relations", "/0.6/ways?ways=30%2C32"],
+    )
+})
+
+test("parents are kept for each way: ways asked for before are not downloaded again", async () => {
+    await engine.source().queryParents([30])
+    requests = []
+    const parents = await engine.source().queryParents([10, 30])
+    assert.deepEqual(
+        requests.map((r) => r.url.slice(OSM.length)),
+        ["/0.6/way/10/relations", "/0.6/ways?ways=9"],
+    )
+    assert.deepEqual([...parents.relations.keys()], [10, 30])
+    assert.deepEqual(
+        parents.relations.get(30).map((r) => r["@id"]),
+        [60],
+    )
+    // the ways of both: the fake server answers every request for ways with way 9
+    assert.ok(parents.ways.has(9))
 })
 
 const BBS = [{ minlat: 47.6, minlon: -122.34, maxlat: 47.61, maxlon: -122.33 }]

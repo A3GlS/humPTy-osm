@@ -26,6 +26,15 @@ export const WARNING_STOPS_NOT_REACHED = "stops_not_reached" // extra: the ids o
 export const WARNING_TOO_FEW_STOPS = "too_few_stops"
 export const WARNING_NOT_ROUNDTRIP = "not_roundtrip"
 export const WARNING_UNCHANGED = "unchanged"
+// The route splits a way of another relation that this editor does not
+// update, so it would be left as it is (see parentRelations.js). One warning
+// for each relation; extra: [the relation's id].
+// It is broken, and should be fixed on OpenStreetMap: a restriction whose from
+// way does not reach the via node, say.
+export const WARNING_RELATION_INVALID = "relation_invalid"
+// It is of a kind, or in a shape, that this editor does not update: the user
+// has to change it in another editor.
+export const WARNING_RELATION_NOT_UPDATED = "relation_not_updated"
 
 // The `code` of an error, where there is something particular to do about it.
 // Other errors have none.
@@ -41,5 +50,8 @@ export const ERROR_ROUTE_CANCELLED = "route_cancelled"
 export const ERROR_WAY_CONFLICT = "way_conflict"
 // The relation changed on OpenStreetMap after it was loaded: likewise.
 export const ERROR_RELATION_CONFLICT = "relation_conflict"
+// Uploading was refused: the route splits ways of relations that this editor
+// does not update (see WARNING_RELATION_NOT_UPDATED). Exporting still works.
+export const ERROR_RELATIONS_NOT_UPDATED = "relations_not_updated"
 // The box to search for routes is larger than is searched: ask for a smaller one.
 export const ERROR_AREA_TOO_LARGE = "area_too_large"

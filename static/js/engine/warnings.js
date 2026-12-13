@@ -6,6 +6,8 @@ import {
     SEVERITY_UNCHANGED,
     WARNING_END_NOT_REACHED,
     WARNING_NOT_ROUNDTRIP,
+    WARNING_RELATION_INVALID,
+    WARNING_RELATION_NOT_UPDATED,
     WARNING_STOPS_FAR_AWAY,
     WARNING_STOPS_NOT_REACHED,
     WARNING_TOO_FEW_STOPS,
@@ -16,6 +18,7 @@ import {
     WARNING_WAYS_ONLY_IN_LOOP,
 } from "./codes.js"
 import { latLngKey } from "./geo.js"
+import { relationLabel } from "./parentRelations.js"
 import { isRoundtrip } from "./relationBuilder.js"
 import { bestOf } from "./stops.js"
 import { sortStopsOnPath } from "./stopsOnPath.js"
@@ -257,3 +260,26 @@ export const checkForIssues = (route, ways, endWayId, collections, relationMembe
     // the most severe first
     return warnings.sort((a, b) => b.severity - a.severity)
 }
+
+// Warnings about the other relations of split ways that would be left as they
+// are (see parentRelations.js): problems as relationBuilder.splitRelationProblems
+// gives them. High: the route cannot be uploaded with them.
+export const checkSplitRelations = (problems) =>
+    problems.map(({ relation, tags, problem, invalid }) => {
+        const label = relationLabel(relation, tags)
+        const id = relation["@id"]
+        if (invalid)
+            return warning(
+                SEVERITY_HIGH,
+                WARNING_RELATION_INVALID,
+                `The route splits a way of ${label}, which is broken: ${problem}. Fix it on OpenStreetMap, or keep the route from splitting the way.`,
+                [id],
+            )
+        const why = problem ?? (tags.type ? `relations of type "${tags.type}" are not updated` : "it has no type")
+        return warning(
+            SEVERITY_HIGH,
+            WARNING_RELATION_NOT_UPDATED,
+            `The route splits a way of ${label}, which this editor cannot update: ${why}. Export the change and edit it in another editor, or keep the route from splitting the way.`,
+            [id],
+        )
+    })

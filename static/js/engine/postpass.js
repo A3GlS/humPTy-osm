@@ -16,6 +16,7 @@
 import { DEFAULT_POSTPASS_API_INTERPRETER } from "./config.js"
 import { ApiError, HttpStatusError } from "./errors.js"
 import { batches, gatherLimited } from "./openstreetmap.js"
+import { needsAllMemberWays, relationTags } from "./parentRelations.js"
 import { NON_ROUTABLE_SERVICE, Overpass, ROUTABLE_HIGHWAY, ROUTABLE_HIGHWAY_DESIGNATED, collectParents, isRoutable, parseParentsXml } from "./overpass.js"
 import { TtlCache } from "./ttlCache.js"
 
@@ -423,11 +424,16 @@ export class Postpass extends Overpass {
 
         const parents = collectParents([...relations.values()], [], wayIdSet)
 
-        // Only the neighbours are looked at (to orient the split parts), so only they are fetched.
+        // Only the neighbours are looked at (to orient the split parts), so only
+        // they are fetched; and every way of a restriction or the like, which
+        // is checked as a whole (see parentRelations.js).
         const neighbourIds = new Set()
         for (const relation of relations.values()) {
             const members = relation.member
             if (members.length <= 1) continue
+            if (needsAllMemberWays(relationTags(relation))) {
+                for (const member of members) if (member["@type"] === "way") neighbourIds.add(member["@ref"])
+            }
             for (const [i, member] of members.entries()) {
                 if (member["@type"] !== "way" || !wayIdSet.has(member["@ref"])) continue
                 for (const j of [i - 1, i + 1]) if (j >= 0 && j < members.length && members[j]["@type"] === "way") neighbourIds.add(members[j]["@ref"])

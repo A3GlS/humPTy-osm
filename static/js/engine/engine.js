@@ -6,7 +6,7 @@
 //   const relation = await engine.call("query", { relationId: 123 })
 //
 // Methods (see each function below): configure, routes_in_view, query,
-// calc_route, download_osm_change, upload_osm. They take and return plain JSON-compatible
+// calc_route, check_split_relations, download_osm_change, upload_osm. They take and return plain JSON-compatible
 // data. calc_route can be stopped: pass { signal } (of an AbortController) as
 // the third argument of call() or dispatch(). Failures are thrown as ApiError, HttpStatusError or NetworkError;
 // dispatch() turns them into messages for the user instead.
@@ -25,12 +25,12 @@ import { fetchTransport, makeRequest } from "./net.js"
 import { OpenStreetMap } from "./openstreetmap.js"
 import { Overpass, lengthAndMidpoint, makeSession } from "./overpass.js"
 import { Postpass } from "./postpass.js"
-import { buildMembers, buildOsmChange, getRelationMembers } from "./relationBuilder.js"
+import { buildMembers, buildOsmChange, findSplitWays, getRelationMembers, splitRelationProblems } from "./relationBuilder.js"
 import { finalizeRoute, searchRoute } from "./route.js"
 import { checkedBox, summarizeRoutes } from "./routesInBox.js"
 import { assignMembers } from "./stops.js"
 import { TtlCache } from "./ttlCache.js"
-import { checkForIssues } from "./warnings.js"
+import { checkForIssues, checkSplitRelations } from "./warnings.js"
 
 // "bus" or "tram" for a PTv2 route relation that can be edited, otherwise null.
 export const getRouteType = (tags) => {
@@ -254,7 +254,9 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
     // Calculates the route through the member ways:
     // { relationId, startWay, stopWay, ways: { id: way }, busStops: [collection], tags }
     // ways holds the members and the other pieces of their ways; busStops the
-    // member stops. Returns the route, with members and warnings.
+    // member stops. Returns the route, with members and warnings. The other
+    // relations of the ways it splits (relationBuilder.findSplitWays) are not
+    // looked at here, which needs the network: check_split_relations does that.
     // signal: aborting it stops the calculation, which then fails with
     // ERROR_ROUTE_CANCELLED.
     const calc_route = async (model, { signal = null } = {}) => {
@@ -316,6 +318,19 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
         return route
     }
 
+    // Warnings about the other relations of the ways a calculated route splits,
+    // which this editor would leave as they are (see parentRelations.js):
+    // { relationId, route } -> { warnings }, none when it splits no way. These
+    // relations are downloaded, one way at a time, and kept for a minute; the
+    // change asks for the same.
+    const check_split_relations = async (model) => {
+        const relationId = Number(model.relationId)
+        const wayIds = [...findSplitWays(model.route).splitWays].sort((a, b) => a - b)
+        if (wayIds.length === 0) return { warnings: [] }
+        const parents = await timed("Querying relations of split ways", () => source().queryParents(wayIds))
+        return { warnings: checkSplitRelations(splitRelationProblems(relationId, model.route, parents)) }
+    }
+
     // The change as an osmChange (.osc) document: { relationId, route, relationVersion? }
     // relationVersion: the version that query gave when the relation was
     // loaded. The change is refused when the relation has another one by now.
@@ -332,7 +347,7 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
         if (!model.accessToken) throw new ApiError(401, "You need to sign in with OpenStreetMap to upload")
         log(`Uploading OSM change (${relationId})`)
 
-        const osmChange = await timed("Building OSM change", () => buildOsmChange(relationId, model.route, true, source(), osm, model.relationVersion))
+        const osmChange = await timed("Building OSM change", () => buildOsmChange(relationId, model.route, true, source(), osm, model.relationVersion, true))
 
         const userOsm = new OpenStreetMap(request, { accessToken: model.accessToken })
         let user
@@ -354,7 +369,7 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
         return result
     }
 
-    const methods = { configure, routes_in_view, query, calc_route, download_osm_change, upload_osm }
+    const methods = { configure, routes_in_view, query, calc_route, check_split_relations, download_osm_change, upload_osm }
 
     // options: { signal } for calc_route
     const call = (method, model, options) => {

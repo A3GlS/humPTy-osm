@@ -242,6 +242,77 @@ test("with nothing to calculate from, nothing is calculated and no route is comi
     assert.deepEqual(routes.at(-1), { route: null, error: null, pending: false })
 })
 
+// ---------- the other relations of split ways ----------
+
+// a route that ends part-way along way 3: its pieces "3_1_2" and "3_2_2"
+const splittingRouteOf = (input) => ({
+    ...routeOf(input),
+    members: [{ id: "1", type: "way", role: "" }, { id: "3_1_2", type: "way", role: "" }],
+    extraWaysToUpdate: [{ id: "3_2_2" }],
+})
+const RELATION_WARNING = { severity: 1, code: "relation_invalid", message: "broken", extra: [77] }
+
+test("a route that splits ways is shown at once, and its warnings follow when the relations are checked", async () => {
+    const { session, calls, routes } = withRouteQueue()
+    const route = splittingRouteOf(calls[0].model)
+    calls[0].resolve(route)
+    await settle()
+
+    // shown, but not complete
+    assert.equal(session.route, route)
+    assert.equal(route.relationCheck, "pending")
+    assert.equal(calls.length, 2)
+    assert.equal(calls[1].method, "check_split_relations")
+    assert.equal(calls[1].model.relationId, 5)
+    assert.deepEqual(calls[1].model.route.members, route.members)
+
+    calls[1].resolve({ warnings: [RELATION_WARNING] })
+    await settle()
+    assert.equal(route.relationCheck, "done")
+    assert.deepEqual(route.warnings, [RELATION_WARNING])
+    assert.deepEqual(routes.at(-1), { route, error: null, pending: false })
+})
+
+test("a route that splits no way is not checked", async () => {
+    const { session, calls } = withRouteQueue()
+    calls[0].resolve(routeOf(calls[0].model))
+    await settle()
+    assert.equal(calls.length, 1)
+    assert.equal(session.route.relationCheck, undefined)
+})
+
+test("the check of a route that has changed since is not taken", async () => {
+    const { session, calls } = withRouteQueue()
+    const first = splittingRouteOf(calls[0].model)
+    calls[0].resolve(first)
+    await settle()
+    assert.equal(calls[1].method, "check_split_relations")
+
+    // a change, and its route, before the check answers
+    session.commit(waysEntry("Add way", [session.ways["4"]], true))
+    const second = routeOf(calls[2].model)
+    calls[2].resolve(second)
+    await settle()
+
+    calls[1].resolve({ warnings: [RELATION_WARNING] })
+    await settle()
+    assert.equal(session.route, second)
+    assert.deepEqual(second.warnings, [])
+    assert.deepEqual(first.warnings, [], "nor added to the route that has gone")
+})
+
+test("a check that fails is recorded on the route, with its error", async () => {
+    const { session, calls } = withRouteQueue()
+    calls[0].resolve(splittingRouteOf(calls[0].model))
+    await settle()
+
+    const error = new Error("unreachable")
+    calls[1].reject(error)
+    await settle()
+    assert.equal(session.route.relationCheck, "failed")
+    assert.equal(session.route.relationCheckError, error)
+})
+
 // ---------- the download queue ----------
 
 const CELL_A = { x: 1, y: 1 }

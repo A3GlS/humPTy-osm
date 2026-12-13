@@ -11,6 +11,8 @@ import {
     SEVERITY_HIGH,
     SEVERITY_LOW,
     SEVERITY_UNCHANGED,
+    WARNING_RELATION_INVALID,
+    WARNING_RELATION_NOT_UPDATED,
     WARNING_STOPS_FAR_AWAY,
     WARNING_STOPS_NOT_REACHED,
     WARNING_WAYS_AFTER_END,
@@ -242,6 +244,18 @@ const processRouteWarnings = (data) => {
             }
 
             editWarnings.appendChild(child)
+        } else if ((warning.code === WARNING_RELATION_INVALID || warning.code === WARNING_RELATION_NOT_UPDATED) && Number.isSafeInteger(warning.extra[0])) {
+            // the relation to fix or edit elsewhere
+            const url = `https://www.openstreetmap.org/relation/${warning.extra[0]}`
+            editWarnings.appendChild(
+                createElementFromHTML(`
+            <div class="warning warning-${severityText}">
+                <div class="warning-message">${escapeHtml(warning.message)}</div>
+                <div class="btn-group-vertical ms-2">
+                    <a class="btn primary btn-primary" href="${url}" target="_blank" rel="noopener">Open</a>
+                </div>
+            </div>`),
+            )
         } else {
             editWarnings.appendChild(
                 createElementFromHTML(`
@@ -252,16 +266,38 @@ const processRouteWarnings = (data) => {
         }
     }
 
-    editFinish.classList.toggle("mt-2", data.warnings.length > 0)
+    // the other relations of the ways the route splits, checked after it
+    if (data.relationCheck === "pending") {
+        editWarnings.appendChild(
+            createElementFromHTML(`
+            <div class="warning warning-LOW">
+                <div class="warning-message">Checking the other relations of the ways the route splits…</div>
+            </div>`),
+        )
+    } else if (data.relationCheck === "failed") {
+        highestSeverityLevel = Math.max(highestSeverityLevel, SEVERITY_HIGH)
+        const message = `Could not check the other relations of the ways the route splits: ${describeError(data.relationCheckError)}. Change the route to try again.`
+        editWarnings.appendChild(
+            createElementFromHTML(`
+            <div class="warning warning-HIGH">
+                <div class="warning-message">${escapeHtml(message)}</div>
+            </div>`),
+        )
+    }
+
+    editFinish.classList.toggle("mt-2", editWarnings.childElementCount > 0)
 
     // the failures of a calculation come without a route
-    const canFinish = highestSeverityLevel === SEVERITY_LOW
+    const canFinish = highestSeverityLevel === SEVERITY_LOW && data.relationCheck !== "pending"
     const canExport = Boolean(data.ways) && highestSeverityLevel !== SEVERITY_UNCHANGED
     setFinishButtons({ canFinish, canExport })
 
-    // after signing in to upload: straight on to the summary, if the route allows
-    const submitWanted = takeSubmitWish()
-    if (canFinish && submitWanted) switchView("submit")
+    // after signing in to upload: straight on to the summary, if the route
+    // allows (kept while the relations of split ways are being checked)
+    if (data.relationCheck !== "pending") {
+        const submitWanted = takeSubmitWish()
+        if (canFinish && submitWanted) switchView("submit")
+    }
 }
 
 // A calculation that takes longer than this gets a notice with a button to

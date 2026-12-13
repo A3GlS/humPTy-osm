@@ -497,12 +497,13 @@ test("using part of a way splits it, in every relation it belongs to", async () 
     }
 
     const relations = new Map(change.modify.relation.map((r) => [r["@id"], r]))
-    // relation 4 has no other member: it is left alone (it keeps the piece with the id)
-    assert.deepEqual([...relations.keys()].sort(), ["1", "2", "3"])
+    assert.deepEqual([...relations.keys()].sort(), ["1", "2", "3", "4"])
     assert.deepEqual(members(relations.get("1")), ["node/101:platform_entry_only", "node/102:platform", "node/103:platform_exit_only", "way/20:"])
     // in the order of travel: towards way 21, and coming from it
     assert.deepEqual(members(relations.get("2")), ["way/20:forward", "way/-1:forward", "way/-2:forward", "way/21:forward"])
     assert.deepEqual(members(relations.get("3")), ["way/21:", "way/-2:", "way/-1:", "way/20:", "node/101:"])
+    // relation 4 has no other member: it gets all the pieces too, in order
+    assert.deepEqual(members(relations.get("4")), ["way/20:street", "way/-1:street", "way/-2:street"])
     assert.equal(relations.get("2")["@version"], "3")
 
     // The query for those relations lists the split way.

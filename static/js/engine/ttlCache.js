@@ -14,11 +14,21 @@ export class TtlCache {
         if (hit !== undefined && hit.expires > now) return hit.value
 
         const value = await compute()
+        this.set(key, value)
+        return value
+    }
 
+    // The value for the key, or undefined when there is none or it has expired.
+    peek(key) {
+        const hit = this.entries.get(key)
+        return hit !== undefined && hit.expires > this.now() ? hit.value : undefined
+    }
+
+    set(key, value) {
+        const now = this.now()
         for (const [k, entry] of this.entries) if (entry.expires <= now) this.entries.delete(k)
         while (this.entries.size >= this.maxsize) this.entries.delete(this.entries.keys().next().value)
-        this.entries.set(key, { expires: this.now() + this.ttl, value })
-        return value
+        this.entries.set(key, { expires: now + this.ttl, value })
     }
 
     clear() {

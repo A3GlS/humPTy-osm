@@ -1,0 +1,2154 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<osm version='0.6' upload='never' generator='hand-built for humPTy-osm tests'>
+  <node id='-1' lat='46.95000000' lon='-119.19940000' />
+  <node id='-2' lat='46.95000000' lon='-119.19700000' />
+  <node id='-3' lat='46.95000000' lon='-119.19580000' />
+  <node id='-4' lat='46.95000000' lon='-119.19460000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-5' lat='46.95000000' lon='-119.19340000' />
+  <node id='-6' lat='46.95000000' lon='-119.19220000' />
+  <node id='-7' lat='46.95180000' lon='-119.19220000' />
+  <node id='-8' lat='46.94820000' lon='-119.19460000' />
+  <node id='-9' lat='46.95000000' lon='-119.18980000' />
+  <node id='-10' lat='46.95180000' lon='-119.18980000' />
+  <node id='-11' lat='46.94820000' lon='-119.19700000' />
+  <node id='-12' lat='46.95000000' lon='-119.18800000' />
+  <node id='-21' lat='46.94982000' lon='-119.19820000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 1 first' />
+  </node>
+  <node id='-22' lat='46.94982000' lon='-119.19520000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 1 last' />
+  </node>
+  <node id='-25' lat='46.95000000' lon='-119.18380000' />
+  <node id='-26' lat='46.95000000' lon='-119.18140000' />
+  <node id='-27' lat='46.95000000' lon='-119.18020000' />
+  <node id='-28' lat='46.95000000' lon='-119.17900000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-29' lat='46.95000000' lon='-119.17780000' />
+  <node id='-30' lat='46.95000000' lon='-119.17660000' />
+  <node id='-31' lat='46.95180000' lon='-119.17660000' />
+  <node id='-32' lat='46.94820000' lon='-119.17900000' />
+  <node id='-33' lat='46.95000000' lon='-119.17420000' />
+  <node id='-34' lat='46.95180000' lon='-119.17420000' />
+  <node id='-35' lat='46.94820000' lon='-119.18140000' />
+  <node id='-36' lat='46.95000000' lon='-119.17240000' />
+  <node id='-45' lat='46.94982000' lon='-119.18260000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 2 first' />
+  </node>
+  <node id='-46' lat='46.94982000' lon='-119.17960000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 2 last' />
+  </node>
+  <node id='-49' lat='46.95000000' lon='-119.16820000' />
+  <node id='-50' lat='46.95000000' lon='-119.16580000' />
+  <node id='-51' lat='46.95000000' lon='-119.16460000' />
+  <node id='-52' lat='46.95000000' lon='-119.16340000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-53' lat='46.95000000' lon='-119.16220000' />
+  <node id='-54' lat='46.95000000' lon='-119.16100000' />
+  <node id='-55' lat='46.95180000' lon='-119.16100000' />
+  <node id='-56' lat='46.94820000' lon='-119.16340000' />
+  <node id='-57' lat='46.95000000' lon='-119.15860000' />
+  <node id='-58' lat='46.95180000' lon='-119.15860000' />
+  <node id='-59' lat='46.94820000' lon='-119.16580000' />
+  <node id='-60' lat='46.95000000' lon='-119.15680000' />
+  <node id='-69' lat='46.94982000' lon='-119.16700000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 3 first' />
+  </node>
+  <node id='-70' lat='46.94982000' lon='-119.16400000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 3 last' />
+  </node>
+  <node id='-73' lat='46.95000000' lon='-119.15260000' />
+  <node id='-74' lat='46.95000000' lon='-119.15020000' />
+  <node id='-75' lat='46.95000000' lon='-119.14900000' />
+  <node id='-76' lat='46.95000000' lon='-119.14780000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-77' lat='46.95000000' lon='-119.14660000' />
+  <node id='-78' lat='46.95000000' lon='-119.14540000' />
+  <node id='-79' lat='46.95180000' lon='-119.14540000' />
+  <node id='-80' lat='46.94820000' lon='-119.14780000' />
+  <node id='-81' lat='46.95000000' lon='-119.14300000' />
+  <node id='-82' lat='46.95180000' lon='-119.14300000' />
+  <node id='-83' lat='46.94820000' lon='-119.15020000' />
+  <node id='-84' lat='46.95000000' lon='-119.14120000' />
+  <node id='-93' lat='46.94982000' lon='-119.15140000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 4 first' />
+  </node>
+  <node id='-94' lat='46.94982000' lon='-119.14840000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 4 last' />
+  </node>
+  <node id='-97' lat='46.94400000' lon='-119.19940000' />
+  <node id='-98' lat='46.94400000' lon='-119.19700000' />
+  <node id='-99' lat='46.94400000' lon='-119.19580000' />
+  <node id='-100' lat='46.94400000' lon='-119.19460000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-101' lat='46.94400000' lon='-119.19340000' />
+  <node id='-102' lat='46.94400000' lon='-119.19220000' />
+  <node id='-103' lat='46.94580000' lon='-119.19220000' />
+  <node id='-104' lat='46.94220000' lon='-119.19460000' />
+  <node id='-105' lat='46.94400000' lon='-119.18980000' />
+  <node id='-106' lat='46.94580000' lon='-119.18980000' />
+  <node id='-107' lat='46.94220000' lon='-119.19700000' />
+  <node id='-108' lat='46.94400000' lon='-119.18800000' />
+  <node id='-117' lat='46.94382000' lon='-119.19820000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 5 first' />
+  </node>
+  <node id='-118' lat='46.94382000' lon='-119.19520000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 5 last' />
+  </node>
+  <node id='-122' lat='46.94400000' lon='-119.18380000' />
+  <node id='-123' lat='46.94400000' lon='-119.18140000' />
+  <node id='-124' lat='46.94400000' lon='-119.18020000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-125' lat='46.94400000' lon='-119.17900000' />
+  <node id='-126' lat='46.94400000' lon='-119.17780000' />
+  <node id='-127' lat='46.94400000' lon='-119.17660000' />
+  <node id='-128' lat='46.94580000' lon='-119.17660000' />
+  <node id='-129' lat='46.94220000' lon='-119.17900000' />
+  <node id='-130' lat='46.94400000' lon='-119.17420000' />
+  <node id='-131' lat='46.94580000' lon='-119.17420000' />
+  <node id='-132' lat='46.94220000' lon='-119.18140000' />
+  <node id='-133' lat='46.94400000' lon='-119.17240000' />
+  <node id='-134' lat='46.94220000' lon='-119.18020000' />
+  <node id='-144' lat='46.94382000' lon='-119.18260000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 6 first' />
+  </node>
+  <node id='-145' lat='46.94382000' lon='-119.18080000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 6 last' />
+  </node>
+  <node id='-148' lat='46.94400000' lon='-119.16820000' />
+  <node id='-149' lat='46.94400000' lon='-119.16580000' />
+  <node id='-150' lat='46.94400000' lon='-119.16460000' />
+  <node id='-151' lat='46.94400000' lon='-119.16340000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-152' lat='46.94400000' lon='-119.16220000' />
+  <node id='-153' lat='46.94400000' lon='-119.16100000' />
+  <node id='-154' lat='46.94580000' lon='-119.16100000' />
+  <node id='-155' lat='46.94220000' lon='-119.16340000' />
+  <node id='-156' lat='46.94400000' lon='-119.15860000' />
+  <node id='-157' lat='46.94580000' lon='-119.15860000' />
+  <node id='-158' lat='46.94220000' lon='-119.16580000' />
+  <node id='-159' lat='46.94400000' lon='-119.15680000' />
+  <node id='-168' lat='46.94382000' lon='-119.16700000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 7 first' />
+  </node>
+  <node id='-169' lat='46.94382000' lon='-119.16400000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 7 last' />
+  </node>
+  <node id='-172' lat='46.94400000' lon='-119.15260000' />
+  <node id='-173' lat='46.94400000' lon='-119.15020000' />
+  <node id='-174' lat='46.94400000' lon='-119.14900000' />
+  <node id='-175' lat='46.94400000' lon='-119.14780000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-176' lat='46.94400000' lon='-119.14660000' />
+  <node id='-177' lat='46.94400000' lon='-119.14540000' />
+  <node id='-178' lat='46.94580000' lon='-119.14540000' />
+  <node id='-179' lat='46.94220000' lon='-119.14780000' />
+  <node id='-180' lat='46.94400000' lon='-119.14300000' />
+  <node id='-181' lat='46.94580000' lon='-119.14300000' />
+  <node id='-182' lat='46.94220000' lon='-119.15020000' />
+  <node id='-183' lat='46.94400000' lon='-119.14120000' />
+  <node id='-192' lat='46.94382000' lon='-119.15140000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 8 first' />
+  </node>
+  <node id='-193' lat='46.94382000' lon='-119.14840000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 8 last' />
+  </node>
+  <node id='-196' lat='46.93800000' lon='-119.19940000' />
+  <node id='-197' lat='46.93800000' lon='-119.19700000' />
+  <node id='-198' lat='46.93800000' lon='-119.19580000' />
+  <node id='-199' lat='46.93800000' lon='-119.19460000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-200' lat='46.93800000' lon='-119.19340000' />
+  <node id='-201' lat='46.93800000' lon='-119.19220000' />
+  <node id='-202' lat='46.93980000' lon='-119.19220000' />
+  <node id='-203' lat='46.93620000' lon='-119.19460000' />
+  <node id='-204' lat='46.93800000' lon='-119.18980000' />
+  <node id='-205' lat='46.93980000' lon='-119.18980000' />
+  <node id='-206' lat='46.93620000' lon='-119.19700000' />
+  <node id='-207' lat='46.93800000' lon='-119.18800000' />
+  <node id='-216' lat='46.93782000' lon='-119.19820000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 9 first' />
+  </node>
+  <node id='-217' lat='46.93782000' lon='-119.19520000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 9 last' />
+  </node>
+  <node id='-223' lat='46.93800000' lon='-119.18380000' />
+  <node id='-224' lat='46.93800000' lon='-119.18140000' />
+  <node id='-225' lat='46.93800000' lon='-119.18020000' />
+  <node id='-226' lat='46.93800000' lon='-119.17900000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-227' lat='46.93800000' lon='-119.17780000' />
+  <node id='-228' lat='46.93800000' lon='-119.17660000' />
+  <node id='-229' lat='46.93980000' lon='-119.17660000' />
+  <node id='-230' lat='46.93620000' lon='-119.17900000' />
+  <node id='-231' lat='46.93800000' lon='-119.17420000' />
+  <node id='-232' lat='46.93980000' lon='-119.17420000' />
+  <node id='-233' lat='46.93620000' lon='-119.18140000' />
+  <node id='-234' lat='46.93800000' lon='-119.17240000' />
+  <node id='-243' lat='46.93782000' lon='-119.18260000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 10 first' />
+  </node>
+  <node id='-244' lat='46.93782000' lon='-119.17960000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 10 last' />
+  </node>
+  <node id='-246' lat='46.93782000' lon='-119.17708000'>
+    <tag k='traffic_sign' v='destination' />
+  </node>
+  <node id='-248' lat='46.93800000' lon='-119.16820000' />
+  <node id='-249' lat='46.93800000' lon='-119.16580000' />
+  <node id='-250' lat='46.93800000' lon='-119.16460000' />
+  <node id='-251' lat='46.93800000' lon='-119.16340000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-252' lat='46.93800000' lon='-119.16220000' />
+  <node id='-253' lat='46.93800000' lon='-119.16100000' />
+  <node id='-254' lat='46.93980000' lon='-119.16100000' />
+  <node id='-255' lat='46.93620000' lon='-119.16340000' />
+  <node id='-256' lat='46.93800000' lon='-119.15860000' />
+  <node id='-257' lat='46.93980000' lon='-119.15860000' />
+  <node id='-258' lat='46.93620000' lon='-119.16580000' />
+  <node id='-259' lat='46.93800000' lon='-119.15680000' />
+  <node id='-268' lat='46.93782000' lon='-119.16700000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 11 first' />
+  </node>
+  <node id='-269' lat='46.93782000' lon='-119.16400000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 11 last' />
+  </node>
+  <node id='-272' lat='46.93800000' lon='-119.15260000' />
+  <node id='-273' lat='46.93800000' lon='-119.15020000' />
+  <node id='-274' lat='46.93800000' lon='-119.14900000' />
+  <node id='-275' lat='46.93800000' lon='-119.14780000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-276' lat='46.93800000' lon='-119.14660000' />
+  <node id='-277' lat='46.93800000' lon='-119.14540000' />
+  <node id='-278' lat='46.93980000' lon='-119.14540000' />
+  <node id='-279' lat='46.93620000' lon='-119.14780000' />
+  <node id='-280' lat='46.93800000' lon='-119.14300000' />
+  <node id='-281' lat='46.93980000' lon='-119.14300000' />
+  <node id='-282' lat='46.93620000' lon='-119.15020000' />
+  <node id='-283' lat='46.93800000' lon='-119.14120000' />
+  <node id='-292' lat='46.93782000' lon='-119.15140000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 12 first' />
+  </node>
+  <node id='-293' lat='46.93782000' lon='-119.14840000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 12 last' />
+  </node>
+  <node id='-298' lat='46.93200000' lon='-119.19940000' />
+  <node id='-299' lat='46.93200000' lon='-119.19700000' />
+  <node id='-300' lat='46.93200000' lon='-119.19580000' />
+  <node id='-301' lat='46.93200000' lon='-119.19460000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-302' lat='46.93200000' lon='-119.19340000' />
+  <node id='-303' lat='46.93200000' lon='-119.19220000' />
+  <node id='-304' lat='46.93380000' lon='-119.19220000' />
+  <node id='-305' lat='46.93020000' lon='-119.19460000' />
+  <node id='-306' lat='46.93200000' lon='-119.18980000' />
+  <node id='-307' lat='46.93380000' lon='-119.18980000' />
+  <node id='-308' lat='46.93020000' lon='-119.19700000' />
+  <node id='-309' lat='46.93200000' lon='-119.18800000' />
+  <node id='-318' lat='46.93182000' lon='-119.19820000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 13 first' />
+  </node>
+  <node id='-319' lat='46.93182000' lon='-119.19520000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 13 last' />
+  </node>
+  <node id='-321' lat='46.93380000' lon='-119.19460000' />
+  <node id='-324' lat='46.93200000' lon='-119.18380000' />
+  <node id='-325' lat='46.93200000' lon='-119.18140000' />
+  <node id='-326' lat='46.93200000' lon='-119.18020000' />
+  <node id='-327' lat='46.93200000' lon='-119.17900000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-328' lat='46.93200000' lon='-119.17780000' />
+  <node id='-329' lat='46.93200000' lon='-119.17660000' />
+  <node id='-330' lat='46.93380000' lon='-119.17660000' />
+  <node id='-331' lat='46.93020000' lon='-119.17900000' />
+  <node id='-332' lat='46.93200000' lon='-119.17420000' />
+  <node id='-333' lat='46.93380000' lon='-119.17420000' />
+  <node id='-334' lat='46.93020000' lon='-119.18140000' />
+  <node id='-335' lat='46.93200000' lon='-119.17240000' />
+  <node id='-344' lat='46.93182000' lon='-119.18260000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 14 first' />
+  </node>
+  <node id='-345' lat='46.93182000' lon='-119.17960000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 14 last' />
+  </node>
+  <node id='-348' lat='46.93200000' lon='-119.16820000' />
+  <node id='-349' lat='46.93200000' lon='-119.16580000' />
+  <node id='-350' lat='46.93200000' lon='-119.16460000' />
+  <node id='-351' lat='46.93200000' lon='-119.16340000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-352' lat='46.93200000' lon='-119.16220000' />
+  <node id='-353' lat='46.93200000' lon='-119.16100000' />
+  <node id='-354' lat='46.93380000' lon='-119.16100000' />
+  <node id='-355' lat='46.93020000' lon='-119.16340000' />
+  <node id='-356' lat='46.93200000' lon='-119.15860000' />
+  <node id='-357' lat='46.93380000' lon='-119.15860000' />
+  <node id='-358' lat='46.93020000' lon='-119.16580000' />
+  <node id='-359' lat='46.93200000' lon='-119.15680000' />
+  <node id='-368' lat='46.93182000' lon='-119.16700000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 15 first' />
+  </node>
+  <node id='-369' lat='46.93182000' lon='-119.16400000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 15 last' />
+  </node>
+  <node id='-372' lat='46.93200000' lon='-119.15260000' />
+  <node id='-373' lat='46.93200000' lon='-119.15020000' />
+  <node id='-374' lat='46.93200000' lon='-119.14900000' />
+  <node id='-375' lat='46.93200000' lon='-119.14780000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-376' lat='46.93200000' lon='-119.14660000' />
+  <node id='-377' lat='46.93200000' lon='-119.14540000' />
+  <node id='-378' lat='46.93380000' lon='-119.14540000' />
+  <node id='-379' lat='46.93020000' lon='-119.14780000' />
+  <node id='-380' lat='46.93200000' lon='-119.14300000' />
+  <node id='-381' lat='46.93380000' lon='-119.14300000' />
+  <node id='-382' lat='46.93020000' lon='-119.15020000' />
+  <node id='-383' lat='46.93200000' lon='-119.14120000' />
+  <node id='-392' lat='46.93182000' lon='-119.15140000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 16 first' />
+  </node>
+  <node id='-393' lat='46.93182000' lon='-119.14840000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 16 last' />
+  </node>
+  <node id='-395' lat='46.93380000' lon='-119.15020000' />
+  <node id='-400' lat='46.92600000' lon='-119.19940000' />
+  <node id='-401' lat='46.92600000' lon='-119.19700000' />
+  <node id='-402' lat='46.92600000' lon='-119.19580000' />
+  <node id='-403' lat='46.92600000' lon='-119.19460000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-404' lat='46.92600000' lon='-119.19340000' />
+  <node id='-405' lat='46.92600000' lon='-119.19220000' />
+  <node id='-406' lat='46.92780000' lon='-119.19220000' />
+  <node id='-407' lat='46.92420000' lon='-119.19460000' />
+  <node id='-408' lat='46.92600000' lon='-119.18980000' />
+  <node id='-409' lat='46.92780000' lon='-119.18980000' />
+  <node id='-410' lat='46.92420000' lon='-119.19700000' />
+  <node id='-411' lat='46.92600000' lon='-119.18800000' />
+  <node id='-420' lat='46.92582000' lon='-119.19820000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 17 first' />
+  </node>
+  <node id='-421' lat='46.92582000' lon='-119.19520000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 17 last' />
+  </node>
+  <node id='-425' lat='46.92600000' lon='-119.18380000' />
+  <node id='-426' lat='46.92600000' lon='-119.18140000' />
+  <node id='-427' lat='46.92600000' lon='-119.18020000' />
+  <node id='-428' lat='46.92600000' lon='-119.17900000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-429' lat='46.92600000' lon='-119.17780000' />
+  <node id='-430' lat='46.92600000' lon='-119.17660000' />
+  <node id='-431' lat='46.92780000' lon='-119.17660000' />
+  <node id='-432' lat='46.92420000' lon='-119.17900000' />
+  <node id='-433' lat='46.92600000' lon='-119.17420000' />
+  <node id='-434' lat='46.92780000' lon='-119.17420000' />
+  <node id='-435' lat='46.92420000' lon='-119.18140000' />
+  <node id='-436' lat='46.92600000' lon='-119.17240000' />
+  <node id='-445' lat='46.92582000' lon='-119.18260000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 18 first' />
+  </node>
+  <node id='-446' lat='46.92582000' lon='-119.17960000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 18 last' />
+  </node>
+  <node id='-448' lat='46.92480000' lon='-119.17780000' />
+  <node id='-449' lat='46.92720000' lon='-119.17780000' />
+  <node id='-451' lat='46.92492000' lon='-119.17804000' />
+  <node id='-452' lat='46.92492000' lon='-119.17756000' />
+  <node id='-453' lat='46.92708000' lon='-119.17756000' />
+  <node id='-454' lat='46.92708000' lon='-119.17804000' />
+  <node id='-457' lat='46.92600000' lon='-119.16820000' />
+  <node id='-458' lat='46.92600000' lon='-119.16580000' />
+  <node id='-459' lat='46.92600000' lon='-119.16460000' />
+  <node id='-460' lat='46.92600000' lon='-119.16340000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-461' lat='46.92600000' lon='-119.16220000' />
+  <node id='-462' lat='46.92600000' lon='-119.16100000' />
+  <node id='-463' lat='46.92780000' lon='-119.16100000' />
+  <node id='-464' lat='46.92420000' lon='-119.16340000' />
+  <node id='-465' lat='46.92600000' lon='-119.15860000' />
+  <node id='-466' lat='46.92780000' lon='-119.15860000' />
+  <node id='-467' lat='46.92420000' lon='-119.16580000' />
+  <node id='-468' lat='46.92600000' lon='-119.15680000' />
+  <node id='-477' lat='46.92582000' lon='-119.16700000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 19 first' />
+  </node>
+  <node id='-478' lat='46.92582000' lon='-119.16400000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 19 last' />
+  </node>
+  <node id='-481' lat='46.92600000' lon='-119.15260000' />
+  <node id='-482' lat='46.92600000' lon='-119.15020000' />
+  <node id='-483' lat='46.92600000' lon='-119.14900000' />
+  <node id='-484' lat='46.92600000' lon='-119.14780000'>
+    <tag k='_test_split' v='yes' />
+  </node>
+  <node id='-485' lat='46.92600000' lon='-119.14660000' />
+  <node id='-486' lat='46.92600000' lon='-119.14540000' />
+  <node id='-487' lat='46.92780000' lon='-119.14540000' />
+  <node id='-488' lat='46.92420000' lon='-119.14780000' />
+  <node id='-489' lat='46.92600000' lon='-119.14300000' />
+  <node id='-490' lat='46.92780000' lon='-119.14300000' />
+  <node id='-491' lat='46.92420000' lon='-119.15020000' />
+  <node id='-492' lat='46.92600000' lon='-119.14120000' />
+  <node id='-501' lat='46.92582000' lon='-119.15140000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 20 first' />
+  </node>
+  <node id='-502' lat='46.92582000' lon='-119.14840000'>
+    <tag k='highway' v='bus_stop' />
+    <tag k='public_transport' v='platform' />
+    <tag k='name' v='Test 20 last' />
+  </node>
+  <way id='-13'>
+    <nd ref='-1' />
+    <nd ref='-2' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 1)' />
+  </way>
+  <way id='-14'>
+    <nd ref='-2' />
+    <nd ref='-3' />
+    <nd ref='-4' />
+    <nd ref='-5' />
+    <nd ref='-6' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 1)' />
+  </way>
+  <way id='-15'>
+    <nd ref='-4' />
+    <nd ref='-8' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 1)' />
+  </way>
+  <way id='-16'>
+    <nd ref='-6' />
+    <nd ref='-7' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 1)' />
+  </way>
+  <way id='-17'>
+    <nd ref='-6' />
+    <nd ref='-9' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 1)' />
+  </way>
+  <way id='-18'>
+    <nd ref='-9' />
+    <nd ref='-10' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 1)' />
+  </way>
+  <way id='-19'>
+    <nd ref='-9' />
+    <nd ref='-12' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 1)' />
+  </way>
+  <way id='-20'>
+    <nd ref='-2' />
+    <nd ref='-11' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 1)' />
+  </way>
+  <way id='-37'>
+    <nd ref='-25' />
+    <nd ref='-26' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 2)' />
+  </way>
+  <way id='-38'>
+    <nd ref='-30' />
+    <nd ref='-29' />
+    <nd ref='-28' />
+    <nd ref='-27' />
+    <nd ref='-26' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 2)' />
+  </way>
+  <way id='-39'>
+    <nd ref='-28' />
+    <nd ref='-32' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 2)' />
+  </way>
+  <way id='-40'>
+    <nd ref='-30' />
+    <nd ref='-31' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 2)' />
+  </way>
+  <way id='-41'>
+    <nd ref='-30' />
+    <nd ref='-33' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 2)' />
+  </way>
+  <way id='-42'>
+    <nd ref='-33' />
+    <nd ref='-34' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 2)' />
+  </way>
+  <way id='-43'>
+    <nd ref='-33' />
+    <nd ref='-36' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 2)' />
+  </way>
+  <way id='-44'>
+    <nd ref='-26' />
+    <nd ref='-35' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 2)' />
+  </way>
+  <way id='-61'>
+    <nd ref='-49' />
+    <nd ref='-50' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 3)' />
+  </way>
+  <way id='-62'>
+    <nd ref='-50' />
+    <nd ref='-51' />
+    <nd ref='-52' />
+    <nd ref='-53' />
+    <nd ref='-54' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 3)' />
+  </way>
+  <way id='-63'>
+    <nd ref='-52' />
+    <nd ref='-56' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 3)' />
+  </way>
+  <way id='-64'>
+    <nd ref='-54' />
+    <nd ref='-55' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 3)' />
+  </way>
+  <way id='-65'>
+    <nd ref='-54' />
+    <nd ref='-57' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 3)' />
+  </way>
+  <way id='-66'>
+    <nd ref='-57' />
+    <nd ref='-58' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 3)' />
+  </way>
+  <way id='-67'>
+    <nd ref='-57' />
+    <nd ref='-60' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 3)' />
+  </way>
+  <way id='-68'>
+    <nd ref='-50' />
+    <nd ref='-59' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 3)' />
+  </way>
+  <way id='-85'>
+    <nd ref='-73' />
+    <nd ref='-74' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 4)' />
+  </way>
+  <way id='-86'>
+    <nd ref='-74' />
+    <nd ref='-75' />
+    <nd ref='-76' />
+    <nd ref='-77' />
+    <nd ref='-78' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 4)' />
+  </way>
+  <way id='-87'>
+    <nd ref='-76' />
+    <nd ref='-80' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 4)' />
+  </way>
+  <way id='-88'>
+    <nd ref='-78' />
+    <nd ref='-79' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 4)' />
+  </way>
+  <way id='-89'>
+    <nd ref='-78' />
+    <nd ref='-81' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 4)' />
+  </way>
+  <way id='-90'>
+    <nd ref='-81' />
+    <nd ref='-82' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 4)' />
+  </way>
+  <way id='-91'>
+    <nd ref='-81' />
+    <nd ref='-84' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 4)' />
+  </way>
+  <way id='-92'>
+    <nd ref='-74' />
+    <nd ref='-83' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 4)' />
+  </way>
+  <way id='-109'>
+    <nd ref='-97' />
+    <nd ref='-98' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 5)' />
+  </way>
+  <way id='-110'>
+    <nd ref='-98' />
+    <nd ref='-99' />
+    <nd ref='-100' />
+    <nd ref='-101' />
+    <nd ref='-102' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 5)' />
+  </way>
+  <way id='-111'>
+    <nd ref='-100' />
+    <nd ref='-104' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 5)' />
+  </way>
+  <way id='-112'>
+    <nd ref='-102' />
+    <nd ref='-103' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 5)' />
+  </way>
+  <way id='-113'>
+    <nd ref='-102' />
+    <nd ref='-105' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 5)' />
+  </way>
+  <way id='-114'>
+    <nd ref='-105' />
+    <nd ref='-106' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 5)' />
+  </way>
+  <way id='-115'>
+    <nd ref='-105' />
+    <nd ref='-108' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 5)' />
+  </way>
+  <way id='-116'>
+    <nd ref='-98' />
+    <nd ref='-107' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 5)' />
+  </way>
+  <way id='-135'>
+    <nd ref='-122' />
+    <nd ref='-123' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 6)' />
+  </way>
+  <way id='-136'>
+    <nd ref='-123' />
+    <nd ref='-124' />
+    <nd ref='-125' />
+    <nd ref='-126' />
+    <nd ref='-127' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 6)' />
+  </way>
+  <way id='-137'>
+    <nd ref='-125' />
+    <nd ref='-129' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 6)' />
+  </way>
+  <way id='-138'>
+    <nd ref='-127' />
+    <nd ref='-128' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 6)' />
+  </way>
+  <way id='-139'>
+    <nd ref='-127' />
+    <nd ref='-130' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 6)' />
+  </way>
+  <way id='-140'>
+    <nd ref='-130' />
+    <nd ref='-131' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 6)' />
+  </way>
+  <way id='-141'>
+    <nd ref='-130' />
+    <nd ref='-133' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 6)' />
+  </way>
+  <way id='-142'>
+    <nd ref='-123' />
+    <nd ref='-132' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 6)' />
+  </way>
+  <way id='-143'>
+    <nd ref='-124' />
+    <nd ref='-134' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Ya (Test 6)' />
+  </way>
+  <way id='-160'>
+    <nd ref='-148' />
+    <nd ref='-149' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 7)' />
+  </way>
+  <way id='-161'>
+    <nd ref='-149' />
+    <nd ref='-150' />
+    <nd ref='-151' />
+    <nd ref='-152' />
+    <nd ref='-153' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 7)' />
+  </way>
+  <way id='-162'>
+    <nd ref='-151' />
+    <nd ref='-155' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 7)' />
+  </way>
+  <way id='-163'>
+    <nd ref='-153' />
+    <nd ref='-154' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 7)' />
+  </way>
+  <way id='-164'>
+    <nd ref='-153' />
+    <nd ref='-156' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 7)' />
+  </way>
+  <way id='-165'>
+    <nd ref='-156' />
+    <nd ref='-157' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 7)' />
+  </way>
+  <way id='-166'>
+    <nd ref='-156' />
+    <nd ref='-159' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 7)' />
+  </way>
+  <way id='-167'>
+    <nd ref='-149' />
+    <nd ref='-158' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 7)' />
+  </way>
+  <way id='-184'>
+    <nd ref='-172' />
+    <nd ref='-173' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 8)' />
+  </way>
+  <way id='-185'>
+    <nd ref='-173' />
+    <nd ref='-174' />
+    <nd ref='-175' />
+    <nd ref='-176' />
+    <nd ref='-177' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 8)' />
+  </way>
+  <way id='-186'>
+    <nd ref='-175' />
+    <nd ref='-179' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 8)' />
+  </way>
+  <way id='-187'>
+    <nd ref='-177' />
+    <nd ref='-178' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 8)' />
+  </way>
+  <way id='-188'>
+    <nd ref='-177' />
+    <nd ref='-180' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 8)' />
+  </way>
+  <way id='-189'>
+    <nd ref='-180' />
+    <nd ref='-181' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 8)' />
+  </way>
+  <way id='-190'>
+    <nd ref='-180' />
+    <nd ref='-183' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 8)' />
+  </way>
+  <way id='-191'>
+    <nd ref='-173' />
+    <nd ref='-182' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 8)' />
+  </way>
+  <way id='-208'>
+    <nd ref='-196' />
+    <nd ref='-197' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 9)' />
+  </way>
+  <way id='-209'>
+    <nd ref='-197' />
+    <nd ref='-198' />
+    <nd ref='-199' />
+    <nd ref='-200' />
+    <nd ref='-201' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 9)' />
+  </way>
+  <way id='-210'>
+    <nd ref='-199' />
+    <nd ref='-203' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 9)' />
+  </way>
+  <way id='-211'>
+    <nd ref='-201' />
+    <nd ref='-202' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 9)' />
+  </way>
+  <way id='-212'>
+    <nd ref='-201' />
+    <nd ref='-204' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 9)' />
+  </way>
+  <way id='-213'>
+    <nd ref='-204' />
+    <nd ref='-205' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 9)' />
+  </way>
+  <way id='-214'>
+    <nd ref='-204' />
+    <nd ref='-207' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 9)' />
+  </way>
+  <way id='-215'>
+    <nd ref='-197' />
+    <nd ref='-206' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 9)' />
+  </way>
+  <way id='-235'>
+    <nd ref='-223' />
+    <nd ref='-224' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 10)' />
+  </way>
+  <way id='-236'>
+    <nd ref='-224' />
+    <nd ref='-225' />
+    <nd ref='-226' />
+    <nd ref='-227' />
+    <nd ref='-228' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 10)' />
+  </way>
+  <way id='-237'>
+    <nd ref='-226' />
+    <nd ref='-230' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 10)' />
+  </way>
+  <way id='-238'>
+    <nd ref='-228' />
+    <nd ref='-229' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 10)' />
+  </way>
+  <way id='-239'>
+    <nd ref='-228' />
+    <nd ref='-231' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 10)' />
+  </way>
+  <way id='-240'>
+    <nd ref='-231' />
+    <nd ref='-232' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 10)' />
+  </way>
+  <way id='-241'>
+    <nd ref='-231' />
+    <nd ref='-234' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 10)' />
+  </way>
+  <way id='-242'>
+    <nd ref='-224' />
+    <nd ref='-233' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 10)' />
+  </way>
+  <way id='-260'>
+    <nd ref='-248' />
+    <nd ref='-249' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 11)' />
+  </way>
+  <way id='-261'>
+    <nd ref='-249' />
+    <nd ref='-250' />
+    <nd ref='-251' />
+    <nd ref='-252' />
+    <nd ref='-253' />
+    <tag k='highway' v='tertiary' />
+    <tag k='lanes' v='2' />
+    <tag k='name' v='W (Test 11)' />
+  </way>
+  <way id='-262'>
+    <nd ref='-251' />
+    <nd ref='-255' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 11)' />
+  </way>
+  <way id='-263'>
+    <nd ref='-253' />
+    <nd ref='-254' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 11)' />
+  </way>
+  <way id='-264'>
+    <nd ref='-253' />
+    <nd ref='-256' />
+    <tag k='highway' v='tertiary' />
+    <tag k='lanes' v='2' />
+    <tag k='name' v='Z (Test 11)' />
+  </way>
+  <way id='-265'>
+    <nd ref='-256' />
+    <nd ref='-257' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 11)' />
+  </way>
+  <way id='-266'>
+    <nd ref='-256' />
+    <nd ref='-259' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 11)' />
+  </way>
+  <way id='-267'>
+    <nd ref='-249' />
+    <nd ref='-258' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 11)' />
+  </way>
+  <way id='-284'>
+    <nd ref='-272' />
+    <nd ref='-273' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 12)' />
+  </way>
+  <way id='-285'>
+    <nd ref='-273' />
+    <nd ref='-274' />
+    <nd ref='-275' />
+    <nd ref='-276' />
+    <nd ref='-277' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 12)' />
+  </way>
+  <way id='-286'>
+    <nd ref='-275' />
+    <nd ref='-279' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 12)' />
+  </way>
+  <way id='-287'>
+    <nd ref='-277' />
+    <nd ref='-278' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 12)' />
+  </way>
+  <way id='-288'>
+    <nd ref='-277' />
+    <nd ref='-280' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 12)' />
+  </way>
+  <way id='-289'>
+    <nd ref='-280' />
+    <nd ref='-281' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 12)' />
+  </way>
+  <way id='-290'>
+    <nd ref='-280' />
+    <nd ref='-283' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 12)' />
+  </way>
+  <way id='-291'>
+    <nd ref='-273' />
+    <nd ref='-282' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 12)' />
+  </way>
+  <way id='-310'>
+    <nd ref='-298' />
+    <nd ref='-299' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 13)' />
+  </way>
+  <way id='-311'>
+    <nd ref='-299' />
+    <nd ref='-300' />
+    <nd ref='-301' />
+    <nd ref='-302' />
+    <nd ref='-303' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 13)' />
+  </way>
+  <way id='-312'>
+    <nd ref='-301' />
+    <nd ref='-305' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 13)' />
+  </way>
+  <way id='-313'>
+    <nd ref='-303' />
+    <nd ref='-304' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 13)' />
+  </way>
+  <way id='-314'>
+    <nd ref='-303' />
+    <nd ref='-306' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 13)' />
+  </way>
+  <way id='-315'>
+    <nd ref='-306' />
+    <nd ref='-307' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 13)' />
+  </way>
+  <way id='-316'>
+    <nd ref='-306' />
+    <nd ref='-309' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 13)' />
+  </way>
+  <way id='-317'>
+    <nd ref='-299' />
+    <nd ref='-308' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 13)' />
+  </way>
+  <way id='-322'>
+    <nd ref='-301' />
+    <nd ref='-321' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='U (Test 13)' />
+  </way>
+  <way id='-336'>
+    <nd ref='-324' />
+    <nd ref='-325' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 14)' />
+  </way>
+  <way id='-337'>
+    <nd ref='-325' />
+    <nd ref='-326' />
+    <nd ref='-327' />
+    <nd ref='-328' />
+    <nd ref='-329' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 14)' />
+  </way>
+  <way id='-338'>
+    <nd ref='-327' />
+    <nd ref='-331' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 14)' />
+  </way>
+  <way id='-339'>
+    <nd ref='-329' />
+    <nd ref='-330' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 14)' />
+  </way>
+  <way id='-340'>
+    <nd ref='-329' />
+    <nd ref='-332' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 14)' />
+  </way>
+  <way id='-341'>
+    <nd ref='-332' />
+    <nd ref='-333' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 14)' />
+  </way>
+  <way id='-342'>
+    <nd ref='-332' />
+    <nd ref='-335' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 14)' />
+  </way>
+  <way id='-343'>
+    <nd ref='-325' />
+    <nd ref='-334' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 14)' />
+  </way>
+  <way id='-360'>
+    <nd ref='-348' />
+    <nd ref='-349' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 15)' />
+  </way>
+  <way id='-361'>
+    <nd ref='-349' />
+    <nd ref='-350' />
+    <nd ref='-351' />
+    <nd ref='-352' />
+    <nd ref='-353' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 15)' />
+  </way>
+  <way id='-362'>
+    <nd ref='-351' />
+    <nd ref='-355' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 15)' />
+  </way>
+  <way id='-363'>
+    <nd ref='-353' />
+    <nd ref='-354' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 15)' />
+  </way>
+  <way id='-364'>
+    <nd ref='-353' />
+    <nd ref='-356' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 15)' />
+  </way>
+  <way id='-365'>
+    <nd ref='-356' />
+    <nd ref='-357' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 15)' />
+  </way>
+  <way id='-366'>
+    <nd ref='-356' />
+    <nd ref='-359' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 15)' />
+  </way>
+  <way id='-367'>
+    <nd ref='-349' />
+    <nd ref='-358' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 15)' />
+  </way>
+  <way id='-384'>
+    <nd ref='-372' />
+    <nd ref='-373' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 16)' />
+  </way>
+  <way id='-385'>
+    <nd ref='-373' />
+    <nd ref='-374' />
+    <nd ref='-375' />
+    <nd ref='-376' />
+    <nd ref='-377' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 16)' />
+  </way>
+  <way id='-386'>
+    <nd ref='-375' />
+    <nd ref='-379' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 16)' />
+  </way>
+  <way id='-387'>
+    <nd ref='-377' />
+    <nd ref='-378' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 16)' />
+  </way>
+  <way id='-388'>
+    <nd ref='-377' />
+    <nd ref='-380' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 16)' />
+  </way>
+  <way id='-389'>
+    <nd ref='-380' />
+    <nd ref='-381' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 16)' />
+  </way>
+  <way id='-390'>
+    <nd ref='-380' />
+    <nd ref='-383' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 16)' />
+  </way>
+  <way id='-391'>
+    <nd ref='-373' />
+    <nd ref='-382' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 16)' />
+  </way>
+  <way id='-396'>
+    <nd ref='-378' />
+    <nd ref='-395' />
+    <nd ref='-373' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='R (Test 16)' />
+  </way>
+  <way id='-412'>
+    <nd ref='-400' />
+    <nd ref='-401' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 17)' />
+  </way>
+  <way id='-413'>
+    <nd ref='-401' />
+    <nd ref='-402' />
+    <nd ref='-403' />
+    <nd ref='-404' />
+    <nd ref='-405' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 17)' />
+  </way>
+  <way id='-414'>
+    <nd ref='-403' />
+    <nd ref='-407' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 17)' />
+  </way>
+  <way id='-415'>
+    <nd ref='-405' />
+    <nd ref='-406' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 17)' />
+  </way>
+  <way id='-416'>
+    <nd ref='-405' />
+    <nd ref='-408' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 17)' />
+  </way>
+  <way id='-417'>
+    <nd ref='-408' />
+    <nd ref='-409' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 17)' />
+  </way>
+  <way id='-418'>
+    <nd ref='-408' />
+    <nd ref='-411' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 17)' />
+  </way>
+  <way id='-419'>
+    <nd ref='-401' />
+    <nd ref='-410' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 17)' />
+  </way>
+  <way id='-437'>
+    <nd ref='-425' />
+    <nd ref='-426' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 18)' />
+  </way>
+  <way id='-438'>
+    <nd ref='-426' />
+    <nd ref='-427' />
+    <nd ref='-428' />
+    <nd ref='-429' />
+    <nd ref='-430' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='W (Test 18)' />
+  </way>
+  <way id='-439'>
+    <nd ref='-428' />
+    <nd ref='-432' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Y (Test 18)' />
+  </way>
+  <way id='-440'>
+    <nd ref='-430' />
+    <nd ref='-431' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 18)' />
+  </way>
+  <way id='-441'>
+    <nd ref='-430' />
+    <nd ref='-433' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 18)' />
+  </way>
+  <way id='-442'>
+    <nd ref='-433' />
+    <nd ref='-434' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 18)' />
+  </way>
+  <way id='-443'>
+    <nd ref='-433' />
+    <nd ref='-436' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 18)' />
+  </way>
+  <way id='-444'>
+    <nd ref='-426' />
+    <nd ref='-435' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 18)' />
+  </way>
+  <way id='-450'>
+    <nd ref='-448' />
+    <nd ref='-449' />
+    <tag k='highway' v='residential' />
+    <tag k='bridge' v='yes' />
+    <tag k='layer' v='1' />
+    <tag k='name' v='B (Test 18)' />
+  </way>
+  <way id='-455'>
+    <nd ref='-451' />
+    <nd ref='-452' />
+    <nd ref='-453' />
+    <nd ref='-454' />
+    <nd ref='-451' />
+    <tag k='man_made' v='bridge' />
+    <tag k='layer' v='1' />
+  </way>
+  <way id='-469'>
+    <nd ref='-457' />
+    <nd ref='-458' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 19)' />
+  </way>
+  <way id='-470'>
+    <nd ref='-458' />
+    <nd ref='-459' />
+    <nd ref='-460' />
+    <nd ref='-461' />
+    <nd ref='-462' />
+    <tag k='highway' v='tertiary' />
+    <tag k='bridge' v='viaduct' />
+    <tag k='layer' v='1' />
+    <tag k='name' v='W (Test 19)' />
+  </way>
+  <way id='-471'>
+    <nd ref='-460' />
+    <nd ref='-464' />
+    <tag k='highway' v='residential' />
+    <tag k='bridge' v='viaduct' />
+    <tag k='layer' v='1' />
+    <tag k='name' v='Y (Test 19)' />
+  </way>
+  <way id='-472'>
+    <nd ref='-462' />
+    <nd ref='-463' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 19)' />
+  </way>
+  <way id='-473'>
+    <nd ref='-462' />
+    <nd ref='-465' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 19)' />
+  </way>
+  <way id='-474'>
+    <nd ref='-465' />
+    <nd ref='-466' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 19)' />
+  </way>
+  <way id='-475'>
+    <nd ref='-465' />
+    <nd ref='-468' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 19)' />
+  </way>
+  <way id='-476'>
+    <nd ref='-458' />
+    <nd ref='-467' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 19)' />
+  </way>
+  <way id='-493'>
+    <nd ref='-481' />
+    <nd ref='-482' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='V (Test 20)' />
+  </way>
+  <way id='-494'>
+    <nd ref='-482' />
+    <nd ref='-483' />
+    <nd ref='-484' />
+    <nd ref='-485' />
+    <nd ref='-486' />
+    <tag k='highway' v='tertiary' />
+    <tag k='tunnel' v='yes' />
+    <tag k='layer' v='-1' />
+    <tag k='name' v='W (Test 20)' />
+  </way>
+  <way id='-495'>
+    <nd ref='-484' />
+    <nd ref='-488' />
+    <tag k='highway' v='residential' />
+    <tag k='tunnel' v='yes' />
+    <tag k='layer' v='-1' />
+    <tag k='name' v='Y (Test 20)' />
+  </way>
+  <way id='-496'>
+    <nd ref='-486' />
+    <nd ref='-487' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='X (Test 20)' />
+  </way>
+  <way id='-497'>
+    <nd ref='-486' />
+    <nd ref='-489' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='Z (Test 20)' />
+  </way>
+  <way id='-498'>
+    <nd ref='-489' />
+    <nd ref='-490' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='T (Test 20)' />
+  </way>
+  <way id='-499'>
+    <nd ref='-489' />
+    <nd ref='-492' />
+    <tag k='highway' v='tertiary' />
+    <tag k='name' v='F (Test 20)' />
+  </way>
+  <way id='-500'>
+    <nd ref='-482' />
+    <nd ref='-491' />
+    <tag k='highway' v='residential' />
+    <tag k='name' v='Q (Test 20)' />
+  </way>
+  <relation id='-23'>
+    <member type='node' ref='-21' role='platform' />
+    <member type='node' ref='-22' role='platform' />
+    <member type='way' ref='-13' role='' />
+    <member type='way' ref='-14' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T1' />
+    <tag k='name' v='Test 1: from way split, from piece is new' />
+    <tag k='_test_notes' v='no_left_turn from W via E to X. W is drawn west to east, so W-west keeps the id and W-east, the piece at the via node, is a new way.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Restriction from = W-east only (the new way). W-west is not added.' />
+    <tag k='_test_id' v='1' />
+  </relation>
+  <relation id='-24'>
+    <member type='way' ref='-14' role='from' />
+    <member type='node' ref='-6' role='via' />
+    <member type='way' ref='-16' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction' v='no_left_turn' />
+    <tag k='_test_expected' v='from = W-east (new way) only' />
+    <tag k='_test_id' v='1' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-47'>
+    <member type='node' ref='-45' role='platform' />
+    <member type='node' ref='-46' role='platform' />
+    <member type='way' ref='-37' role='' />
+    <member type='way' ref='-38' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T2' />
+    <tag k='name' v='Test 2: from way split, from piece keeps id' />
+    <tag k='_test_notes' v='As test 1, but W is drawn east to west, so W-east keeps W&apos;s id and W-west is the new way.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Restriction unchanged: from = W (W-east keeps the id). The new way W-west is not added.' />
+    <tag k='_test_id' v='2' />
+  </relation>
+  <relation id='-48'>
+    <member type='way' ref='-38' role='from' />
+    <member type='node' ref='-30' role='via' />
+    <member type='way' ref='-40' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction' v='no_left_turn' />
+    <tag k='_test_expected' v='unchanged: from = W (W-east, same id)' />
+    <tag k='_test_id' v='2' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-71'>
+    <member type='node' ref='-69' role='platform' />
+    <member type='node' ref='-70' role='platform' />
+    <member type='way' ref='-61' role='' />
+    <member type='way' ref='-62' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T3' />
+    <tag k='name' v='Test 3: to way split' />
+    <tag k='_test_notes' v='no_right_turn from X via E to W (southbound on X, turning west onto W).' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Restriction to = W-east only.' />
+    <tag k='_test_id' v='3' />
+  </relation>
+  <relation id='-72'>
+    <member type='way' ref='-64' role='from' />
+    <member type='node' ref='-54' role='via' />
+    <member type='way' ref='-62' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction' v='no_right_turn' />
+    <tag k='_test_expected' v='to = W-east (new way) only' />
+    <tag k='_test_id' v='3' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-95'>
+    <member type='node' ref='-93' role='platform' />
+    <member type='node' ref='-94' role='platform' />
+    <member type='way' ref='-85' role='' />
+    <member type='way' ref='-86' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T4' />
+    <tag k='name' v='Test 4: no_u_turn, from and to the same split way' />
+    <tag k='_test_notes' v='no_u_turn from W via E to W.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Restriction from = W-east and to = W-east. W-west appears in neither role.' />
+    <tag k='_test_id' v='4' />
+  </relation>
+  <relation id='-96'>
+    <member type='way' ref='-86' role='from' />
+    <member type='node' ref='-78' role='via' />
+    <member type='way' ref='-86' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction' v='no_u_turn' />
+    <tag k='_test_expected' v='from = W-east, to = W-east' />
+    <tag k='_test_id' v='4' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-119'>
+    <member type='node' ref='-117' role='platform' />
+    <member type='node' ref='-118' role='platform' />
+    <member type='way' ref='-109' role='' />
+    <member type='way' ref='-110' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T5' />
+    <tag k='name' v='Test 5: restrictions at both ends of the split way' />
+    <tag k='_test_notes' v='Restriction A: no_left_turn from W via S to Q (westbound, turning south). Restriction B: no_left_turn from W via E to X.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='A: from = W-west (keeps W&apos;s id), unchanged. B: from = W-east (new way).' />
+    <tag k='_test_id' v='5' />
+  </relation>
+  <relation id='-120'>
+    <member type='way' ref='-110' role='from' />
+    <member type='node' ref='-98' role='via' />
+    <member type='way' ref='-116' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction' v='no_left_turn' />
+    <tag k='_test_expected' v='A: unchanged, from = W (W-west, same id)' />
+    <tag k='_test_id' v='5' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-121'>
+    <member type='way' ref='-110' role='from' />
+    <member type='node' ref='-102' role='via' />
+    <member type='way' ref='-112' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction' v='no_left_turn' />
+    <tag k='_test_expected' v='B: from = W-east (new way) only' />
+    <tag k='_test_id' v='5' />
+    <tag k='_test_label' v='B' />
+  </relation>
+  <relation id='-146'>
+    <member type='node' ref='-144' role='platform' />
+    <member type='node' ref='-145' role='platform' />
+    <member type='way' ref='-135' role='' />
+    <member type='way' ref='-136' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T6' />
+    <tag k='name' v='Test 6: from way split into three pieces' />
+    <tag k='_test_notes' v='no_left_turn from W via E to X. W is cut by Ya at node a and by Y at M, and the route ends at a, so W is split into S-a, a-M and M-E.' />
+    <tag k='_test_edit' v='End the route at the first side street (node a, Ya): deselect both pieces of W east of it. W is split in three: S-a, a-M, M-E.' />
+    <tag k='_test_expected' v='Restriction from = the M-E piece only. Neither S-a (keeps the id) nor the middle piece a-M is added.' />
+    <tag k='_test_id' v='6' />
+  </relation>
+  <relation id='-147'>
+    <member type='way' ref='-136' role='from' />
+    <member type='node' ref='-127' role='via' />
+    <member type='way' ref='-138' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction' v='no_left_turn' />
+    <tag k='_test_expected' v='from = piece M-E only' />
+    <tag k='_test_id' v='6' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-170'>
+    <member type='node' ref='-168' role='platform' />
+    <member type='node' ref='-169' role='platform' />
+    <member type='way' ref='-160' role='' />
+    <member type='way' ref='-161' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T7' />
+    <tag k='name' v='Test 7: via way split' />
+    <tag k='_test_notes' v='no_left_turn from V via W to X: a via-way restriction where W is the via way.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Restriction via = W-west and W-east, both, in order from V to X. from and to unchanged. (Guards that a fix does not drop via pieces.)' />
+    <tag k='_test_id' v='7' />
+  </relation>
+  <relation id='-171'>
+    <member type='way' ref='-160' role='from' />
+    <member type='way' ref='-161' role='via' />
+    <member type='way' ref='-163' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction' v='no_left_turn' />
+    <tag k='_test_expected' v='via = W-west, W-east in order; from V and to X unchanged' />
+    <tag k='_test_id' v='7' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-194'>
+    <member type='node' ref='-192' role='platform' />
+    <member type='node' ref='-193' role='platform' />
+    <member type='way' ref='-184' role='' />
+    <member type='way' ref='-185' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T8' />
+    <tag k='name' v='Test 8: from way split, via is a way' />
+    <tag k='_test_notes' v='no_left_turn from W via Z to T: a via-way restriction where W is the from way.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Restriction from = W-east only (the piece that touches the via way Z).' />
+    <tag k='_test_id' v='8' />
+  </relation>
+  <relation id='-195'>
+    <member type='way' ref='-185' role='from' />
+    <member type='way' ref='-188' role='via' />
+    <member type='way' ref='-189' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction' v='no_left_turn' />
+    <tag k='_test_expected' v='from = W-east (new way) only' />
+    <tag k='_test_id' v='8' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-218'>
+    <member type='node' ref='-216' role='platform' />
+    <member type='node' ref='-217' role='platform' />
+    <member type='way' ref='-208' role='' />
+    <member type='way' ref='-209' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T9' />
+    <tag k='name' v='Test 9: restriction tag variants' />
+    <tag k='_test_notes' v='Four relations from W via E: restriction:hgv=no_left_turn to X; restriction:conditional=no_left_turn @ (Mo-Fr 07:00-09:00) to X; restriction=only_straight_on to Z; legacy type=restriction:hgv with restriction=no_left_turn to X.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='In all four, from = W-east only.' />
+    <tag k='_test_id' v='9' />
+  </relation>
+  <relation id='-219'>
+    <member type='way' ref='-209' role='from' />
+    <member type='node' ref='-201' role='via' />
+    <member type='way' ref='-211' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction:hgv' v='no_left_turn' />
+    <tag k='_test_expected' v='from = W-east (new way) only' />
+    <tag k='_test_id' v='9' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-220'>
+    <member type='way' ref='-209' role='from' />
+    <member type='node' ref='-201' role='via' />
+    <member type='way' ref='-211' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction:conditional' v='no_left_turn @ (Mo-Fr 07:00-09:00)' />
+    <tag k='_test_expected' v='from = W-east (new way) only' />
+    <tag k='_test_id' v='9' />
+    <tag k='_test_label' v='B' />
+  </relation>
+  <relation id='-221'>
+    <member type='way' ref='-209' role='from' />
+    <member type='node' ref='-201' role='via' />
+    <member type='way' ref='-212' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction' v='only_straight_on' />
+    <tag k='_test_expected' v='from = W-east (new way) only' />
+    <tag k='_test_id' v='9' />
+    <tag k='_test_label' v='C' />
+  </relation>
+  <relation id='-222'>
+    <member type='way' ref='-209' role='from' />
+    <member type='node' ref='-201' role='via' />
+    <member type='way' ref='-211' role='to' />
+    <tag k='type' v='restriction:hgv' />
+    <tag k='restriction' v='no_left_turn' />
+    <tag k='_test_expected' v='from = W-east (new way) only' />
+    <tag k='_test_id' v='9' />
+    <tag k='_test_label' v='D' />
+  </relation>
+  <relation id='-245'>
+    <member type='node' ref='-243' role='platform' />
+    <member type='node' ref='-244' role='platform' />
+    <member type='way' ref='-235' role='' />
+    <member type='way' ref='-236' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T10' />
+    <tag k='name' v='Test 10: destination_sign' />
+    <tag k='_test_notes' v='type=destination_sign from W, intersection E, to X, with a sign node by the road.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Relation from = W-east only. intersection, sign and to unchanged.' />
+    <tag k='_test_id' v='10' />
+  </relation>
+  <relation id='-247'>
+    <member type='way' ref='-236' role='from' />
+    <member type='node' ref='-228' role='intersection' />
+    <member type='way' ref='-238' role='to' />
+    <member type='node' ref='-246' role='sign' />
+    <tag k='type' v='destination_sign' />
+    <tag k='destination' v='Downtown' />
+    <tag k='_test_expected' v='from = W-east (new way) only' />
+    <tag k='_test_id' v='10' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-270'>
+    <member type='node' ref='-268' role='platform' />
+    <member type='node' ref='-269' role='platform' />
+    <member type='way' ref='-260' role='' />
+    <member type='way' ref='-261' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T11' />
+    <tag k='name' v='Test 11: connectivity' />
+    <tag k='_test_notes' v='type=connectivity from W via E to Z, connectivity=1:1|2:2. W and Z have lanes=2.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Relation from = W-east only.' />
+    <tag k='_test_id' v='11' />
+  </relation>
+  <relation id='-271'>
+    <member type='way' ref='-261' role='from' />
+    <member type='node' ref='-253' role='via' />
+    <member type='way' ref='-264' role='to' />
+    <tag k='type' v='connectivity' />
+    <tag k='connectivity' v='1:1|2:2' />
+    <tag k='_test_expected' v='from = W-east (new way) only' />
+    <tag k='_test_id' v='11' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-294'>
+    <member type='node' ref='-292' role='platform' />
+    <member type='node' ref='-293' role='platform' />
+    <member type='way' ref='-284' role='' />
+    <member type='way' ref='-285' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T12' />
+    <tag k='name' v='Test 12: other relations still get every piece' />
+    <tag k='_test_notes' v='Control. A bicycle route V, W, Z, F (forward) and a street relation also have W, alongside a restriction from W via E to X.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Bicycle route: W-west, W-east in order between V and Z. Street relation: both pieces. Restriction: from = W-east only.' />
+    <tag k='_test_id' v='12' />
+  </relation>
+  <relation id='-295'>
+    <member type='way' ref='-284' role='forward' />
+    <member type='way' ref='-285' role='forward' />
+    <member type='way' ref='-288' role='forward' />
+    <member type='way' ref='-290' role='forward' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bicycle' />
+    <tag k='name' v='Bicycle control' />
+    <tag k='_test_expected' v='V, W-west, W-east, Z, F, all forward' />
+    <tag k='_test_id' v='12' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-296'>
+    <member type='way' ref='-284' role='street' />
+    <member type='way' ref='-285' role='street' />
+    <tag k='type' v='street' />
+    <tag k='name' v='Street control' />
+    <tag k='_test_expected' v='V, W-west, W-east' />
+    <tag k='_test_id' v='12' />
+    <tag k='_test_label' v='B' />
+  </relation>
+  <relation id='-297'>
+    <member type='way' ref='-285' role='from' />
+    <member type='node' ref='-277' role='via' />
+    <member type='way' ref='-287' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction' v='no_left_turn' />
+    <tag k='_test_expected' v='from = W-east (new way) only' />
+    <tag k='_test_id' v='12' />
+    <tag k='_test_label' v='C' />
+  </relation>
+  <relation id='-320'>
+    <member type='node' ref='-318' role='platform' />
+    <member type='node' ref='-319' role='platform' />
+    <member type='way' ref='-310' role='' />
+    <member type='way' ref='-311' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T13' />
+    <tag k='name' v='Test 13: restriction at the split node, without the split way' />
+    <tag k='_test_notes' v='Control. no_straight_on from Y via M to U (U runs north from M). W is split at M, the via node, but is not a member of the restriction.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='The restriction is not in the change: it is left as it is.' />
+    <tag k='_test_id' v='13' />
+  </relation>
+  <relation id='-323'>
+    <member type='way' ref='-312' role='from' />
+    <member type='node' ref='-301' role='via' />
+    <member type='way' ref='-322' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction' v='no_straight_on' />
+    <tag k='_test_expected' v='not in the change: unchanged' />
+    <tag k='_test_id' v='13' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-346'>
+    <member type='node' ref='-344' role='platform' />
+    <member type='node' ref='-345' role='platform' />
+    <member type='way' ref='-336' role='' />
+    <member type='way' ref='-337' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T14' />
+    <tag k='name' v='Test 14: no_entry with two from ways' />
+    <tag k='_test_notes' v='no_entry from W and from X, via E, to Z. Several from ways are allowed for no_entry.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Restriction from = W-east and X; via and to unchanged.' />
+    <tag k='_test_id' v='14' />
+  </relation>
+  <relation id='-347'>
+    <member type='way' ref='-337' role='from' />
+    <member type='way' ref='-339' role='from' />
+    <member type='node' ref='-329' role='via' />
+    <member type='way' ref='-340' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction' v='no_entry' />
+    <tag k='_test_expected' v='from = W-east (new way) and X' />
+    <tag k='_test_id' v='14' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-370'>
+    <member type='node' ref='-368' role='platform' />
+    <member type='node' ref='-369' role='platform' />
+    <member type='way' ref='-360' role='' />
+    <member type='way' ref='-361' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T15' />
+    <tag k='name' v='Test 15: no_exit with two to ways' />
+    <tag k='_test_notes' v='no_exit from W via E to X and to Z. Several to ways are allowed for no_exit.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Restriction from = W-east only; both to ways unchanged.' />
+    <tag k='_test_id' v='15' />
+  </relation>
+  <relation id='-371'>
+    <member type='way' ref='-361' role='from' />
+    <member type='node' ref='-353' role='via' />
+    <member type='way' ref='-363' role='to' />
+    <member type='way' ref='-364' role='to' />
+    <tag k='type' v='restriction' />
+    <tag k='restriction' v='no_exit' />
+    <tag k='_test_expected' v='from = W-east (new way) only' />
+    <tag k='_test_id' v='15' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-394'>
+    <member type='node' ref='-392' role='platform' />
+    <member type='node' ref='-393' role='platform' />
+    <member type='way' ref='-384' role='' />
+    <member type='way' ref='-385' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T16' />
+    <tag k='name' v='Test 16: areas and stop areas get every piece' />
+    <tag k='_test_notes' v='W is an outer way of a boundary and of a multipolygon (ring W, X, R), and a member of a stop area with the last platform.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Boundary and multipolygon: W-west and W-east in ring order. Stop area: both pieces.' />
+    <tag k='_test_id' v='16' />
+  </relation>
+  <relation id='-397'>
+    <member type='way' ref='-385' role='outer' />
+    <member type='way' ref='-387' role='outer' />
+    <member type='way' ref='-396' role='outer' />
+    <tag k='type' v='boundary' />
+    <tag k='boundary' v='administrative' />
+    <tag k='admin_level' v='10' />
+    <tag k='name' v='Boundary control' />
+    <tag k='_test_expected' v='W-west, W-east, X, R in ring order' />
+    <tag k='_test_id' v='16' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-398'>
+    <member type='way' ref='-385' role='outer' />
+    <member type='way' ref='-387' role='outer' />
+    <member type='way' ref='-396' role='outer' />
+    <tag k='type' v='multipolygon' />
+    <tag k='landuse' v='grass' />
+    <tag k='_test_expected' v='W-west, W-east, X, R in ring order' />
+    <tag k='_test_id' v='16' />
+    <tag k='_test_label' v='B' />
+  </relation>
+  <relation id='-399'>
+    <member type='node' ref='-393' role='platform' />
+    <member type='way' ref='-385' role='' />
+    <tag k='type' v='public_transport' />
+    <tag k='public_transport' v='stop_area' />
+    <tag k='name' v='Stop area control' />
+    <tag k='_test_expected' v='platform, W-west, W-east' />
+    <tag k='_test_id' v='16' />
+    <tag k='_test_label' v='C' />
+  </relation>
+  <relation id='-422'>
+    <member type='node' ref='-420' role='platform' />
+    <member type='node' ref='-421' role='platform' />
+    <member type='way' ref='-412' role='' />
+    <member type='way' ref='-413' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T17' />
+    <tag k='name' v='Test 17: relations whose only member is the split way' />
+    <tag k='_test_notes' v='A street relation and a road route whose only member is W.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Both get W-west and W-east, in order.' />
+    <tag k='_test_id' v='17' />
+  </relation>
+  <relation id='-423'>
+    <member type='way' ref='-413' role='street' />
+    <tag k='type' v='street' />
+    <tag k='name' v='Street of one way' />
+    <tag k='_test_expected' v='W-west, W-east' />
+    <tag k='_test_id' v='17' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-424'>
+    <member type='way' ref='-413' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='road' />
+    <tag k='ref' v='R1' />
+    <tag k='_test_expected' v='W-west, W-east' />
+    <tag k='_test_id' v='17' />
+    <tag k='_test_label' v='B' />
+  </relation>
+  <relation id='-447'>
+    <member type='node' ref='-445' role='platform' />
+    <member type='node' ref='-446' role='platform' />
+    <member type='way' ref='-437' role='' />
+    <member type='way' ref='-438' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T18' />
+    <tag k='name' v='Test 18: road under a bridge' />
+    <tag k='_test_notes' v='W passes under bridge B (bridge=yes, layer=1), with a man_made=bridge outline. type=bridge: across B, outline, under W. Like Hornsey Road under London relation 73076, or Tamara-Danz-Strasse under Warschauer Bruecke, Berlin (2428495).' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Bridge relation: under = W-west and W-east; across and outline unchanged.' />
+    <tag k='_test_id' v='18' />
+  </relation>
+  <relation id='-456'>
+    <member type='way' ref='-450' role='across' />
+    <member type='way' ref='-455' role='outline' />
+    <member type='way' ref='-438' role='under' />
+    <tag k='type' v='bridge' />
+    <tag k='name' v='Bridge control' />
+    <tag k='_test_expected' v='across B, outline, under W-west, under W-east' />
+    <tag k='_test_id' v='18' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-479'>
+    <member type='node' ref='-477' role='platform' />
+    <member type='node' ref='-478' role='platform' />
+    <member type='way' ref='-469' role='' />
+    <member type='way' ref='-470' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T19' />
+    <tag k='name' v='Test 19: split way on a viaduct with a ramp' />
+    <tag k='_test_notes' v='W is a viaduct (bridge=viaduct, layer=1) and Y a ramp onto it at M, also on the viaduct. type=bridge: across W, across Y. Like the viaducts of Seattle, whose bridge relations list the ramps as across.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Bridge relation: across = W-west, W-east and Y.' />
+    <tag k='_test_id' v='19' />
+  </relation>
+  <relation id='-480'>
+    <member type='way' ref='-470' role='across' />
+    <member type='way' ref='-471' role='across' />
+    <tag k='type' v='bridge' />
+    <tag k='name' v='Viaduct control' />
+    <tag k='_test_expected' v='across W-west, W-east, Y' />
+    <tag k='_test_id' v='19' />
+    <tag k='_test_label' v='A' />
+  </relation>
+  <relation id='-503'>
+    <member type='node' ref='-501' role='platform' />
+    <member type='node' ref='-502' role='platform' />
+    <member type='way' ref='-493' role='' />
+    <member type='way' ref='-494' role='' />
+    <tag k='type' v='route' />
+    <tag k='route' v='bus' />
+    <tag k='public_transport:version' v='2' />
+    <tag k='ref' v='T20' />
+    <tag k='name' v='Test 20: tunnel with a junction inside' />
+    <tag k='_test_notes' v='W is a tunnel (tunnel=yes, layer=-1) with a branch Y inside it at M, also in the tunnel. type=tunnel: through W, through Y, portal nodes at both ends of W. Like the Aeschertunnel, Zurich (13435792), whose through ways include a motorway_link.' />
+    <tag k='_test_edit' v='End the route at Y (node M, tagged _test_split): deselect the piece of W east of M. W is split at M into W-west (S-M) and W-east (M-E).' />
+    <tag k='_test_expected' v='Tunnel relation: through = W-west, W-east and Y; portals unchanged.' />
+    <tag k='_test_id' v='20' />
+  </relation>
+  <relation id='-504'>
+    <member type='way' ref='-494' role='through' />
+    <member type='way' ref='-495' role='through' />
+    <member type='node' ref='-482' role='portal' />
+    <member type='node' ref='-486' role='portal' />
+    <tag k='type' v='tunnel' />
+    <tag k='name' v='Tunnel control' />
+    <tag k='_test_expected' v='through W-west, W-east, Y; portals' />
+    <tag k='_test_id' v='20' />
+    <tag k='_test_label' v='A' />
+  </relation>
+</osm>

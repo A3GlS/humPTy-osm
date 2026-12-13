@@ -32,6 +32,7 @@
 //   epoch     goes up when a relation is opened or closed. Map data is only
 //             taken in during the epoch it was asked for.
 import { buildCalcInput } from "../engine/calcInput.js"
+import { splitsWays } from "../engine/relationBuilder.js"
 import { createHistory, isEmptyEntry, resolveEntry } from "./history.js"
 import { setStopMembers, stopMemberKeys } from "./stops.js"
 import { carryOverMembership, findPiece, piecesForDraft, piecesFromDraft } from "./wayPieces.js"
@@ -291,10 +292,32 @@ export const createSession = () => {
         // The result of a calculation asked for at the given revision: the
         // route, nothing, or an error. Returns false, and changes nothing,
         // when the session has changed since.
+        //
+        // A route that splits ways gets relationCheck "pending" until
+        // setRelationCheck: its warnings are not complete before.
         setRoute(forRevision, newRoute, error = null) {
             if (forRevision !== revision) return false
             route = newRoute
+            if (route && splitsWays(route)) route.relationCheck = "pending"
             emit("route", { route, error, pending: false })
+            return true
+        },
+
+        // The result of checking the other relations of the ways the route
+        // splits: their warnings, or an error. The route gets relationCheck
+        // "done", with the warnings added, or "failed", with relationCheckError.
+        // Returns false, and changes nothing, when it is not for the route
+        // there is now.
+        setRelationCheck(forRevision, warnings, error = null) {
+            if (forRevision !== revision || route?.relationCheck !== "pending") return false
+            if (error) {
+                route.relationCheck = "failed"
+                route.relationCheckError = error
+            } else {
+                route.relationCheck = "done"
+                route.warnings = [...route.warnings, ...warnings].sort((a, b) => b.severity - a.severity)
+            }
+            emit("route", { route, error: null, pending: false })
             return true
         },
 
