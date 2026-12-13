@@ -321,7 +321,10 @@ The engine follows the structure of the original's Python code (commit `646f9d5`
   are two-way in both. A tram route goes by `oneway:tram`, then `oneway`, then
   `railway:preferred_direction` (`forward`, `backward`, `both`), which is how most tram tracks
   are tagged, and not by the bus and PSV keys. The original routed trams by the bus keys and took no
-  notice of the preferred direction, so a tram could be routed against it.
+  notice of the preferred direction, so a tram could be routed against it. The original also
+  started the route both ways along a one-way first way, and let it turn round at a turning circle
+  at the end of a one-way way and drive back along it
+  ([#36](https://github.com/watmildon/humPTy-osm/issues/36)).
 
 ## Layout
 

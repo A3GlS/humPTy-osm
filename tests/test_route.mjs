@@ -308,6 +308,70 @@ test("a oneway=-1 street drawn along the route stops it", async () => {
     assert.ok(messages(route).includes("Some ways are not used"))
 })
 
+// https://github.com/watmildon/humPTy-osm/issues/36
+test("a route of one one-way way is driven only the way it goes", async () => {
+    // way 10 runs east along 1-2-3; the stops are listed east first, as if the route went west
+    const single = (tags) => ({
+        nodes: { 1: at(0), 2: at(1), 3: at(2), 101: at(1.7, 0.1), 102: at(0.3, 0.1) },
+        nodeTags: { 101: PLATFORM("East"), 102: PLATFORM("West") },
+        ways: { 10: { nodes: [1, 2, 3], tags: { ...ROAD, ...tags } } },
+        relations: { 1: { tags: ROUTE_TAGS, members: [["node", 101, "platform"], ["node", 102, "platform"], ["way", 10, ""]] } },
+    })
+    const stopNames = (route) => route.busStops.map((c) => c.platform.tags.name)
+    for (const [tags, reversed, stops] of [
+        [{}, true, ["East", "West"]],
+        // east, so the stops come in that order
+        [{ oneway: "yes" }, false, ["West", "East"]],
+        [{ oneway: "-1" }, true, ["East", "West"]],
+    ]) {
+        const { engine, query } = await load(single(tags))
+        const route = await engine.call("calc_route", calcInput(1, query))
+        assert.deepEqual(
+            route.ways.map((w) => w.reversed_latLngs),
+            [reversed],
+            JSON.stringify(tags),
+        )
+        assert.deepEqual(stopNames(route), stops, JSON.stringify(tags))
+    }
+})
+
+test("a one-way way is not turned around on at a turning circle", async () => {
+    // out along 10 and 11 to a turning circle at node 3, where 11 is one-way out:
+    // drawn out and oneway=yes, or drawn back and oneway=-1
+    for (const [oneway, nodes] of [
+        ["yes", [2, 3]],
+        ["-1", [3, 2]],
+    ]) {
+        const { engine, query } = await load({
+            nodes: { 1: at(0), 2: at(1), 3: at(2), 101: at(1.5, -0.1), 102: at(0.5, 0.1) },
+            nodeTags: { 3: { highway: "turning_circle" }, 101: PLATFORM("Out"), 102: PLATFORM("Back") },
+            ways: { 10: { nodes: [1, 2], tags: ROAD }, 11: { nodes, tags: { ...ROAD, oneway } } },
+            relations: { 1: { tags: ROUTE_TAGS, members: [["node", 101, "platform"], ["node", 102, "platform"], ["way", 10, ""], ["way", 11, ""]] } },
+        })
+        const route = await engine.call("calc_route", { ...calcInput(1, query), startWay: "10", stopWay: "10" })
+
+        // it cannot come back along 11, so it does not go out along it either
+        assert.deepEqual(wayIds(route), ["10"], oneway)
+        assert.ok(messages(route).includes("Some ways are not used"), oneway)
+    }
+})
+
+test("a one-way first way drawn against the route stops it", async () => {
+    const definition = street()
+    definition.ways[10] = { nodes: [3, 2, 1], tags: { ...ROAD, oneway: "yes" } }
+    const { engine, query } = await load(definition)
+    assert.equal(query.startWay.id, "10")
+    const route = await engine.call("calc_route", calcInput(1, query))
+
+    // forwards from node 3 to the dead end at node 1: the rest cannot be reached
+    assert.deepEqual(wayIds(route), ["10"])
+    assert.deepEqual(
+        route.ways.map((w) => w.reversed_latLngs),
+        [false],
+    )
+    assert.ok(messages(route).includes("Some ways are not used"))
+})
+
 test("a reversible street is driven either way", async () => {
     for (const nodes of [
         [3, 4],

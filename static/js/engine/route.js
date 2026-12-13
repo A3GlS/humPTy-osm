@@ -100,13 +100,15 @@ export const buildGraph = (ways) => {
 
         const { start, end } = graph.get(way.id)
 
+        // A U-turn at an end drives the way back the other way, so only a
+        // two-way way may be turned on (https://github.com/watmildon/humPTy-osm/issues/36)
         start.connectedTo = connectionsAt(way.latLngs[0])
         // U-turn at the start: also connect to ways at the end
-        if (way.turn_in_place_start && way.oneway !== 1) start.connectedTo.push(...connectionsAt(last(way.latLngs)))
+        if (way.turn_in_place_start && way.oneway === 0) start.connectedTo.push(...connectionsAt(last(way.latLngs)))
 
         end.connectedTo = connectionsAt(last(way.latLngs))
         // U-turn at the end: also connect to ways at the start
-        if (way.turn_in_place_end && way.oneway !== -1) end.connectedTo.push(...connectionsAt(way.latLngs[0]))
+        if (way.turn_in_place_end && way.oneway === 0) end.connectedTo.push(...connectionsAt(way.latLngs[0]))
 
         order.push(start, end)
     }
@@ -314,7 +316,12 @@ const search = (graph, ways, startWayId, endWayId, stopsByWay) => {
         }
     }
 
-    const stack = [initial(graph.get(startWayId).start), initial(graph.get(startWayId).end)]
+    // the start way is driven in the directions it may be: forwards from its
+    // first node, backwards from its last (https://github.com/watmildon/humPTy-osm/issues/36)
+    const { start, end } = graph.get(startWayId)
+    const stack = []
+    if (startWay.oneway !== -1) stack.push(initial(start))
+    if (startWay.oneway !== 1) stack.push(initial(end))
     const best = searchPaths(endWayId, stopsByWay, stack, { valid: zeroPath(), invalid: zeroPath() }, maxLength)
 
     return best.valid.path.length > 0 ? best.valid : best.invalid
