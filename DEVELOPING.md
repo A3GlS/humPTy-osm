@@ -263,8 +263,11 @@ Things to know:
 Matching the original's output is no longer a goal. Compared with the original application:
 
 - Overpass endpoints are a visitor setting: a list of interpreter URLs, tried in order, moving on
-  when a server is unreachable, overloaded or rate limiting. Failures are explained instead of
-  surfacing as a 500 error.
+  when a server is unreachable, overloaded or rate limiting, or answers with a timeout or
+  out-of-memory "remark". Failures are explained instead of surfacing as a 500 error. Every query
+  asks for JSON, so there is one way of reading answers; the original asked for the relations of
+  split ways in XML, and took a failed answer for one with no relations
+  ([#33](https://github.com/watmildon/humPTy-osm/issues/33)).
 - Postpass can replace Overpass (see [Postpass](#postpass)).
 - Routes can be found on the map instead of by relation id (see
   [Finding routes in view](#finding-routes-in-view)).

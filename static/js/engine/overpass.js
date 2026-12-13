@@ -6,7 +6,6 @@ import { ApiError, HttpStatusError, NetworkError, assert } from "./errors.js"
 import { bboxContains, bboxFromGridCells, bboxString, cellKey, extendBboxDegrees, extendBboxMeters, gridCells, haversineDistance } from "./geo.js"
 import { bestOf, buildStopCollections, stopFromData } from "./stops.js"
 import { TtlCache } from "./ttlCache.js"
-import { parseXml } from "./xml.js"
 
 // Splits a list of elements at the "count" elements that end each part.
 export const splitByCount = (elements) => {
@@ -99,7 +98,7 @@ export const buildRoutesInBoxQuery = (bb, timeout) =>
 
 // The relations the given ways are members of, and the ways of those relations.
 export const buildParentsQuery = (wayIds, timeout) =>
-    `[out:xml][timeout:${timeout}];` +
+    `[out:json][timeout:${timeout}];` +
     "._->.r;" +
     wayIds.map((wayId) => `way(${wayId});(rel(bw);.r;)->.r;`).join("") +
     ".r out meta qt;" +
@@ -366,10 +365,11 @@ export class Overpass {
     }
 
     // Runs a query, trying each configured endpoint in order. Returns the
-    // decoded JSON document, or the response text for XML queries. Overpass
-    // reports some failures (timeouts, out of memory) with status 200 and a
-    // "remark", so those are treated like server errors.
-    async _post(query, timeout, { parseJson = true } = {}) {
+    // decoded JSON document: every query asks for JSON, so that there is one
+    // way of reading answers. Overpass reports some failures (timeouts, out of
+    // memory) with status 200 and a "remark", so those are treated like server
+    // errors: read as they are, they would look like an answer with nothing in it.
+    async _post(query, timeout) {
         let lastError = null
         for (const [i, url] of this.urls.entries()) {
             const label = `[OVERPASS] Endpoint ${i + 1}/${this.urls.length}`
@@ -388,7 +388,6 @@ export class Overpass {
                 continue
             }
             r.raiseForStatus()
-            if (!parseJson) return r.text
 
             let data
             try {
@@ -594,19 +593,36 @@ export class Overpass {
 
     async _queryParents(wayIds) {
         const timeout = 60
-        const text = await this._post(buildParentsQuery(wayIds, timeout), timeout * 2, { parseJson: false })
-        const data = parseParentsXml(text).osm
-        return collectParents(data.relation ?? [], data.way ?? [], new Set(wayIds))
+        const { elements } = await this._post(buildParentsQuery(wayIds, timeout), timeout * 2)
+        const relations = elements.filter((element) => element.type === "relation").map(relationAsXml)
+        const ways = elements.filter((element) => element.type === "way").map(wayAsXml)
+        return collectParents(relations, ways, new Set(wayIds))
     }
 }
 
-const NUMERIC_ATTRIBUTES = new Set(["id", "ref", "changeset", "uid", "version"])
+// The relations and ways of a split way, from Overpass's JSON, in the shape
+// that parseParentsXml (postpass.js) gives the OSM API's XML, which the change
+// is built from: attributes as "@name", ids, refs and versions as numbers,
+// attributes in the order Overpass writes them in XML, and no list where there
+// is nothing to list. (A tag key that is a number, rare, comes first in JSON.)
+const withoutUndefined = (object) => Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined))
 
-export const parseParentsXml = (text) =>
-    parseXml(text, {
-        forceList: ["relation", "way", "member", "tag", "nd"],
-        convertAttribute: (name, value) => (NUMERIC_ATTRIBUTES.has(name) ? Number(value) : value),
+export const relationAsXml = (element) => {
+    const members = (element.members ?? []).map((m) => ({ "@type": m.type, "@ref": m.ref, "@role": m.role }))
+    const tags = Object.entries(element.tags ?? {}).map(([k, v]) => ({ "@k": k, "@v": v }))
+    return withoutUndefined({
+        "@id": element.id,
+        "@version": element.version,
+        "@timestamp": element.timestamp,
+        "@changeset": element.changeset,
+        "@uid": element.uid,
+        "@user": element.user,
+        member: members.length > 0 ? members : undefined,
+        tag: tags.length > 0 ? tags : undefined,
     })
+}
+
+export const wayAsXml = (element) => withoutUndefined({ "@id": element.id, nd: element.nodes?.length ? element.nodes.map((ref) => ({ "@ref": ref })) : undefined })
 
 // The relations of the given ways, by way, and the ways they have. A relation
 // whose only member is the way counts too: split, it would be left with only

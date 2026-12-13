@@ -61,8 +61,17 @@ const transport = async (method, url, body, headers) => {
     if (status === "remark") return { status: 200, text: JSON.stringify({ elements: [], remark: "runtime error: Query timed out" }) }
     if (status === "not json") return { status: 200, text: "<html>busy</html>" }
     if (status !== 200) return { status, text: "error page" }
-    return { status: 200, text: JSON.stringify({ osm3s: { timestamp_osm_base: "2026-01-01T00:00:00Z" }, elements: [] }) }
+    // the relations of split ways, or nothing
+    const elements = new URLSearchParams(body).get("data").includes("rel(bw)") ? PARENT_ELEMENTS : []
+    return { status: 200, text: JSON.stringify({ osm3s: { timestamp_osm_base: "2026-01-01T00:00:00Z" }, elements }) }
 }
+
+// way 30, split, is in a relation of a type this editor does not update: a
+// warning when the relations are found, none when they are taken to be none
+const PARENT_ELEMENTS = [
+    { type: "relation", id: 70, version: 1, members: [{ type: "way", ref: 30, role: "" }], tags: { type: "site" } },
+    { type: "way", id: 30, nodes: [1, 2, 3] },
+]
 
 const overpassRequests = () => requests.filter((r) => r.body?.startsWith("data=")).map((r) => r.url)
 
@@ -99,6 +108,39 @@ test("Overpass falls back to the next endpoint", async () => {
         assert.equal(result.error.status, 400, String(failure))
         assert.deepEqual(overpassRequests(), ["https://a.example/api", "https://b.example/api"], String(failure))
     }
+})
+
+// A route that splits way 30 into 30_1_2 (used) and 30_2_2 (left over).
+const SPLITTING_ROUTE = {
+    ways: [{ way: { id: "30_1_2", nodes: [1, 2] } }],
+    members: [{ id: "30_1_2" }],
+    extraWaysToUpdate: [{ id: "30_2_2", nodes: [2, 3] }],
+}
+
+// https://github.com/watmildon/humPTy-osm/issues/33
+test("the relations of split ways: a failed answer is not taken for none", async () => {
+    for (const failure of [429, 502, 504, "unreachable", "remark", "not json"]) {
+        requests = []
+        engine.clearCaches()
+        overpassStatus = { "https://a.example/api": failure }
+        const result = await engine.dispatch("check_split_relations", { relationId: 1, route: SPLITTING_ROUTE })
+        assert.deepEqual(result.result?.warnings.map((w) => w.code), ["relation_not_updated"], String(failure))
+        assert.deepEqual(overpassRequests(), ["https://a.example/api", "https://b.example/api"], String(failure))
+    }
+
+    // both fail: an error, and nothing is kept, so the next try asks again
+    engine.clearCaches()
+    for (const failure of ["remark", "not json"]) {
+        overpassStatus = { "https://a.example/api": failure, "https://b.example/api": failure }
+        const result = await engine.dispatch("check_split_relations", { relationId: 1, route: SPLITTING_ROUTE })
+        assert.equal(result.ok, false, String(failure))
+        assert.equal(result.error.status, failure === "remark" ? 504 : 502, String(failure))
+    }
+    requests = []
+    overpassStatus = {}
+    const result = await engine.dispatch("check_split_relations", { relationId: 1, route: SPLITTING_ROUTE })
+    assert.deepEqual(result.result?.warnings.map((w) => w.code), ["relation_not_updated"])
+    assert.deepEqual(overpassRequests(), ["https://a.example/api"])
 })
 
 test("Overpass errors are explained without URLs", async () => {

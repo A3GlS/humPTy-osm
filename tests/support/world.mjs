@@ -44,11 +44,16 @@ export const makeWorld = ({ nodes, nodeTags = {}, ways, relations }) => {
         tag: Object.entries(relations[id].tags).map(([k, v]) => ({ "@k": k, "@v": v })),
     })
 
-    const wayXml = (id, skeleton = false) => ({
+    const wayXml = (id) => ({
         "@id": String(id),
-        ...(skeleton ? {} : { "@visible": "true", "@version": String(ways[id].version ?? 2), "@changeset": "4", "@timestamp": "2026-01-01T00:00:00Z", "@user": "u", "@uid": "7" }),
+        "@visible": "true",
+        "@version": String(ways[id].version ?? 2),
+        "@changeset": "4",
+        "@timestamp": "2026-01-01T00:00:00Z",
+        "@user": "u",
+        "@uid": "7",
         nd: ways[id].nodes.map((n) => ({ "@ref": String(n) })),
-        ...(skeleton ? {} : { tag: Object.entries(ways[id].tags).map(([k, v]) => ({ "@k": k, "@v": v })) }),
+        tag: Object.entries(ways[id].tags).map(([k, v]) => ({ "@k": k, "@v": v })),
     })
 
     const boxesOf = (query, statement) =>
@@ -97,11 +102,15 @@ export const makeWorld = ({ nodes, nodeTags = {}, ways, relations }) => {
         }
 
         // the relations of ways that are split
-        if (query.startsWith("[out:xml]")) {
-            const wayIds = [...query.matchAll(/way\((\d+)\);\(rel\(bw\)/g)].map((m) => Number(m[1]))
-            const parentIds = Object.keys(relations).filter((id) => relations[id].members.some(([type, ref]) => type === "way" && wayIds.includes(ref)))
+        const splitWayIds = [...query.matchAll(/way\((\d+)\);\(rel\(bw\)/g)].map((m) => Number(m[1]))
+        if (splitWayIds.length > 0) {
+            const parentIds = Object.keys(relations).filter((id) => relations[id].members.some(([type, ref]) => type === "way" && splitWayIds.includes(ref)))
             const memberWays = new Set(parentIds.flatMap((id) => relations[id].members.filter(([type]) => type === "way").map(([, ref]) => ref)))
-            return buildXml({ osm: { "@version": "0.6", relation: parentIds.map(relationXml), way: [...memberWays].map((id) => wayXml(id, true)) } })
+            const elements = [
+                ...parentIds.map((id) => ({ ...relationJson(id), timestamp: "2026-01-01T00:00:00Z", changeset: 5, uid: 7, user: "u" })),
+                ...[...memberWays].map((id) => ({ type: "way", id: Number(id), nodes: ways[id].nodes })),
+            ]
+            return JSON.stringify({ osm3s: { timestamp_osm_base: "2026-01-01T00:00:00Z" }, elements })
         }
 
         // the map in the given boxes

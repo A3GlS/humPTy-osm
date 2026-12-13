@@ -17,8 +17,18 @@ import { DEFAULT_POSTPASS_API_INTERPRETER } from "./config.js"
 import { ApiError, HttpStatusError } from "./errors.js"
 import { batches, gatherLimited } from "./openstreetmap.js"
 import { needsAllMemberWays, relationTags } from "./parentRelations.js"
-import { NON_ROUTABLE_SERVICE, Overpass, ROUTABLE_HIGHWAY, ROUTABLE_HIGHWAY_DESIGNATED, collectParents, isRoutable, parseParentsXml } from "./overpass.js"
+import { NON_ROUTABLE_SERVICE, Overpass, ROUTABLE_HIGHWAY, ROUTABLE_HIGHWAY_DESIGNATED, collectParents, isRoutable } from "./overpass.js"
 import { TtlCache } from "./ttlCache.js"
+import { parseXml } from "./xml.js"
+
+// The OSM API's XML: ids, refs and versions as numbers.
+const NUMERIC_ATTRIBUTES = new Set(["id", "ref", "changeset", "uid", "version"])
+
+export const parseParentsXml = (text) =>
+    parseXml(text, {
+        forceList: ["relation", "way", "member", "tag", "nd"],
+        convertAttribute: (name, value) => (NUMERIC_ATTRIBUTES.has(name) ? Number(value) : value),
+    })
 
 const SERVICE = "Postpass"
 const TYPES = { N: "node", W: "way", R: "relation" }

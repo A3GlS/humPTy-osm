@@ -507,7 +507,7 @@ test("using part of a way splits it, in every relation it belongs to", async () 
     assert.equal(relations.get("2")["@version"], "3")
 
     // The query for those relations lists the split way.
-    const parentsQuery = world.requests.map((r) => new URLSearchParams(r.body ?? "").get("data")).find((q) => q?.startsWith("[out:xml]"))
+    const parentsQuery = world.requests.map((r) => new URLSearchParams(r.body ?? "").get("data")).find((q) => q?.includes("(rel(bw);.r;)"))
     assert.ok(parentsQuery.includes("way(20);(rel(bw);.r;)->.r;"), parentsQuery)
 
     // Building the change again gives the same document.
