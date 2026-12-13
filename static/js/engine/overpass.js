@@ -154,14 +154,24 @@ export const isRoutable = (tags, routeType) => {
     return (highwayValid || (highwayDesignatedValid && accessDesignated)) && (serviceValid || accessDesignated) && accessValid && noAreaValid
 }
 
-// Which way buses may drive along a way: 1 in the direction it is drawn, -1
-// against it, 0 both ways (https://github.com/watmildon/humPTy-osm/issues/17).
-// oneway:bus, then oneway:psv, then oneway, each yes, -1 or no. alternating and
-// reversible (the direction changes during the day), and any other value,
-// count as both ways. A roundabout is one-way unless tagged otherwise.
+// Which way a route's vehicles may go along a way: 1 in the direction it is
+// drawn, -1 against it, 0 both ways (https://github.com/watmildon/humPTy-osm/issues/17).
+// Buses (and trolleybuses): oneway:bus, then oneway:psv, then oneway.
+// Trams: oneway:tram, then oneway, then railway:preferred_direction (forward,
+// backward or both). The wiki calls that a preferred direction, not a strict
+// one, but a tram in service keeps to it; and tram tracks are mostly tagged
+// with it rather than with oneway.
+// Of oneway values, yes is 1 and -1 is -1. no, alternating and reversible (the
+// direction changes during the day), and any other value, are both ways. A
+// roundabout is one-way unless tagged otherwise.
+const ONEWAY_KEYS = { bus: ["oneway:bus", "oneway:psv", "oneway"], tram: ["oneway:tram", "oneway"] }
 const ONEWAY_VALUES = { yes: 1, "-1": -1 }
-export const onewayOf = (tags) => {
-    for (const key of ["oneway:bus", "oneway:psv", "oneway"]) if (key in tags) return ONEWAY_VALUES[tags[key]] ?? 0
+const PREFERRED_DIRECTIONS = { forward: 1, backward: -1 }
+export const onewayOf = (tags, routeType = "bus") => {
+    const keys = ONEWAY_KEYS[routeType]
+    if (!keys) throw new Error(`Unsupported route type '${routeType}'`)
+    for (const key of keys) if (key in tags) return ONEWAY_VALUES[tags[key]] ?? 0
+    if (routeType === "tram" && "railway:preferred_direction" in tags) return PREFERRED_DIRECTIONS[tags["railway:preferred_direction"]] ?? 0
     return tags.junction === "roundabout" ? 1 : 0
 }
 
@@ -514,7 +524,7 @@ export class Overpass {
             ways.set(piece.id, {
                 id: piece.id,
                 member: relationWayMembers.has(Number(piece.id.split("_")[0])),
-                oneway: onewayOf(piece.tags),
+                oneway: onewayOf(piece.tags, routeType),
                 roundabout: isRoundabout(piece.tags),
                 nodes: piece.nodes,
                 latLngs: latLngs,

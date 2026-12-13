@@ -252,6 +252,34 @@ test("which way a way may be driven: 1 as drawn, -1 against it, 0 both", () => {
         [{ oneway: "yes", "oneway:psv": "-1" }, -1],
     ]
     for (const [tags, expected] of cases) assert.equal(onewayOf(tags), expected, JSON.stringify(tags))
+    // a trolleybus route is routed as a bus route
+    assert.equal(onewayOf({ oneway: "yes", "oneway:psv": "no" }, "bus"), 0)
+})
+
+test("which way a tram may go along its track", () => {
+    const TRAM = { railway: "tram" }
+    const cases = [
+        [{}, 0],
+        // tram tracks are mostly tagged with a preferred direction
+        [{ "railway:preferred_direction": "forward" }, 1],
+        [{ "railway:preferred_direction": "backward" }, -1],
+        [{ "railway:preferred_direction": "both" }, 0],
+        [{ "railway:preferred_direction": "no" }, 0],
+        // oneway, where it is tagged, comes first; oneway:tram before that
+        [{ oneway: "yes" }, 1],
+        [{ oneway: "-1" }, -1],
+        [{ oneway: "no", "railway:preferred_direction": "forward" }, 0],
+        [{ oneway: "yes", "railway:preferred_direction": "both" }, 1],
+        [{ oneway: "yes", "oneway:tram": "no" }, 0],
+        [{ "oneway:tram": "-1", "railway:preferred_direction": "forward" }, -1],
+        // bus and public service vehicle exceptions are not for trams
+        [{ oneway: "yes", "oneway:bus": "no" }, 1],
+        [{ oneway: "yes", "oneway:psv": "no" }, 1],
+        [{ "oneway:psv": "yes" }, 0],
+    ]
+    for (const [tags, expected] of cases) assert.equal(onewayOf({ ...TRAM, ...tags }, "tram"), expected, JSON.stringify(tags))
+    // and a preferred direction is not one for buses
+    assert.equal(onewayOf({ highway: "residential", "railway:preferred_direction": "forward" }), 0)
 })
 
 test("a oneway=-1 street drawn against the route is driven along it", async () => {

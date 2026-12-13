@@ -318,7 +318,10 @@ The engine follows the structure of the original's Python code (commit `646f9d5`
   `oneway:psv` too); a way's `oneway` is 1, -1 or 0 (both ways), and the map's arrows point the
   way traffic goes ([#17](https://github.com/watmildon/humPTy-osm/issues/17)). The original
   counted only `yes`, so it routed `-1` as two-way. `alternating`, `reversible` and other values
-  are two-way in both.
+  are two-way in both. A tram route goes by `oneway:tram`, then `oneway`, then
+  `railway:preferred_direction` (`forward`, `backward`, `both`), which is how most tram tracks
+  are tagged, and not by the bus and PSV keys. The original routed trams by the bus keys and took no
+  notice of the preferred direction, so a tram could be routed against it.
 
 ## Layout
 
