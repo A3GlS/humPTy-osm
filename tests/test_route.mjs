@@ -208,7 +208,7 @@ test("selected ways that do not lead to the end way do not make the search longe
 
     // both side streets, and streets off one of them: all dead ends
     const definition = street()
-    Object.assign(definition.nodes, { 20: at(1, -1), 21: at(1, -2), 22: at(3, -1) })
+    definition.nodes = { ...definition.nodes, 20: at(1, -1), 21: at(1, -2), 22: at(3, -1) }
     Object.assign(definition.ways, {
         20: { nodes: [7, 20], tags: ROAD },
         21: { nodes: [20, 21], tags: ROAD },
@@ -607,6 +607,55 @@ test("a stop by the loop that is not a member does not count", async () => {
 
     assert.deepEqual(wayIds(route), ["10", "11", "12"])
     assert.deepEqual(route.warnings.find((w) => w.code === "ways_not_used")?.extra, ["15"])
+})
+
+// The street, with a block that hangs on the side street south from node 3:
+// round it and back up the side street is the only way to take it in.
+//
+//   1 - 2 - 3 - 4 - 5 - 6
+//           |
+//      20 - 7
+//       |   |
+//      21 - 22
+const withBlock = () => {
+    const definition = street()
+    definition.nodes = { ...definition.nodes, 20: at(1, -1), 21: at(1, -2), 22: at(2, -2) }
+    Object.assign(definition.ways, {
+        20: { nodes: [7, 20], tags: ROAD },
+        21: { nodes: [20, 21], tags: ROAD },
+        22: { nodes: [21, 22], tags: ROAD },
+        23: { nodes: [22, 7], tags: ROAD },
+    })
+    // before the last way, which stays the end of the route
+    definition.relations[1].members.splice(5, 0, ...[13, 20, 21, 22, 23].map((id) => ["way", id, ""]))
+    return definition
+}
+
+test("a way driven out and back without reaching a stop in between is reported", async () => {
+    const { engine, query } = await load(withBlock())
+    const route = await engine.call("calc_route", calcInput(1, query))
+
+    // every way is taken in: down the side street, round the block, and back up it
+    const ids = wayIds(route)
+    assert.deepEqual([...ids].sort(), ["10", "11", "12", "13", "13", "20", "21", "22", "23"])
+    assert.deepEqual([ids[1], ids[6]], ["13", "13"])
+    assert.deepEqual(route.warnings, [
+        { severity: 0, code: "doubled_back", message: "The route drives some ways out and back without reaching a stop in between", extra: ["13"] },
+    ])
+})
+
+test("a way driven out and back for a stop is not reported", async () => {
+    // a stop of the route on the far side of the block
+    const definition = withBlock()
+    definition.nodes[104] = at(1.5, -2.1)
+    definition.nodeTags = { ...definition.nodeTags, 104: PLATFORM("Round the block") }
+    definition.relations[1].members.splice(1, 0, ["node", 104, "platform"])
+    const { engine, query } = await load(definition)
+    const route = await engine.call("calc_route", calcInput(1, query))
+
+    assert.equal(wayIds(route).filter((id) => id === "13").length, 2)
+    assert.ok(route.busStops.some((c) => c.platform.name === "Round the block"))
+    assert.ok(!route.warnings.some((w) => w.code === "doubled_back"))
 })
 
 test("a stop the route does not pass is reported", async () => {

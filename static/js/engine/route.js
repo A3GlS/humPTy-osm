@@ -554,9 +554,11 @@ export const stopsOnFirstWay = (found) => new Set(found.visitedStops.filter(([, 
 // workers: { path: [[way id, travelled forward]], visitedStops: [[stop (type
 // and id, "node/1"), position on the path where it is reached]],
 // brokenRestrictions: [[restriction id, id of the way the path turns into
-// against it]], stopped: whether the search gave up at its limit, so that the
-// path is the best it had by then and maybe not the best there is }. Stops go
-// by type and id: a node and a way can have the same number.
+// against it]], doubledBack: the ids of the ways the path drives one way and
+// then back the other without reaching a member stop in between (see below),
+// stopped: whether the search gave up at its limit, so that the path is the
+// best it had by then and maybe not the best there is }. Stops go by type and
+// id: a node and a way can have the same number.
 // ways: Map of id -> way, the members only.
 // restrictions: the turn restrictions that hold for the route's vehicles (see
 // turnRestrictions.js).
@@ -587,6 +589,20 @@ export const searchRoute = (ways, startWayId, endWayId, collections, restriction
             if (next && breaksRule(rule, bestPath.path, i, next)) brokenRestrictions.push([rule.id, next.way.id])
         }
 
+    // Driving a way out and back is how a bus serves a stop off its line, and
+    // also how a path takes in ways that were selected without need: there
+    // it reaches no stop between the two. The rules allow it, as the way is
+    // not driven twice in the same direction, so it is for a warning to say.
+    // A stop counts where the path reaches it, on either side.
+    const reachedAt = [...bestPath.visitedStops.values(), ...bestPath.almostVisitedStops.values()]
+    const lastAt = new Map()
+    const doubledBack = new Set()
+    for (const [i, node] of bestPath.path.entries()) {
+        const out = lastAt.get(node.opposite)
+        if (out !== undefined && !reachedAt.some((at) => at > out + 1 && at <= i + 1)) doubledBack.add(node.way.id)
+        lastAt.set(node, i)
+    }
+
     // A U-turn at the far end of a way (at a turning circle) is a step to a
     // way that starts where this one was entered. The way is driven back to
     // there, so it is listed again, the other way round
@@ -596,7 +612,7 @@ export const searchRoute = (ways, startWayId, endWayId, collections, restriction
         path.push([node.way.id, node.isStart])
         if (node.opposite.uTurnTo?.has(bestPath.path[i + 1])) path.push([node.way.id, !node.isStart])
     }
-    return { path, visitedStops: [...bestPath.visitedStops, ...bestPath.almostVisitedStops], brokenRestrictions, stopped: steps.stopped }
+    return { path, visitedStops: [...bestPath.visitedStops, ...bestPath.almostVisitedStops], brokenRestrictions, doubledBack: [...doubledBack], stopped: steps.stopped }
 }
 
 // Searches, and makes the route of what was found.

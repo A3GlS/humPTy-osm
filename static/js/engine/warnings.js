@@ -4,6 +4,7 @@ import {
     SEVERITY_HIGH,
     SEVERITY_LOW,
     SEVERITY_UNCHANGED,
+    WARNING_DOUBLED_BACK,
     WARNING_END_NOT_REACHED,
     WARNING_MEMBERS_NOT_LOADED,
     WARNING_NOT_ROUNDTRIP,
@@ -221,8 +222,8 @@ const misplacedEnds = (route, ways, unusedWayIds, endWayId) => {
 // relationMembers: the relation's current members; hiddenMembers: those of
 // them that were not loaded (see relationBuilder.keepHiddenMembers).
 // search: { restrictions: the turn restrictions the search was given, broken:
-// those the path breaks, stopped: whether it gave up, both as
-// route.searchRoute gives them }
+// those the path breaks, doubledBack: the ways it drives out and back for no
+// stop, stopped: whether it gave up, all three as route.searchRoute gives them }
 export const checkForIssues = (route, ways, endWayId, collections, relationMembers, hiddenMembers = [], search = {}) => {
     const warnings = []
     if (search.stopped)
@@ -234,6 +235,9 @@ export const checkForIssues = (route, ways, endWayId, collections, relationMembe
             ),
         )
     const routeWayIds = new Set(route.ways.map((routeWay) => routeWay.way.id))
+
+    if (search.doubledBack?.length > 0)
+        warnings.push(warning(SEVERITY_LOW, WARNING_DOUBLED_BACK, "The route drives some ways out and back without reaching a stop in between", search.doubledBack))
 
     let unusedWayIds = [...ways.keys()].filter((id) => !routeWayIds.has(id))
     warnings.push(...turnRestrictionWarnings(route, ways, unusedWayIds, search))

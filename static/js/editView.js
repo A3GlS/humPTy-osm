@@ -11,6 +11,7 @@ import {
     SEVERITY_HIGH,
     SEVERITY_LOW,
     SEVERITY_UNCHANGED,
+    WARNING_DOUBLED_BACK,
     WARNING_MEMBERS_NOT_LOADED,
     WARNING_RELATION_INVALID,
     WARNING_RELATION_NOT_UPDATED,
@@ -222,6 +223,22 @@ const processRouteWarnings = (data) => {
                 if (!way) return
                 if (atEnd) session.commit(endpointEntry("Set end", "stop", session.stopWay, way))
                 else session.commit(endpointEntry("Set start", "start", session.startWay, way))
+            }
+
+            editWarnings.appendChild(child)
+        } else if (warning.code === WARNING_DOUBLED_BACK && warning.extra.length > 0) {
+            const child = createElementFromHTML(`
+            <div class="warning warning-${severityText}">
+                <div class="warning-message">${escapeHtml(warning.message)}</div>
+                <div class="btn-group-vertical ms-2">
+                    <button class="btn primary btn-primary">Show me</button>
+                </div>
+            </div>`)
+
+            child.querySelector("button.primary").onclick = () => {
+                // show me: the first of the ways
+                const way = session.ways[warning.extra[0]]
+                if (way) showOnMap(way.midpoint, 17)
             }
 
             editWarnings.appendChild(child)

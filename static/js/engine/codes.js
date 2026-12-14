@@ -51,6 +51,12 @@ export const WARNING_TURN_RESTRICTION_BROKEN = "turn_restriction_broken"
 // relation's id]; ways: the ids of those ways; at: where the turn is.
 export const WARNING_TURN_RESTRICTION_AVOIDED = "turn_restriction_avoided"
 
+// The route drives ways one way and then back the other without reaching a
+// member stop in between: a detour that serves nothing, which mostly means
+// that ways are selected that the route does not take. Low: a bus may turn
+// round like that. extra: the ids of the ways.
+export const WARNING_DOUBLED_BACK = "doubled_back"
+
 // The ways are too many to choose between: the search for the route gave up
 // (see route.MAX_SEARCH_STEPS). The route is the best one it had by then,
 // which may not be the best there is. High: fewer ways have to be selected.

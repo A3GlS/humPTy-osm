@@ -364,6 +364,7 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
         route.warnings = checkForIssues(route, members, stopWayId, collections, relationMembers, hiddenMembers, {
             restrictions,
             broken: found.brokenRestrictions ?? [],
+            doubledBack: found.doubledBack ?? [],
             stopped: found.stopped === true,
         })
         return route
