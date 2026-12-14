@@ -58,6 +58,28 @@ export const recordTransport = (fixture, live) => async (method, url, body, head
     return response
 }
 
+// --- recording ---
+
+const PUBLIC_OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
+
+const readTrimmed = (path) => {
+    try {
+        return readFileSync(path, "utf8").trim() || null
+    } catch {
+        return null
+    }
+}
+
+// The Overpass endpoints to record from: OVERPASS_URL (or OVERPASS_PRIMARY_URL)
+// and OVERPASS_SECONDARY_URL, then .overpass-url and .overpass-secondary-url in
+// the repository root, then public servers. They may be private: never print them.
+export const overpassUrls = () =>
+    [
+        process.env.OVERPASS_URL || process.env.OVERPASS_PRIMARY_URL || readTrimmed(join(ROOT, ".overpass-url")),
+        process.env.OVERPASS_SECONDARY_URL || readTrimmed(join(ROOT, ".overpass-secondary-url")),
+        ...PUBLIC_OVERPASS,
+    ].filter(Boolean)
+
 // --- scenario steps ---
 
 // The route calculation request for a query result, built by the function the

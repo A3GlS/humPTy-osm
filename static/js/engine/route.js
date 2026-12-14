@@ -188,8 +188,13 @@ const stopId = (entry) => typedId(bestOf(entry.collection))
 
 // Depth-first search over the paths that start with those on the stack.
 // Returns the best paths found: { valid, invalid }.
-const searchPaths = (endWayId, stopsByWay, stack, best, maxLength) => {
+// count: see searchRoute.
+const searchPaths = (endWayId, stopsByWay, stack, best, maxLength, count) => {
     while (stack.length > 0) {
+        if (count && ++count.steps > count.limit) {
+            count.stopped = true
+            break
+        }
         const s = stack.pop()
 
         const current = last(s.path)
@@ -293,7 +298,7 @@ const searchPaths = (endWayId, stopsByWay, stack, best, maxLength) => {
     return best
 }
 
-const search = (graph, ways, startWayId, endWayId, stopsByWay) => {
+const search = (graph, ways, startWayId, endWayId, stopsByWay, count) => {
     let totalLength = 0
     for (const way of ways.values()) totalLength += way.length
     const maxLength = MAX_PATH_LENGTH_FACTOR * totalLength
@@ -322,7 +327,7 @@ const search = (graph, ways, startWayId, endWayId, stopsByWay) => {
     const stack = []
     if (startWay.oneway !== -1) stack.push(initial(start))
     if (startWay.oneway !== 1) stack.push(initial(end))
-    const best = searchPaths(endWayId, stopsByWay, stack, { valid: zeroPath(), invalid: zeroPath() }, maxLength)
+    const best = searchPaths(endWayId, stopsByWay, stack, { valid: zeroPath(), invalid: zeroPath() }, maxLength, count)
 
     return best.valid.path.length > 0 ? best.valid : best.invalid
 }
@@ -366,7 +371,11 @@ export const stopsOnFirstWay = (found) => new Set(found.visitedStops.filter(([, 
 // and id, "node/1"), position on the path where it is reached]] }. Stops go by
 // type and id: a node and a way can have the same number.
 // ways: Map of id -> way, the members only.
-export const searchRoute = (ways, startWayId, endWayId, collections) => {
+// count: for measuring the search (tests/benchmark), { steps: 0, limit? }. The
+// search adds to steps the paths it looks at. Past limit it stops, sets
+// count.stopped and gives the best path it has found by then. The engine and
+// the page pass none: their search is not counted and has no limit.
+export const searchRoute = (ways, startWayId, endWayId, collections, count = null) => {
     const stopsByWay = new Map()
     for (const entry of sortStopsOnPath(collections, [...ways.values()])) {
         const entries = stopsByWay.get(entry.neighborId)
@@ -375,7 +384,7 @@ export const searchRoute = (ways, startWayId, endWayId, collections) => {
     }
 
     const graph = buildGraph(ways)
-    const bestPath = search(graph, ways, startWayId, endWayId, stopsByWay)
+    const bestPath = search(graph, ways, startWayId, endWayId, stopsByWay, count)
 
     // A U-turn at the far end of a way (at a turning circle) is a step to a
     // way that starts where this one was entered. The way is driven back to

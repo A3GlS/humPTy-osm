@@ -17,32 +17,12 @@
 // not as it was when the rest was recorded.
 //
 // "replay" also takes --inputs file.json, to write the request of every step.
-// When recording, Overpass endpoints come from OVERPASS_URL (or
-// OVERPASS_PRIMARY_URL) and OVERPASS_SECONDARY_URL, then from .overpass-url and
-// .overpass-secondary-url in the repository root, then public servers. They may
-// be private and are never printed.
+// When recording, Overpass endpoints are found as scenarios.overpassUrls says.
+// They may be private and are never printed.
 import { readFileSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
 import { createEngine } from "../../static/js/engine/engine.js"
 import { fetchTransport } from "../../static/js/engine/net.js"
-import { RELATIONS, ROOT, firstDifference, loadFixture, normalize, recordTransport, replayTransport, requestKey, runRelation, saveFixture } from "./scenarios.mjs"
-
-const PUBLIC_OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
-
-const readTrimmed = (path) => {
-    try {
-        return readFileSync(path, "utf8").trim() || null
-    } catch {
-        return null
-    }
-}
-
-const overpassUrls = () =>
-    [
-        process.env.OVERPASS_URL || process.env.OVERPASS_PRIMARY_URL || readTrimmed(join(ROOT, ".overpass-url")),
-        process.env.OVERPASS_SECONDARY_URL || readTrimmed(join(ROOT, ".overpass-secondary-url")),
-        ...PUBLIC_OVERPASS,
-    ].filter(Boolean)
+import { RELATIONS, firstDifference, loadFixture, normalize, overpassUrls, recordTransport, replayTransport, requestKey, runRelation, saveFixture } from "./scenarios.mjs"
 
 export const runAll = async (mode) => {
     const results = {}

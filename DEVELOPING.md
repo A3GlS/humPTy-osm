@@ -9,7 +9,7 @@ More is in [docs/](docs/):
 
 | File | Contents |
 |---|---|
-| [docs/TESTING.md](docs/TESTING.md) | The tests, the test maps and the recorded routes |
+| [docs/TESTING.md](docs/TESTING.md) | The tests, the test maps, the recorded routes and the routing benchmark |
 | [docs/ENGINE.md](docs/ENGINE.md) | Using the engine on its own, where its rules are written down, finding routes in view, Postpass |
 | [docs/TEST-ROUTES.md](docs/TEST-ROUTES.md) | Routes to try the editor on by hand |
 

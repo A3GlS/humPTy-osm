@@ -21,6 +21,7 @@ are of these kinds:
 | A route on a tiny made-up map: loading, routing, members, roles, warnings and the osmChange. Larger subjects have files of their own, such as how ways are cut, the relation's own members, light rail and the driving side | `test_route.mjs` |
 | The other relations of a way the route splits, on the [test maps](#test-maps) | `test_restrictions.mjs` |
 | Real routes with [recorded traffic](#recorded-routes), compared with stored results. Skipped without the recordings | `test_parity.mjs` |
+| The [routing benchmark](#the-routing-benchmark)'s own parts, on made-up maps | `test_benchmark.mjs` |
 | Page code that needs no page (`static/js/core/`): the editing session, undo, drafts, the two queues, the list of routes found, text made from OpenStreetMap data | `test_session.mjs` |
 
 ## The check
@@ -97,6 +98,48 @@ engine matched the original server's Python code on every step of all six routes
 digit of floating point numbers. The engine has changed on purpose since then
 (see [How this differs from OSM Relatify](../DEVELOPING.md#how-this-differs-from-osm-relatify)),
 and the results have been stored again whenever its output did.
+
+## The routing benchmark
+
+The tests say whether the route search still does what it did. The benchmark says how well it
+does on real routes, and is the way to judge a change to the search
+([route.js](../static/js/engine/route.js)). It is run by hand, and needs recordings of its own:
+
+```sh
+node tests/benchmark/run.mjs record                       # query live servers, store tests/fixtures/benchmark/
+node tests/benchmark/run.mjs run tests/out/before.json    # measure, print the summary, write the results
+# ... change the search ...
+node tests/benchmark/run.mjs run tests/out/after.json
+node tests/benchmark/run.mjs compare tests/out/before.json tests/out/after.json
+```
+
+`record` downloads the relations in [tests/benchmark/relations.mjs](../tests/benchmark/relations.mjs)
+that are not recorded yet: the routes of two issues, the [routes to try by hand](TEST-ROUTES.md),
+and twelve ordinary routes in each of six cities. Each recording is the relation and the map
+around it as they were that day. `run` takes a minute or two on the search as it is now, on
+several threads.
+
+A relation that is mapped well lists its ways in the order they are driven, so that list is what
+the search should find. For each relation the benchmark measures
+([measure.mjs](../tests/benchmark/measure.mjs) has the details):
+
+- **Whether the way members are a path that can be driven**, as the editor reads the map. Where
+  they are not (a gap, a way that is not a road, a one-way way against its direction, a whole way
+  where only a part is driven), the relation takes no part in what follows. That says as much
+  about the relation as about the editor.
+- **Whether the search finds the mapped path**, given the relation's ways and the first and last
+  way of that path, and whether the stop members then come out as the relation has them.
+- **How many steps the search takes.** A step is one path the search looks at. Steps are the same
+  on every computer, unlike seconds. A search is given up at a limit (`--limit`, and
+  `--extra-limit` for the searches below), which the search of the page does not have.
+- **What an extra way does**, as in the middle of an edit, when more ways are selected than the
+  route has. Each way that is not on the route and joins two of its junctions is added to the
+  selection, one at a time and then all at once. The path can stay as it was, with the way
+  reported as unused; take the way in place of a part of the route; or drive a loop to take it
+  in, which a bus does not do.
+
+`compare` lists the relations whose results differ between two runs. A change to the search
+should be explainable relation by relation.
 
 ## Routes to try by hand
 
