@@ -128,6 +128,23 @@ test("a route along the street", async () => {
     assert.deepEqual(route.warnings, [{ severity: 10, code: "unchanged", message: "The route is unchanged", extra: [] }])
 })
 
+// https://github.com/watmildon/humPTy-osm/issues/35
+test("a long last way is reached", async () => {
+    const definition = street()
+    // the last way goes on for 1.8 km, with the last two stops along it
+    definition.nodes = { ...NODES, 5: at(13), 6: at(23), 102: at(13, -0.1), 103: at(23, -0.1) }
+    const { engine, query } = await load(definition)
+    assert.ok(query.ways["12"].length > 1700)
+    const route = await engine.call("calc_route", calcInput(1, query))
+
+    assert.deepEqual(wayIds(route), ["10", "11", "12"])
+    assert.deepEqual(
+        route.busStops.map((c) => c.platform.name),
+        ["First", "Second", "Third"],
+    )
+    assert.deepEqual(messages(route), ["The route is unchanged"])
+})
+
 // ---------- searching somewhere else, and stopping the search ----------
 
 // The page searches in another worker: what goes there and comes back is copied.
