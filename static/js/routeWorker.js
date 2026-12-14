@@ -4,9 +4,9 @@
 import { searchRoute } from "./engine/route.js"
 
 self.onmessage = (e) => {
-    const { ways, startWayId, stopWayId, collections } = e.data
+    const { ways, startWayId, stopWayId, collections, restrictions } = e.data
     try {
-        self.postMessage({ ok: true, found: searchRoute(ways, startWayId, stopWayId, collections) })
+        self.postMessage({ ok: true, found: searchRoute(ways, startWayId, stopWayId, collections, restrictions) })
     } catch (error) {
         console.error(error)
         self.postMessage({ ok: false, detail: `${error?.name ?? "Error"}: ${error?.message ?? error}` })

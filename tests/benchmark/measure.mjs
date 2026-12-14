@@ -7,11 +7,11 @@ import { buildCalcInput } from "../../static/js/engine/calcInput.js"
 import { createEngine } from "../../static/js/engine/engine.js"
 import { makeRequest } from "../../static/js/engine/net.js"
 import { OpenStreetMap } from "../../static/js/engine/openstreetmap.js"
-import { searchRoute } from "../../static/js/engine/route.js"
+import { MAX_SEARCH_STEPS, searchRoute } from "../../static/js/engine/route.js"
 
-// A search that takes more steps than this is given up: on the search of
-// 2026-12, a minute or so.
-export const STEP_LIMIT = 3_000_000
+// A search that takes more steps than this is given up: where the search
+// gives up by itself, and the page says that the ways are too complex.
+export const STEP_LIMIT = MAX_SEARCH_STEPS
 
 // The same for a search with extra ways selected, of which there are many: a
 // search that needs more than this has got out of hand.
@@ -146,7 +146,9 @@ const compareStopLists = (mapped, found) => {
 //   id, name, pieces, stops: how many member way pieces and member stops
 //   mapped: "ok", or why the way members are not a path (see mappedWalk)
 //   steps, ms, stopped: of the search for the route; stopped when it hit the limit
-//   warnings: { code: how many things the warning names }
+//   warnings: { code: how many things the warnings of that code name }. The
+//             search is given the turn restrictions of the ways, so these
+//             include the restrictions the route breaks (turn_restriction_broken)
 //   and where mapped is "ok", with the search run between the ends of the mapped path:
 //   defaultEnds: the editor picks those ends itself when it loads the relation
 //   path: "same" as mapped, "different", or "limit"
@@ -171,7 +173,7 @@ export const measureRelation = async (relationId, transport, { limit = STEP_LIMI
         count = { steps: 0, limit }
         const started = performance.now()
         try {
-            return searchRoute(searchInput.ways, searchInput.startWayId, searchInput.stopWayId, searchInput.collections, count)
+            return searchRoute(searchInput.ways, searchInput.startWayId, searchInput.stopWayId, searchInput.collections, searchInput.restrictions, count)
         } finally {
             ms = performance.now() - started
         }
@@ -180,7 +182,7 @@ export const measureRelation = async (relationId, transport, { limit = STEP_LIMI
     const query = await engine.call("query", { relationId })
     const relation = await new OpenStreetMap(makeRequest(transport)).getRelation(relationId)
     const calculate = (startWay, stopWay) =>
-        engine.call("calc_route", buildCalcInput({ relationId, ways: query.ways, busStops: query.busStops, startWay, stopWay, tags: query.tags }))
+        engine.call("calc_route", buildCalcInput({ relationId, ways: query.ways, busStops: query.busStops, startWay, stopWay, tags: query.tags, restrictions: query.restrictions }))
 
     const mapped = mappedWalk(query.ways, relation.members)
     const start = mapped.walk ? mapped.walk[0][0] : query.startWay.id
@@ -196,8 +198,9 @@ export const measureRelation = async (relationId, transport, { limit = STEP_LIMI
         steps: count.steps,
         ms: Math.round(ms),
         stopped: Boolean(count.stopped),
-        warnings: Object.fromEntries(route.warnings.map((warning) => [warning.code, warning.extra.length])),
+        warnings: {},
     }
+    for (const warning of route.warnings) result.warnings[warning.code] = (result.warnings[warning.code] ?? 0) + warning.extra.length
     if (mapped.problem) return { ...result, at: { member: mapped.member, way: mapped.way } }
 
     const found = route.ways.map((routeWay) => [routeWay.way.id, !routeWay.reversed_latLngs])
@@ -224,7 +227,7 @@ export const measureRelation = async (relationId, transport, { limit = STEP_LIMI
         const ways = new Map(input.ways)
         for (const way of added) ways.set(way.id, { ...way, member: true })
         const trial = { steps: 0, limit: extraLimit }
-        const path = searchRoute(ways, start, end, input.collections, trial).path
+        const path = searchRoute(ways, start, end, input.collections, input.restrictions, trial).path
         const outcome = trial.stopped ? "limit" : outcomeOf(path, mapped.walk, new Set(added.map((way) => way.id)), end)
         return { outcome, steps: trial.steps }
     }

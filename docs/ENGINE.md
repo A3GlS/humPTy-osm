@@ -7,8 +7,10 @@ places that drive on the left. The original's scientific dependencies
 of the few operations that were used: nearest-neighbour search, assignment, connected components
 and fuzzy name matching.
 
-The route search runs in a worker of its own ([routeWorker.js](../static/js/routeWorker.js)), with
-no time limit. The page's **Cancel** button stops it by ending that worker.
+The route search runs in a worker of its own ([routeWorker.js](../static/js/routeWorker.js)). The
+page's **Cancel** button stops it by ending that worker. On a selection of ways that is too
+tangled to choose between, the search gives up by itself: the route is then the best one it had,
+with the warning `search_stopped`, and cannot be finished.
 
 The engine uses nothing that only a browser has. Besides `fetch()` it relies on a few things that
 browsers and current server runtimes share (`URL`, `AbortSignal.timeout`,
@@ -33,6 +35,7 @@ const route = await engine.call(
         startWay: relation.startWay.id,
         stopWay: relation.stopWay.id,
         tags: relation.tags,
+        restrictions: relation.restrictions,
     }),
 )
 // the other relations of the ways the route splits, which need the network
@@ -68,7 +71,8 @@ it:
 | What is downloaded for a route, the track a tram route runs on, how `oneway` tags are read, merging download cells | [overpass.js](../static/js/engine/overpass.js), [postpass.js](../static/js/engine/postpass.js) |
 | The relation's own stops and platforms, whatever the download found | [memberStops.js](../static/js/engine/memberStops.js) |
 | Pairing stop positions with platforms, and which of them are on the route | [stops.js](../static/js/engine/stops.js) |
-| The path search, turning round, and the order of stops along the path | [route.js](../static/js/engine/route.js), [stopsOnPath.js](../static/js/engine/stopsOnPath.js) |
+| The path search: which paths it looks at, what makes one better than another, turning round, and the order of stops along the path | [route.js](../static/js/engine/route.js), [stopsOnPath.js](../static/js/engine/stopsOnPath.js) |
+| Turn restrictions: which hold for a bus, and how they are read from the download. The route breaks one only to reach its end or a member stop, and then with a warning | [turnRestrictions.js](../static/js/engine/turnRestrictions.js), [route.js](../static/js/engine/route.js) |
 | The member list: its order, stop roles, a stop listed at both ends of a roundtrip, members that were not loaded. The osmChange | [relationBuilder.js](../static/js/engine/relationBuilder.js) |
 | How the ways a route uses are cut for upload | [cutWays.js](../static/js/engine/cutWays.js) |
 | The other relations of a way that is cut | [parentRelations.js](../static/js/engine/parentRelations.js) |

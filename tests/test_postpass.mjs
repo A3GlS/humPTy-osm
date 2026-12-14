@@ -157,7 +157,8 @@ test("a query downloads the current objects", async () => {
 test("Postpass is only asked for ids", async () => {
     await engine.call("query", { relationId: 1 })
     const sent = postpassRequests()
-    assert.equal(sent.length, 3)
+    // roads, stops, stop areas, turn restrictions
+    assert.equal(sent.length, 4)
     for (const { body, headers } of sent) {
         const form = new URLSearchParams(body)
         assert.equal(form.get("options[geojson]"), "false")
@@ -186,8 +187,8 @@ test("downloaded cells are reused when more are added", async () => {
     })
     assert.equal(merged.fetchMerge, true)
     assert.equal(merged.downloadHistory.history.length, 2)
-    // three queries for the new cell, none for the cells downloaded before
-    assert.equal(postpassRequests().length, before + 3)
+    // four queries for the new cell, none for the cells downloaded before
+    assert.equal(postpassRequests().length, before + 4)
 })
 
 test("switching back to Overpass", async () => {

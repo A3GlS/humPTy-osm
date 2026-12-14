@@ -16,10 +16,11 @@ import {
     WARNING_RELATION_NOT_UPDATED,
     WARNING_STOPS_FAR_AWAY,
     WARNING_STOPS_NOT_REACHED,
+    WARNING_TURN_RESTRICTION_AVOIDED,
+    WARNING_TURN_RESTRICTION_BROKEN,
     WARNING_WAYS_AFTER_END,
     WARNING_WAYS_BEFORE_START,
     WARNING_WAYS_NOT_USED,
-    WARNING_WAYS_ONLY_IN_LOOP,
 } from "./engine/codes.js"
 import { refreshMapData } from "./downloadTriggers.js"
 import { onDraftSaveFailure, saveCurrentDraft } from "./draftSaver.js"
@@ -174,7 +175,7 @@ const processRouteWarnings = (data) => {
 
         highestSeverityLevel = Math.max(highestSeverityLevel, severityLevel)
 
-        if (warning.code === WARNING_WAYS_NOT_USED || warning.code === WARNING_WAYS_ONLY_IN_LOOP) {
+        if (warning.code === WARNING_WAYS_NOT_USED) {
             const child = createElementFromHTML(`
             <div class="warning warning-${severityText}">
                 <div class="warning-message">${escapeHtml(warning.message)}</div>
@@ -193,7 +194,7 @@ const processRouteWarnings = (data) => {
 
             child.querySelector("button.secondary").onclick = () => {
                 // deselect all
-                removeMembersList(warning.extra, warning.code === WARNING_WAYS_ONLY_IN_LOOP ? "looped" : "unused")
+                removeMembersList(warning.extra, "unused")
             }
 
             editWarnings.appendChild(child)
@@ -257,6 +258,24 @@ const processRouteWarnings = (data) => {
                 </div>
             </div>`),
             )
+        } else if ((warning.code === WARNING_TURN_RESTRICTION_BROKEN || warning.code === WARNING_TURN_RESTRICTION_AVOIDED) && Number.isSafeInteger(warning.extra[0])) {
+            // where the turn is, and the restriction on OpenStreetMap
+            const url = `https://www.openstreetmap.org/relation/${warning.extra[0]}`
+            const child = createElementFromHTML(`
+            <div class="warning warning-${severityText}">
+                <div class="warning-message">${escapeHtml(warning.message)}</div>
+                <div class="btn-group-vertical ms-2">
+                    <button class="btn primary btn-primary">Show me</button>
+                    <a class="btn secondary btn-outline-primary" href="${url}" target="_blank" rel="noopener">Open</a>
+                </div>
+            </div>`)
+
+            child.querySelector("button.primary").onclick = () => {
+                // show me: the junction
+                if (warning.at) showOnMap(warning.at, 19)
+            }
+
+            editWarnings.appendChild(child)
         } else if (warning.code === WARNING_MEMBERS_NOT_LOADED) {
             // the members, each a link to it on OpenStreetMap with its role
             editWarnings.appendChild(

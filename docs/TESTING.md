@@ -20,6 +20,7 @@ are of these kinds:
 | The engine's methods with a fake network: both download sources, Overpass failover, error messages, finding routes in a box, the upload sequence | `test_engine_api.mjs`, `test_postpass.mjs` |
 | A route on a tiny made-up map: loading, routing, members, roles, warnings and the osmChange. Larger subjects have files of their own, such as how ways are cut, the relation's own members, light rail and the driving side | `test_route.mjs` |
 | The other relations of a way the route splits, on the [test maps](#test-maps) | `test_restrictions.mjs` |
+| Turn restrictions and the route: which hold for a bus, reading them from the download, and what the search and the warnings make of them | `test_turn_restrictions.mjs` |
 | Real routes with [recorded traffic](#recorded-routes), compared with stored results. Skipped without the recordings | `test_parity.mjs` |
 | The [routing benchmark](#the-routing-benchmark)'s own parts, on made-up maps | `test_benchmark.mjs` |
 | Page code that needs no page (`static/js/core/`): the editing session, undo, drafts, the two queues, the list of routes found, text made from OpenStreetMap data | `test_session.mjs` |
@@ -129,9 +130,13 @@ the search should find. For each relation the benchmark measures
   about the relation as about the editor.
 - **Whether the search finds the mapped path**, given the relation's ways and the first and last
   way of that path, and whether the stop members then come out as the relation has them.
+- **Which turn restrictions the route breaks.** The search is given the restrictions that hold
+  for buses on the relation's ways. A route that is mapped through one is still found, with a
+  warning; the summary lists those relations.
 - **How many steps the search takes.** A step is one path the search looks at. Steps are the same
   on every computer, unlike seconds. A search is given up at a limit (`--limit`, and
-  `--extra-limit` for the searches below), which the search of the page does not have.
+  `--extra-limit` for the searches below). Without `--limit` it is the limit at which the page's
+  search gives up, with a warning; the searches below are many, and get a lower one.
 - **What an extra way does**, as in the middle of an edit, when more ways are selected than the
   route has. Each way that is not on the route and joins two of its junctions is added to the
   selection, one at a time and then all at once. The path can stay as it was, with the way

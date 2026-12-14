@@ -145,6 +145,11 @@ export const summarize = ({ limit, extraLimit, results }) => {
         if (many.length > 0) out.push(`  Over 100,000: ${many.map((result) => `${result.id} (${number(result.steps)}, ${(result.ms / 1000).toFixed(1)} s)`).join(", ")}`)
     }
 
+    const breaking = measured.filter((result) => result.warnings?.turn_restriction_broken)
+    const keptOut = measured.filter((result) => result.warnings?.turn_restriction_avoided)
+    if (breaking.length > 0) out.push(`\nThe route breaks a turn restriction in ${breaking.length} relation(s): ${ids(breaking)}`)
+    if (keptOut.length > 0) out.push(`${breaking.length > 0 ? "" : "\n"}A turn restriction is in the way of an unused way in ${keptOut.length} relation(s): ${ids(keptOut)}`)
+
     const one = new Map()
     for (const result of withExtra) for (const [outcome, count] of Object.entries(result.extra.one)) one.set(outcome, (one.get(outcome) ?? 0) + count)
     const searches = [...one.values()].reduce((sum, count) => sum + count, 0)
@@ -182,6 +187,7 @@ export const compare = (first, second) => {
         } else {
             differ("way members", a.mapped, b.mapped)
             differ("path", a.path, b.path)
+            differ("turn restrictions broken", a.warnings?.turn_restriction_broken, b.warnings?.turn_restriction_broken)
             // what is only measured where the path is the same as mapped
             if (a.path === "same" && b.path === "same") {
                 differ("stop members", a.stopList, b.stopList)

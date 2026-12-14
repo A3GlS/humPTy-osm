@@ -132,7 +132,7 @@ test("measuring a relation that is mapped as it is driven", async () => {
             pieces: 3,
             stops: 2,
             mapped: "ok",
-            steps: 4,
+            steps: 3,
             ms: 0,
             stopped: false,
             // the stops get the roles of a first and a last stop: not what the relation has
@@ -190,14 +190,14 @@ test("a search is given up at the step limit, with the best path it has by then"
     const ways = new Map(Object.values(query.ways).filter((way) => way.member).map((way) => [way.id, way]))
     const whole = searchRoute(ways, "10", "12", [])
     const count = { steps: 0, limit: 2 }
-    const cut = searchRoute(ways, "10", "12", [], count)
+    const cut = searchRoute(ways, "10", "12", [], [], count)
     assert.deepEqual(whole.path, [["10", true], ["11", true], ["12", true]])
     // which paths it had looked at by then is for the search to decide
     assert.ok(cut.path.length < whole.path.length)
     assert.deepEqual(count, { steps: 3, limit: 2, stopped: true })
     const counted = { steps: 0 }
-    assert.deepEqual(searchRoute(ways, "10", "12", [], counted), whole)
-    assert.deepEqual(counted, { steps: 4 })
+    assert.deepEqual(searchRoute(ways, "10", "12", [], [], counted), whole)
+    assert.deepEqual(counted, { steps: 3 })
 })
 
 test("comparing two runs lists the relations that differ", () => {

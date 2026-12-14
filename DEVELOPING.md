@@ -88,13 +88,18 @@ one. They follow these lines:
   round on it. The other relations of a cut way are updated when they are of a kind the engine
   knows, and the upload is refused when they are not. Damage that is already in OpenStreetMap is
   left for the mapper to tidy in another editor.
+- **A route a bus would drive.** A way is driven twice in the same direction only to serve a
+  stop, not to take in a way that was selected: such a way is reported as unused. Turn
+  restrictions that hold for buses are read with the map. The route breaks one only to reach its
+  end or a member stop, and says so in a warning.
 - **More kinds of route.** Left-hand traffic, `oneway=-1` and the direction tags of tram track,
   turning circles driven out and back, roundtrips that start at one stop and end at another, and
   tram routes that run over light rail track.
 - **More help while editing.** Routes can be [found on the map](docs/ENGINE.md#finding-routes-in-view),
   changes are kept as a draft in the browser, there is undo and redo, the age of the data is
-  shown, a stop can be made entry only or exit only, and the route search has no time limit and
-  can be cancelled.
+  shown, a stop can be made entry only or exit only, and the route search can be cancelled. It
+  takes as long as it needs for a route with some ways too many. A selection that is too tangled
+  to search gets a warning that says so, and cannot be finished.
 
 What the engine does in each case is described in the code, next to the code that does it;
 [docs/ENGINE.md](docs/ENGINE.md#where-the-rules-are-written-down) says which file has what.

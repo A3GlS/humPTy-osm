@@ -5,7 +5,7 @@ import { test } from "node:test"
 import { createEngine } from "../static/js/engine/engine.js"
 import { onewayOf } from "../static/js/engine/overpass.js"
 import { buildMembers } from "../static/js/engine/relationBuilder.js"
-import { angleBetweenWays, searchRoute, selectBest } from "../static/js/engine/route.js"
+import { angleBetweenWays, cannotBeat, searchRoute, selectBest } from "../static/js/engine/route.js"
 import { parseXml } from "../static/js/engine/xml.js"
 import { calcInput } from "./parity/scenarios.mjs"
 import { ROUTE_TAGS, makeWorld } from "./support/world.mjs"
@@ -190,6 +190,85 @@ test("a search that fails is reported as it is, not as stopped", async () => {
     })
 
     await assert.rejects(engine.call("calc_route", calcInput(1, query), { signal: new AbortController().signal }), /could not be started/)
+})
+
+// ---------- how long the search takes ----------
+
+const memberWays = (query) => new Map(Object.values(query.ways).filter((way) => way.member).map((way) => [way.id, way]))
+
+test("selected ways that do not lead to the end way do not make the search longer", async () => {
+    const steps = async (definition) => {
+        const { query } = await load(definition)
+        const count = { steps: 0 }
+        const found = searchRoute(memberWays(query), "10", "12", query.busStopCollections ?? [], [], count)
+        assert.deepEqual(found.path, [["10", true], ["11", true], ["12", true]])
+        assert.equal(found.stopped, false)
+        return count.steps
+    }
+
+    // both side streets, and streets off one of them: all dead ends
+    const definition = street()
+    Object.assign(definition.nodes, { 20: at(1, -1), 21: at(1, -2), 22: at(3, -1) })
+    Object.assign(definition.ways, {
+        20: { nodes: [7, 20], tags: ROAD },
+        21: { nodes: [20, 21], tags: ROAD },
+        22: { nodes: [7, 22], tags: ROAD },
+    })
+    for (const id of [13, 14, 20, 21, 22]) definition.relations[1].members.push(["way", id, ""])
+
+    assert.equal(await steps(definition), await steps(street()))
+})
+
+test("a path is not followed when nothing it leads to can be better than the best one", () => {
+    // the best path so far: both stops, no restriction broken, 900 m of the
+    // 1000 m of ways covered, 50 m of them driven twice
+    const best = { stopsCount: 1, almostStopsCount: 1, broken: 0, completeLength: 900, drivenAgain: 50 }
+    const within = { stops: 2, length: 1000 }
+
+    // it can still cover the 100 m that the best path leaves out
+    assert.equal(cannotBeat(best, within, 0, 0), false)
+    assert.equal(cannotBeat(best, within, 0, 150), false)
+    // having driven 151 m again, it cannot make up for that
+    assert.equal(cannotBeat(best, within, 0, 151), true)
+    // nor for a restriction it has broken, however little it drives again
+    assert.equal(cannotBeat(best, within, 1, 0), true)
+    // one that has broken fewer than the best path is followed
+    assert.equal(cannotBeat({ ...best, broken: 2 }, within, 1, 500), false)
+    // and so is any path while there is a stop that the best path does not pass
+    assert.equal(cannotBeat(best, { stops: 3, length: 1000 }, 1, 500), false)
+})
+
+test("a search that gives up says so, and the route cannot be finished", async () => {
+    const definition = street()
+    const { engine, query } = await load(definition)
+
+    // the search itself, with a limit of two paths
+    const count = { steps: 0, limit: 2 }
+    const cut = searchRoute(memberWays(query), "10", "12", [], [], count)
+    assert.equal(cut.stopped, true)
+    assert.equal(count.stopped, true)
+
+    // the engine, with a search that gave up
+    const gaveUp = createEngine({
+        transport: makeWorld(definition).transport,
+        routeSearch: async (input) => ({ ...searchElsewhere(input), stopped: true }),
+    })
+    const route = await gaveUp.call("calc_route", calcInput(1, query))
+    assert.deepEqual(wayIds(route), ["10", "11", "12"])
+    assert.deepEqual(
+        route.warnings.map((w) => w.code),
+        ["unchanged", "search_stopped"],
+    )
+    assert.deepEqual(route.warnings[1], {
+        severity: 1,
+        code: "search_stopped",
+        message: "The selected ways are too complex: the search for the route was stopped, and this may not be the best route. Unselect ways that the route does not take.",
+        extra: [],
+    })
+
+    // a search that came to its end: nothing to say
+    const whole = await engine.call("calc_route", calcInput(1, query))
+    assert.ok(!whole.warnings.some((w) => w.code === "search_stopped"))
 })
 
 test("ways drawn against the direction of travel are used in reverse", async () => {
@@ -479,26 +558,27 @@ const divided = (north) => ({
     },
 })
 
-test("a way that the route only takes in by going round a loop is reported, as low when the loop is short", async () => {
+// A bus does not go round the divided part and along it again, only to take in
+// the other carriageway (https://github.com/watmildon/humPTy-osm/issues/11).
+test("a way that the route could only take in by going round a loop is not driven, and is reported as unused", async () => {
     const { engine, query } = await load(divided(0.5))
     const route = await engine.call("calc_route", calcInput(1, query))
 
-    // round the divided part and along it again, to take in the other carriageway
-    assert.deepEqual(wayIds(route), ["10", "11", "15", "11", "12"])
-    assert.deepEqual(route.warnings[0], { severity: 0, code: "ways_only_in_loop", message: "Some ways are only used in a loop", extra: ["15"] })
+    assert.deepEqual(wayIds(route), ["10", "11", "12"])
+    assert.deepEqual(route.warnings[0], { severity: 1, code: "ways_not_used", message: "Some ways are not used", extra: ["15"] })
 
-    // without it, no loop
+    // without it, nothing to report
     const fixed = await engine.call("calc_route", calcInput(1, query, { deselect: new Set(["15"]) }))
     assert.deepEqual(wayIds(fixed), ["10", "11", "12"])
-    assert.ok(!fixed.warnings.some((w) => w.code === "ways_only_in_loop"))
+    assert.ok(!fixed.warnings.some((w) => w.code === "ways_not_used"))
 })
 
-test("a long loop to take in a way is a high warning", async () => {
+test("the same for a long loop", async () => {
     const { engine, query } = await load(divided(3))
     const route = await engine.call("calc_route", calcInput(1, query))
 
-    assert.deepEqual(wayIds(route), ["10", "11", "15", "11", "12"])
-    const warning = route.warnings.find((w) => w.code === "ways_only_in_loop")
+    assert.deepEqual(wayIds(route), ["10", "11", "12"])
+    const warning = route.warnings.find((w) => w.code === "ways_not_used")
     assert.equal(warning.severity, 1)
     assert.deepEqual(warning.extra, ["15"])
 })
@@ -525,8 +605,8 @@ test("a stop by the loop that is not a member does not count", async () => {
     const { engine, query } = await load(definition)
     const route = await engine.call("calc_route", calcInput(1, query))
 
-    assert.deepEqual(wayIds(route), ["10", "11", "15", "11", "12"])
-    assert.deepEqual(route.warnings.find((w) => w.code === "ways_only_in_loop")?.extra, ["15"])
+    assert.deepEqual(wayIds(route), ["10", "11", "12"])
+    assert.deepEqual(route.warnings.find((w) => w.code === "ways_not_used")?.extra, ["15"])
 })
 
 test("a stop the route does not pass is reported", async () => {

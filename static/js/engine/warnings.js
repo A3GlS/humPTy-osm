@@ -9,14 +9,16 @@ import {
     WARNING_NOT_ROUNDTRIP,
     WARNING_RELATION_INVALID,
     WARNING_RELATION_NOT_UPDATED,
+    WARNING_SEARCH_STOPPED,
     WARNING_STOPS_FAR_AWAY,
     WARNING_STOPS_NOT_REACHED,
     WARNING_TOO_FEW_STOPS,
+    WARNING_TURN_RESTRICTION_AVOIDED,
+    WARNING_TURN_RESTRICTION_BROKEN,
     WARNING_UNCHANGED,
     WARNING_WAYS_AFTER_END,
     WARNING_WAYS_BEFORE_START,
     WARNING_WAYS_NOT_USED,
-    WARNING_WAYS_ONLY_IN_LOOP,
 } from "./codes.js"
 import { latLngKey } from "./geo.js"
 import { relationLabel } from "./parentRelations.js"
@@ -32,51 +34,76 @@ const FAR_AWAY_THRESHOLD = 120 // meters
 // be taken as going on past the end (or leading up to the start).
 const NEAR_ROUTE_END = 500 // meters
 
-// A loop that takes in ways the route uses nowhere else is a low warning up
-// to this long, and a high one beyond.
-const SMALL_LOOP = 300 // meters
-
 const warning = (severity, code, message, extra = []) => ({ severity, code, message, extra })
 
-// The route searched for takes in as many member ways as it can. Where a
-// member can only be driven against the route, as the other carriageway of a
-// divided road, the route goes round: along the way, back along that member,
-// and along the way again. A bus drives a way twice in the same direction
-// only on a lap: into a transit centre and out again, or round a loop at the
-// end of the line. A lap has stops on it; a loop that only takes in a member
-// has none. So a loop counts when no member stop is by a way driven between
-// the two drives of the way (the way itself does not count: on a divided road
-// it is the right carriageway, and has stops of its own).
-// ways: Map of id -> way, the members; collections: the member stops.
-// -> { wayIds: the ways only driven in such loops, longest: the longest loop in meters }
-const loopsForWays = (route, ways, collections) => {
-    // the way each stop is by, as the route search takes it
-    const stopWayIds = new Set(sortStopsOnPath(collections, [...ways.values()]).map((entry) => entry.neighborId))
-
-    const keys = route.ways.map((routeWay) => `${routeWay.way.id}:${routeWay.reversed_latLngs ? "-" : "+"}`)
-    const uses = new Map()
-    for (const routeWay of route.ways) uses.set(routeWay.way.id, (uses.get(routeWay.way.id) ?? 0) + 1)
-
-    const wayIds = new Set()
-    let longest = 0
-    const lastSeen = new Map()
-    for (const [j, key] of keys.entries()) {
-        const i = lastSeen.get(key)
-        lastSeen.set(key, j)
-        if (i === undefined) continue
-
-        // the loop: from the first drive along the way up to the second
-        const loop = route.ways.slice(i, j)
-        const inLoop = new Map()
-        for (const routeWay of loop) inLoop.set(routeWay.way.id, (inLoop.get(routeWay.way.id) ?? 0) + 1)
-        const onlyHere = [...inLoop].filter(([id, count]) => uses.get(id) === count && id !== route.ways[j].way.id).map(([id]) => id)
-        if (onlyHere.length === 0) continue
-        if (route.ways.slice(i + 1, j).some((routeWay) => stopWayIds.has(routeWay.way.id))) continue
-
-        for (const id of onlyHere) wayIds.add(id)
-        longest = Math.max(longest, loop.reduce((sum, routeWay) => sum + (routeWay.way.length ?? 0), 0))
+// What the turn restrictions have to do with the route.
+//
+// Broken: the route makes a turn that a restriction does not allow. The
+// search does that only to reach the end or a member stop (see route.js).
+//
+// Avoided: a restriction is why a member way is not used. The route drives
+// the restriction's from way (and its via ways) as the restriction has them,
+// and the turn that is not allowed leads onto an unused member way: the to
+// way of a "no" restriction, or any other way at the via node of an "only"
+// restriction. Whether the route would take that way otherwise is not known;
+// it is said as what the restriction does, next to the warning about the way.
+//
+// ways: Map of id -> way, the members; unusedWayIds: the members not on the route.
+// -> warnings, one for each restriction, with `ways` (the ways the route
+// turns into, or is kept from) and `at` (where the from way ends: the turn)
+const turnRestrictionWarnings = (route, ways, unusedWayIds, { restrictions = [], broken = [] }) => {
+    const valueOf = new Map(restrictions.map((restriction) => [restriction.id, restriction.value]))
+    const named = (id) => (valueOf.has(id) ? `${id} (${valueOf.get(id)})` : String(id))
+    // where the from way of the restriction ends
+    const turnAt = (id) => {
+        const from = restrictions.find((restriction) => restriction.id === id && ways.has(restriction.from[0]))?.from
+        return from ? (from[1] ? ways.get(from[0]).latLngs.at(-1) : ways.get(from[0]).latLngs[0]) : null
     }
-    return { wayIds: [...wayIds], longest }
+    const collect = (byId, id, wayIds) => {
+        if (!byId.has(id)) byId.set(id, [])
+        for (const wayId of wayIds) if (!byId.get(id).includes(wayId)) byId.get(id).push(wayId)
+    }
+
+    const brokenWays = new Map()
+    for (const [id, wayId] of broken) collect(brokenWays, id, [wayId])
+
+    const unused = new Set(unusedWayIds)
+    const stepKey = ([wayId, forward]) => `${wayId}:${forward ? "+" : "-"}`
+    const driven = route.ways.map((routeWay) => stepKey([routeWay.way.id, !routeWay.reversed_latLngs]))
+    const drives = (steps) => {
+        const keys = steps.map(stepKey)
+        return driven.some((_, i) => keys.every((key, j) => driven[i + j] === key))
+    }
+    // whether the way can be entered at the point
+    const entersAt = (way, point) =>
+        (latLngKey(way.latLngs[0]) === point && way.oneway !== -1) || (latLngKey(way.latLngs.at(-1)) === point && way.oneway !== 1)
+
+    const avoidedWays = new Map()
+    for (const { id, kind, from, via, to } of restrictions) {
+        if (brokenWays.has(id) || !drives([from, ...via])) continue
+        if (kind === "no") {
+            const way = ways.get(to[0])
+            if (way && unused.has(way.id) && way.oneway !== (to[1] ? -1 : 1)) collect(avoidedWays, id, [way.id])
+        } else if (via.length === 0) {
+            const fromWay = ways.get(from[0])
+            const point = latLngKey(turnAt(id))
+            const others = fromWay.connectedTo.filter((wayId) => wayId !== to[0] && unused.has(wayId) && entersAt(ways.get(wayId), point))
+            if (others.length > 0) collect(avoidedWays, id, others)
+        }
+    }
+
+    return [
+        ...[...brokenWays].map(([id, wayIds]) => ({
+            ...warning(SEVERITY_LOW, WARNING_TURN_RESTRICTION_BROKEN, `The route makes a turn that turn restriction ${named(id)} does not allow`, [id]),
+            ways: wayIds,
+            at: turnAt(id),
+        })),
+        ...[...avoidedWays].map(([id, wayIds]) => ({
+            ...warning(SEVERITY_LOW, WARNING_TURN_RESTRICTION_AVOIDED, `Turn restriction ${named(id)} does not allow the turn onto a way that is not used`, [id]),
+            ways: wayIds,
+            at: turnAt(id),
+        })),
+    ]
 }
 
 // Unused ways that go on from where the route ends, or lead up to where it
@@ -193,11 +220,23 @@ const misplacedEnds = (route, ways, unusedWayIds, endWayId) => {
 // ways: Map of id -> way (the members); collections: the member stops;
 // relationMembers: the relation's current members; hiddenMembers: those of
 // them that were not loaded (see relationBuilder.keepHiddenMembers).
-export const checkForIssues = (route, ways, endWayId, collections, relationMembers, hiddenMembers = []) => {
+// search: { restrictions: the turn restrictions the search was given, broken:
+// those the path breaks, stopped: whether it gave up, both as
+// route.searchRoute gives them }
+export const checkForIssues = (route, ways, endWayId, collections, relationMembers, hiddenMembers = [], search = {}) => {
     const warnings = []
+    if (search.stopped)
+        warnings.push(
+            warning(
+                SEVERITY_HIGH,
+                WARNING_SEARCH_STOPPED,
+                "The selected ways are too complex: the search for the route was stopped, and this may not be the best route. Unselect ways that the route does not take.",
+            ),
+        )
     const routeWayIds = new Set(route.ways.map((routeWay) => routeWay.way.id))
 
     let unusedWayIds = [...ways.keys()].filter((id) => !routeWayIds.has(id))
+    warnings.push(...turnRestrictionWarnings(route, ways, unusedWayIds, search))
 
     // Ways that the route would take if it ended (or started) elsewhere are
     // said so, and not listed as unused: "Deselect all" would throw them away.
@@ -207,17 +246,6 @@ export const checkForIssues = (route, ways, endWayId, collections, relationMembe
     }
 
     if (unusedWayIds.length > 0) warnings.push(warning(SEVERITY_HIGH, WARNING_WAYS_NOT_USED, "Some ways are not used", unusedWayIds))
-
-    const loops = loopsForWays(route, ways, collections)
-    if (loops.wayIds.length > 0)
-        warnings.push(
-            warning(
-                loops.longest <= SMALL_LOOP ? SEVERITY_LOW : SEVERITY_HIGH,
-                WARNING_WAYS_ONLY_IN_LOOP,
-                "Some ways are only used in a loop",
-                loops.wayIds,
-            ),
-        )
 
     if (!routeWayIds.has(endWayId)) warnings.push(warning(SEVERITY_HIGH, WARNING_END_NOT_REACHED, "The stop point is not reached"))
 

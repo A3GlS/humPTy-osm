@@ -16,10 +16,6 @@ export const WARNING_WAYS_NOT_USED = "ways_not_used" // extra: the ids of the wa
 // end (or start), then the other ways of that group.
 export const WARNING_WAYS_AFTER_END = "ways_after_end"
 export const WARNING_WAYS_BEFORE_START = "ways_before_start"
-// The route goes round a loop and drives a way again the same way, only to
-// take in ways it uses nowhere else: a one-way street against the route, say.
-// Low for a short loop, high for a long one. extra: those ways.
-export const WARNING_WAYS_ONLY_IN_LOOP = "ways_only_in_loop"
 export const WARNING_END_NOT_REACHED = "end_not_reached"
 export const WARNING_STOPS_FAR_AWAY = "stops_far_away" // extra: the ids of the stops
 export const WARNING_STOPS_NOT_REACHED = "stops_not_reached" // extra: the ids of the stops
@@ -41,6 +37,24 @@ export const WARNING_RELATION_INVALID = "relation_invalid"
 // It is of a kind, or in a shape, that this editor does not update: the user
 // has to change it in another editor.
 export const WARNING_RELATION_NOT_UPDATED = "relation_not_updated"
+
+// The route makes a turn that a turn restriction does not allow its vehicles
+// (see turnRestrictions.js). It does so only to reach its end or a member
+// stop. Low: the route may be right and the restriction wrong, or missing its
+// exception for buses. One warning for each restriction; extra: [the
+// relation's id]; ways: the ids of the ways the route turns into against it;
+// at: where the turn is, [lat, lng].
+export const WARNING_TURN_RESTRICTION_BROKEN = "turn_restriction_broken"
+// A turn restriction is why member ways are not used: the route drives up to
+// the turn, and the turn onto them is not allowed. Low: it explains ways that
+// another warning reports. One warning for each restriction; extra: [the
+// relation's id]; ways: the ids of those ways; at: where the turn is.
+export const WARNING_TURN_RESTRICTION_AVOIDED = "turn_restriction_avoided"
+
+// The ways are too many to choose between: the search for the route gave up
+// (see route.MAX_SEARCH_STEPS). The route is the best one it had by then,
+// which may not be the best there is. High: fewer ways have to be selected.
+export const WARNING_SEARCH_STOPPED = "search_stopped"
 
 // The `code` of an error, where there is something particular to do about it.
 // Other errors have none.

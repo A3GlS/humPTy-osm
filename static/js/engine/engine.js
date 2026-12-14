@@ -140,10 +140,10 @@ export const describeError = (error) => {
 }
 
 // The search for the route, right here. It cannot be stopped while it runs.
-const searchHere = ({ ways, startWayId, stopWayId, collections }) => searchRoute(ways, startWayId, stopWayId, collections)
+const searchHere = ({ ways, startWayId, stopWayId, collections, restrictions }) => searchRoute(ways, startWayId, stopWayId, collections, restrictions)
 
 // transport: see net.js (default: fetch). log: receives progress messages.
-// routeSearch: ({ ways, startWayId, stopWayId, collections }, signal) -> what
+// routeSearch: ({ ways, startWayId, stopWayId, collections, restrictions }, signal) -> what
 // searchRoute returns (see route.js), or a promise of it. For running the
 // search somewhere it can be stopped; it should reject once the signal aborts.
 export const createEngine = ({ transport = fetchTransport, log = () => {}, routeSearch = searchHere } = {}) => {
@@ -248,6 +248,9 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
             stopWay: stopWay,
             ways: Object.fromEntries(data.ways),
             busStops: addUnplacedMembers(assignMembers(data.stopCollections, relation), relation),
+            // the turn restrictions that hold for the route's vehicles, on the
+            // loaded ways (see turnRestrictions.js)
+            restrictions: data.restrictions,
             // lets the page warn about stale data
             overpassTimestamp: source().lastTimestamp,
             dataSource: source().name,
@@ -258,10 +261,13 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
     }
 
     // Calculates the route through the member ways:
-    // { relationId, startWay, stopWay, ways: { id: way }, busStops: [collection], tags, loaded }
+    // { relationId, startWay, stopWay, ways: { id: way }, busStops: [collection], tags, loaded, restrictions }
     // ways holds the members and the other pieces of their ways; busStops the
     // member stops, with the user's entry and exit choices; loaded, what was
-    // loaded at all (all as calcInput.js builds them). Members of the relation
+    // loaded at all; restrictions, the turn restrictions of the member ways,
+    // as query gave them (all as calcInput.js builds them). The route breaks
+    // a turn restriction only to reach its end or a member stop, and then
+    // comes with a warning. Members of the relation
     // that were not loaded are kept as they are, where they are (see
     // relationBuilder.keepHiddenMembers). Returns the route, with members and warnings. The other
     // relations of the ways it splits (relationBuilder.findSplitWays) are not
@@ -311,6 +317,9 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
         const inPairs = new Set(model.busStops.filter((c) => c.platform && c.stop).flatMap((c) => [typedId(c.platform), typedId(c.stop)]))
         const collections = model.busStops.filter((c) => (c.platform && c.stop) || !(c.platform ?? c.stop) || !inPairs.has(typedId(c.platform ?? c.stop)))
 
+        // without them (a caller from before they were there): none
+        const restrictions = model.restrictions ?? []
+
         const relationMembers = getRelationMembers(await osm.getRelation(relationId))
 
         // The members that were not loaded, as a stop or as a way to drive
@@ -327,7 +336,7 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
 
         let found
         try {
-            found = await timed("Searching for the route", async () => routeSearch({ ways: members, startWayId, stopWayId, collections }, signal))
+            found = await timed("Searching for the route", async () => routeSearch({ ways: members, startWayId, stopWayId, collections, restrictions }, signal))
         } catch (error) {
             stopIfCancelled()
             throw error
@@ -352,7 +361,11 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
         })
         // the hidden members take no part in the rules for the others
         route.members = keepHiddenMembers(buildMembers(route, shownMembers, { firstWayStopIds: stopsOnFirstWay(found), collections }), relationMembers, isHidden)
-        route.warnings = checkForIssues(route, members, stopWayId, collections, relationMembers, hiddenMembers)
+        route.warnings = checkForIssues(route, members, stopWayId, collections, relationMembers, hiddenMembers, {
+            restrictions,
+            broken: found.brokenRestrictions ?? [],
+            stopped: found.stopped === true,
+        })
         return route
     }
 

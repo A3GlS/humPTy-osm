@@ -63,6 +63,8 @@ export const createSession = () => {
     let stops = null // [collection], see stops.js
     let startWay = null
     let stopWay = null
+    // the turn restrictions on the loaded ways (see engine/turnRestrictions.js)
+    let restrictions = []
 
     // which map cells were downloaded, and which to download when a way is added
     let downloadHistory = null
@@ -242,6 +244,9 @@ export const createSession = () => {
             if (members) setStopMembers(stops, members)
             if (choices) setEntryExitChoices(stops, choices, members ?? [])
 
+            // map data, as the ways are: every result has all of them
+            restrictions = data.restrictions ?? []
+
             downloadHistory = data.downloadHistory
             downloadTriggers = data.downloadTriggers
 
@@ -261,6 +266,7 @@ export const createSession = () => {
             stops = null
             startWay = null
             stopWay = null
+            restrictions = []
             downloadHistory = null
             downloadTriggers = null
             history.clear()
@@ -301,7 +307,7 @@ export const createSession = () => {
         // when there is nothing to calculate from.
         calcInput() {
             if (!startWay || !stopWay || !ways || !stops) return null
-            return buildCalcInput({ relationId, ways, busStops: stops, startWay: startWay.id, stopWay: stopWay.id, tags })
+            return buildCalcInput({ relationId, ways, busStops: stops, startWay: startWay.id, stopWay: stopWay.id, tags, restrictions })
         },
 
         // The result of a calculation asked for at the given revision: the

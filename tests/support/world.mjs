@@ -15,10 +15,12 @@
 //   const engine = createEngine({ transport: world.transport })
 //
 // A download for a tram route gets the ways whose railway value the request
-// asks for, in place of the roads.
+// asks for, in place of the roads. One that asks for turn restrictions gets
+// the relations of a restriction type that have one of the ways as a member.
 //
 // It answers Postpass at POSTPASS_URL too, roughly: every road and every
-// tagged stop, wherever it is, and no stop areas. The engine filters what it
+// tagged stop, wherever it is, no stop areas, and every relation of
+// type=restriction with a road among its members. The engine filters what it
 // is given again, as it does with the real server's answers.
 //   await engine.call("configure", { usePostpass: true, postpassUrl: POSTPASS_URL })
 import { buildXml } from "../../static/js/engine/xml.js"
@@ -136,13 +138,26 @@ export const makeWorld = ({ nodes, nodeTags = {}, ways, relations }) => {
         const turningCircles = tagged.filter((n) => n.tags.highway === "turning_circle" && roadBoxes.some((box) => inBox([n.lat, n.lon], box)))
         const stops = tagged.filter((n) => n.tags.public_transport && n.tags.name)
         const elements = [...foundWays, count, ...wayNodes, count, ...turningCircles, count, ...stops, count, count, count, count]
+        // the turn restrictions of those ways, where the query asks for them
+        if (query.includes('rel(bw)[type~"^restriction"]->.t;')) {
+            const found = new Set(foundWays.map((way) => way.id))
+            const restrictions = Object.keys(relations).filter(
+                (id) => (relations[id].tags.type ?? "").startsWith("restriction") && relations[id].members.some(([type, ref]) => type === "way" && found.has(ref)),
+            )
+            elements.push(...restrictions.map((id) => ({ ...relationJson(id), version: undefined })), count)
+        }
         return JSON.stringify({ osm3s: { timestamp_osm_base: "2026-01-01T00:00:00Z" }, elements })
     }
 
     const postpass = (sql) => {
         let result = []
-        if (sql.includes("planet_osm_rels")) result = []
-        else if (sql.includes("postpass_line")) {
+        if (sql.includes("planet_osm_rels")) {
+            // the turn restrictions of the roads; of the other relations, none
+            if (sql.includes('{"type":"restriction"}'))
+                result = Object.keys(relations)
+                    .filter((id) => relations[id].tags.type === "restriction" && relations[id].members.some(([type, ref]) => type === "way" && ways[ref]?.tags.highway))
+                    .map((id) => ({ osm_id: Number(id) }))
+        } else if (sql.includes("postpass_line")) {
             // roads, or the track of the kinds the request asks for
             const track = [...sql.matchAll(/"railway":"([^"]+)"/g)].map((m) => m[1])
             result = Object.entries(ways)

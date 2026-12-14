@@ -13,6 +13,8 @@
 //   or railway objects. One with no such node or way inside the downloaded area
 //   is not found.
 // - Roads mapped as areas are not looked up; isRoutable() rejects them anyway.
+// - Turn restrictions are found by type=restriction. Those with the old
+//   type=restriction:bus and the like are not found.
 import { DEFAULT_POSTPASS_API_INTERPRETER } from "./config.js"
 import { ApiError, HttpStatusError } from "./errors.js"
 import { center } from "./geo.js"
@@ -122,6 +124,20 @@ export const buildStopAreasSql = (cellBbsExpanded) => {
         ).join(" UNION ALL ")
     )
 }
+
+// The most turn restrictions one query returns (see STOP_AREA_LIMIT).
+export const RESTRICTIONS_LIMIT = 1000
+
+// Ids of the turn restrictions with a road in the area among their members
+// (see turnRestrictions.js). They have no geometry in the database either,
+// and are found through their ways, in the form that the stop areas are.
+export const buildRestrictionsSql = (cellBbs) =>
+    "WITH c AS (SELECT osm_id FROM postpass_line" +
+    ` WHERE osm_type='W' AND tags ? 'highway' AND ${sqlArea(cellBbs)}) ` +
+    "SELECT id AS osm_id FROM planet_osm_rels" +
+    " WHERE planet_osm_member_ids(members,'W'::character(1)) && (SELECT array_agg(osm_id) FROM c)" +
+    ` AND tags @> '{"type":"restriction"}'` +
+    ` LIMIT ${RESTRICTIONS_LIMIT}`
 
 // The most routes, and the most route masters, one search returns.
 export const ROUTES_LIMIT = 1000
@@ -260,33 +276,50 @@ export class Postpass extends Overpass {
         return this.postpassCellsCache.get(key, () => this._downloadCellsNow(cellBbs, cellBbsExpanded, routeType))
     }
 
-    // Ids of the stop areas with a member in the boxes. When the answer may
-    // have been cut off by the limit of the query, the boxes are asked for in
-    // two parts, and so on.
-    async _stopAreaIds(bbs) {
+    // Ids of relations found through their members in the boxes.
+    // search: (boxes) -> { ids: Set, cutOff }, one query; cutOff says that the
+    // limit of the query may have cut the answer off. Then the boxes are asked
+    // for in two parts, and so on. what: the relations, for the log.
+    async _idsInBoxes(bbs, search, what) {
         if (bbs.length > STOP_AREA_BOXES) {
             const ids = new Set()
             for (let i = 0; i < bbs.length; i += STOP_AREA_BOXES)
-                for (const id of await this._stopAreaIds(bbs.slice(i, i + STOP_AREA_BOXES))) ids.add(id)
+                for (const id of await this._idsInBoxes(bbs.slice(i, i + STOP_AREA_BOXES), search, what)) ids.add(id)
             return ids
         }
 
-        const rows = await this._sql(buildStopAreasSql(bbs))
-        const ids = new Set(rows.map((row) => row.osm_id))
-
-        const cutOff = STOP_AREA_MEMBER_TYPES.some((type) => rows.filter((row) => row.via === type).length >= STOP_AREA_LIMIT)
+        const { ids, cutOff } = await search(bbs)
         if (!cutOff) return ids
 
         let parts
         if (bbs.length > 1) parts = [bbs.slice(0, Math.ceil(bbs.length / 2)), bbs.slice(Math.ceil(bbs.length / 2))]
         else if (Math.max(bbs[0].maxlon - bbs[0].minlon, bbs[0].maxlat - bbs[0].minlat) > SMALLEST_BOX) parts = halveBox(bbs[0]).map((bb) => [bb])
         else {
-            this.log(`[POSTPASS] More than ${STOP_AREA_LIMIT} stop areas in one small box, some are left out`)
+            this.log(`[POSTPASS] More ${what} in one small box than a query returns, some are left out`)
             return ids
         }
 
-        for (const part of parts) for (const id of await this._stopAreaIds(part)) ids.add(id)
+        for (const part of parts) for (const id of await this._idsInBoxes(part, search, what)) ids.add(id)
         return ids
+    }
+
+    // Ids of the stop areas with a member in the boxes.
+    _stopAreaIds(bbs) {
+        const search = async (boxes) => {
+            const rows = await this._sql(buildStopAreasSql(boxes))
+            const cutOff = STOP_AREA_MEMBER_TYPES.some((type) => rows.filter((row) => row.via === type).length >= STOP_AREA_LIMIT)
+            return { ids: new Set(rows.map((row) => row.osm_id)), cutOff }
+        }
+        return this._idsInBoxes(bbs, search, "stop areas")
+    }
+
+    // Ids of the turn restrictions of the roads in the boxes.
+    _restrictionIds(bbs) {
+        const search = async (boxes) => {
+            const rows = await this._sql(buildRestrictionsSql(boxes))
+            return { ids: new Set(rows.map((row) => row.osm_id)), cutOff: rows.length >= RESTRICTIONS_LIMIT }
+        }
+        return this._idsInBoxes(bbs, search, "turn restrictions")
     }
 
     async _downloadCellsNow(cellBbs, cellBbsExpanded, routeType) {
@@ -297,14 +330,16 @@ export class Postpass extends Overpass {
         const candidateIds = { node: new Set(), way: new Set(), relation: new Set() }
         for (const row of await this._sql(buildStopsSql(cellBbsExpanded))) candidateIds[TYPES[row.osm_type]].add(row.osm_id)
         const stopAreaIds = await this._stopAreaIds(cellBbsExpanded)
+        // turn restrictions are for buses (see turnRestrictions.js)
+        const restrictionIds = routeType === "bus" ? await this._restrictionIds(cellBbs) : new Set()
         this.log(
             `[POSTPASS] ${roadIds.size} ways, ${candidateIds.node.size + candidateIds.way.size + candidateIds.relation.size} possible stops, ` +
-                `${stopAreaIds.size} stop areas`,
+                `${stopAreaIds.size} stop areas, ${restrictionIds.size} turn restrictions`,
         )
 
         // 2. OpenStreetMap API: the current version of each of them.
         const ways = await osm.fetchElements("ways", [...roadIds, ...candidateIds.way])
-        const relations = await osm.fetchElements("relations", stopAreaIds)
+        const relations = await osm.fetchElements("relations", new Set([...stopAreaIds, ...restrictionIds]))
 
         const stopAreas = [...relations.values()].filter((r) => r.tags?.public_transport === "stop_area").sort((a, b) => a.id - b.id)
         for (const relation of stopAreas) relation.members ??= []
@@ -389,7 +424,13 @@ export class Postpass extends Overpass {
             .filter(Boolean)
             .map((p) => ({ ...p }))
 
-        return [roadElements, nodeElements, turnInPlaceElements, stopElements, stopAreas, stopAreaPlatformElements, stopAreaStopElements]
+        // read again on their current tags, as everything else (see turnRestrictions.js)
+        const restrictions = [...restrictionIds]
+            .sort(ascending)
+            .map((id) => relations.get(id))
+            .filter(Boolean)
+
+        return [roadElements, nodeElements, turnInPlaceElements, stopElements, stopAreas, stopAreaPlatformElements, stopAreaStopElements, restrictions]
     }
 
     // The route relations in a box (see routesInBox.js), found through their ways.

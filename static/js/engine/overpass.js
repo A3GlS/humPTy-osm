@@ -6,6 +6,7 @@ import { ApiError, HttpStatusError, NetworkError, assert } from "./errors.js"
 import { bboxContains, bboxFromGridCells, bboxString, cellKey, extendBboxDegrees, extendBboxMeters, gridCells, haversineDistance } from "./geo.js"
 import { bestOf, buildStopCollections, stopFromData } from "./stops.js"
 import { TtlCache } from "./ttlCache.js"
+import { buildTurnRestrictions } from "./turnRestrictions.js"
 
 // Splits a list of elements at the "count" elements that end each part.
 export const splitByCount = (elements) => {
@@ -37,6 +38,12 @@ const STOP_AREA_QUERY =
     "out tags center qt;" +
     "out count;"
 
+// The turn restrictions of the ways in the default set, kept in a set of
+// their own, and their output. type=restriction:hgv and the like are an old
+// way of tagging them.
+const RESTRICTIONS_QUERY = 'rel(bw)[type~"^restriction"]->.t;'
+const RESTRICTIONS_OUT = ".t out body qt;.t out count;"
+
 // The railway values of the track a tram route can run on: tram track, and
 // light rail track, which trams share in places (a bridge, a tunnel, a trunk
 // line). Other track (rail, narrow gauge, subway) is not loaded. The stops
@@ -44,14 +51,19 @@ const STOP_AREA_QUERY =
 // railway=tram_stop.
 export const TRAM_TRACK = ["tram", "light_rail"]
 
-// Seven parts, each ended by a count: ways, their nodes, turning circles, stops
-// and platforms, stop areas, stop area platforms, stop area stop positions.
+// Parts, each ended by a count: ways, their nodes, turning circles, stops and
+// platforms, stop areas, stop area platforms, stop area stop positions. For a
+// bus route there is an eighth: the turn restrictions of the ways (see
+// turnRestrictions.js), which are picked up while the ways are at hand, and
+// written last.
 export const buildQuery = (cellBbs, cellBbsExpanded, timeout, routeType) => {
     const each = (bbs, statement) => bbs.map((bb) => statement(bboxString(bb))).join("")
 
     let waysFilter
     let stopsFilter
+    let restrictions = false
     if (routeType === "bus") {
+        restrictions = true
         waysFilter = (bb) => `way[highway][!footway](${bb});`
         stopsFilter = (bb) =>
             `node[highway=bus_stop][public_transport=platform][name](${bb});` +
@@ -80,6 +92,7 @@ export const buildQuery = (cellBbs, cellBbsExpanded, timeout, routeType) => {
         `(${each(cellBbs, waysFilter)});` +
         "out body qt;" +
         "out count;" +
+        (restrictions ? RESTRICTIONS_QUERY : "") +
         ">;" +
         "out skel qt;" +
         "out count;" +
@@ -89,7 +102,8 @@ export const buildQuery = (cellBbs, cellBbsExpanded, timeout, routeType) => {
         each(cellBbsExpanded, stopsFilter) +
         "out count;" +
         `(${each(cellBbsExpanded, (bb) => `rel[public_transport=stop_area](${bb});`)})->.r;` +
-        STOP_AREA_QUERY
+        STOP_AREA_QUERY +
+        (restrictions ? RESTRICTIONS_OUT : "")
     )
 }
 
@@ -439,7 +453,7 @@ export class Overpass {
         return data.elements
     }
 
-    // Everything in the given boxes, as the seven element lists of buildQuery().
+    // Everything in the given boxes, as the element lists of buildQuery().
     // The session only keeps the cache of one editing session apart from the next.
     _downloadCells(session, cellBbs, cellBbsExpanded, routeType) {
         const timeout = 180
@@ -448,7 +462,7 @@ export class Overpass {
     }
 
     // Downloads every set of cells in the history (the cache holds all but the
-    // newest) and joins the results. -> [the seven element lists, the downloaded boxes]
+    // newest) and joins the results. -> [the element lists, the downloaded boxes]
     async _queryRelationHistory(relationId, downloadHistory, routeType) {
         if (downloadHistory.history.length === 0 || downloadHistory.history.some((cells) => cells.length === 0))
             throw new Error("No grid cells to download")
@@ -478,7 +492,8 @@ export class Overpass {
     // downloaded as roads) -> promise of the relation's own stops and
     // platforms, as the download gives stops (see memberStops.js). They are
     // shown whatever their name, kind or place.
-    // -> { bounds, downloadHistory, downloadTriggers, ways (Map), idMap (Map), stopCollections }
+    // -> { bounds, downloadHistory, downloadTriggers, ways (Map), idMap (Map), stopCollections, restrictions }
+    // restrictions: the turn restrictions that hold for the route's vehicles (see turnRestrictions.js)
     queryRelation(relationId, downloadHistory, downloadTargets, routeType, { version = null, memberStops = async () => [] } = {}) {
         const key = JSON.stringify([relationId, version, downloadHistory, downloadTargets, routeType])
         return this.relationCache.get(key, () => this._queryRelation(relationId, downloadHistory, downloadTargets, routeType, memberStops))
@@ -578,7 +593,10 @@ export class Overpass {
         }
         const downloadTriggers = getDownloadTriggers(bbs, cells, ways)
 
-        return { bounds, downloadHistory, downloadTriggers, ways, idMap, stopCollections }
+        // the eighth list: there is none for a tram route
+        const restrictions = buildTurnRestrictions(preprocessElements(elementsSplit[7] ?? []), ways, idMap)
+
+        return { bounds, downloadHistory, downloadTriggers, ways, idMap, stopCollections, restrictions }
     }
 
     // The route relations in a box (see routesInBox.js), for picking one to open.

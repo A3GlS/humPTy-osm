@@ -30,7 +30,11 @@ const pieceBase = (id) => {
 // of every way that is on the route in part: the change has to split such a
 // way, which takes all of its pieces. The first and the last way are included
 // even when they are not marked as on the route.
-export const buildCalcInput = ({ relationId, ways, busStops, startWay, stopWay, tags }) => {
+//
+// restrictions: the turn restrictions on the loaded ways, as query gave them.
+// The calculation gets those whose from way is on the route: no other can
+// bear on it.
+export const buildCalcInput = ({ relationId, ways, busStops, startWay, stopWay, tags, restrictions = [] }) => {
     const selected = {}
     const memberBases = new Set()
 
@@ -63,5 +67,6 @@ export const buildCalcInput = ({ relationId, ways, busStops, startWay, stopWay, 
             ways: [...new Set(Object.keys(ways).map((id) => pieceBase(id) ?? id))],
             stops: [...new Set(busStops.flatMap((c) => [c.platform, c.stop]).filter(Boolean).map((element) => `${element.type}/${element.id}`))],
         },
+        restrictions: restrictions.filter((restriction) => ways[restriction.from[0]]?.member || restriction.from[0] === startWay || restriction.from[0] === stopWay),
     }
 }

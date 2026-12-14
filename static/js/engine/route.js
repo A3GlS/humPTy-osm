@@ -1,74 +1,96 @@
 // Finding the route: the path through the member ways, from the start way to
-// the end way, that covers the most ways and passes the most stops.
+// the end way, that passes the most member stops and covers the most ways.
 //
 // Every way has two graph nodes, one for each direction of travel:
-//   { way, isStart, opposite, intersectionId, connectedTo }
+//   { way, isStart, opposite, connectedTo, uTurnTo }
 // A node with isStart is the way entered at its first point (travelled
 // forward); the other one is the way entered at its last point. A node's
 // connectedTo lists the nodes that can be entered at the point where this node
 // is entered. So the ways that can follow a node are node.opposite.connectedTo.
 //
-// The search has no time limit: on a tangled set of ways it can run for very
-// long. The page runs it in a worker of its own and stops it by ending that
-// worker (see static/js/routeSearcher.js).
+// The search looks at every path that these rules allow:
+//   - A way is driven again in the same direction only after the path has
+//     passed a member stop it had not passed before. A bus drives a way twice
+//     to serve stops (into a transit centre and out again, round a loop at the
+//     end of the line), not to take in a way that was selected
+//     (https://github.com/watmildon/humPTy-osm/issues/11).
+//   - A roundabout is not driven all the way round.
+//   - The path is no longer than MAX_PATH_LENGTH_FACTOR times all the ways.
+// Of those paths the best one is kept: see RANKING. A turn restriction is not
+// a rule: a path may break one, and is ranked lower for it (see turnRules).
+//
+// Only the ways that lead from the start way to the end way are searched (see
+// nodesOnTheWay), so a selected side street costs nothing. And a path is
+// followed no further once nothing it leads to can be better than the best
+// path found (see cannotBeat): a second lap round a loop ends there. Neither
+// changes which path is found. What is left to choose between multiplies: the search is made for a route with a few ways
+// too many, not for finding a route through a neighbourhood. It gives up after
+// MAX_SEARCH_STEPS paths, with the best one it has by then, and says so
+// (`stopped`). Until then it cannot be interrupted: the page runs it in a
+// worker of its own and stops it by ending that worker (see
+// static/js/routeSearcher.js).
 import { degrees, haversineDistance, latLngKey, sameLatLng } from "./geo.js"
 import { bestOf, typedId } from "./stops.js"
 import { sortStopsOnPath } from "./stopsOnPath.js"
 
-const VISITED_LIMIT = 2
-const MAX_LOOP_LENGTH = 1000
-const MAX_AFTER_FINISH_LENGTH = 1000
-const MAX_EXTRA_DISTANCE_TO_CONVERT = 1000
 const MAX_PATH_LENGTH_FACTOR = 2.2
+
+// The most paths a search looks at before it gives up: a few seconds. On the
+// routes of the benchmark (tests/benchmark, 2026-12) a search takes 37,000 at
+// the most, and 551,000 with one way too many selected.
+export const MAX_SEARCH_STEPS = 10_000_000
+
+// How many metres of driving it is worth to pass a member stop on the kerb
+// side and not on the other side of the road.
+const KERB_SIDE_WORTH = 1000
 
 const last = (array) => array[array.length - 1]
 
 const zeroPath = () => ({
     path: [],
     visitedStops: new Map(),
+    almostVisitedStops: new Map(),
     stopsCount: 0,
     almostStopsCount: 0,
     length: 0,
     completeLength: 0,
     angleSum: 0,
+    broken: 0,
+    drivenAgain: 0,
 })
+
+// What makes a path better, the most important first. Each gives a number,
+// and more is better. Two paths are compared on the first one in which they
+// differ. Before any of these, a path that reaches the end way is better than
+// one that does not (see searchPaths).
+//   stopsCount, almostStopsCount: the member stops passed on the kerb side, and on the other side
+//   broken: how many times the path breaks a turn restriction
+//   drivenAgain: metres of way driven again in the same direction
+//   completeLength: metres of the member ways covered; length: metres driven
+//   angleSum: how much the path turns
+const RANKING = [
+    // The member stops it passes, on either side. A stop is a reason to break
+    // a turn restriction, or to drive a way again.
+    (path) => path.stopsCount + path.almostStopsCount,
+    (path) => -(path.broken ?? 0),
+    // The ways covered, less what is driven again: a lap has to cover more
+    // new road than it repeats.
+    (path) => path.completeLength - (path.drivenAgain ?? 0),
+    // the shorter path, where a stop on the kerb side is worth a detour
+    (path) => KERB_SIDE_WORTH * path.stopsCount - path.length,
+    (path) => -path.angleSum,
+]
 
 // The better of two paths; `current` when they are equal.
 export const selectBest = (current, other) => {
-    let completeLengthDiff = other.completeLength - current.completeLength
-    if (Math.abs(completeLengthDiff) < 0.1) completeLengthDiff = 0 // avoid floating point errors
+    if (other.path.length === 0) return current
+    if (current.path.length === 0) return other
 
-    // more complete
-    if (completeLengthDiff > 0) return other
-    if (completeLengthDiff < 0) return current
-
-    let lengthDiff = other.length - current.length
-    if (Math.abs(lengthDiff) < 0.1) lengthDiff = 0 // avoid floating point errors
-
-    const stopsCountDiff = other.stopsCount - current.stopsCount
-    const almostStopsCountDiff = other.almostStopsCount - current.almostStopsCount
-
-    // Stops passed on the wrong side became stops passed on the right side (or
-    // the other way round): worth a detour, up to a limit.
-    if (stopsCountDiff && stopsCountDiff + almostStopsCountDiff === 0) {
-        const maxConvertDistance = MAX_EXTRA_DISTANCE_TO_CONVERT * stopsCountDiff
-        if (lengthDiff < maxConvertDistance && maxConvertDistance < 0) return other
-        if (0 < maxConvertDistance && maxConvertDistance < lengthDiff) return current
+    for (const value of RANKING) {
+        const difference = value(other) - value(current)
+        if (Math.abs(difference) < 0.1) continue // avoid floating point errors
+        return difference > 0 ? other : current
     }
-
-    // more stops
-    if (stopsCountDiff > 0) return other
-    if (stopsCountDiff < 0) return current
-
-    if (almostStopsCountDiff > 0) return other
-    if (almostStopsCountDiff < 0) return current
-
-    // shorter path
-    if (lengthDiff < 0) return other
-    if (lengthDiff > 0) return current
-
-    // simpler angles
-    if (current.angleSum > other.angleSum) return other
     return current
 }
 
@@ -77,14 +99,13 @@ export const selectBest = (current, other) => {
 export const buildGraph = (ways) => {
     const graph = new Map()
     for (const way of ways.values()) {
-        const start = { way, isStart: true, intersectionId: -1, connectedTo: [] }
-        const end = { way, isStart: false, intersectionId: -1, connectedTo: [] }
+        const start = { way, isStart: true, connectedTo: [], uTurnTo: null }
+        const end = { way, isStart: false, connectedTo: [], uTurnTo: null }
         start.opposite = end
         end.opposite = start
         graph.set(way.id, { start, end })
     }
 
-    const order = []
     for (const way of ways.values()) {
         const connectionsAt = (latLng) => {
             const connections = []
@@ -99,31 +120,26 @@ export const buildGraph = (ways) => {
         }
 
         const { start, end } = graph.get(way.id)
+        const closed = sameLatLng(way.latLngs[0], last(way.latLngs))
 
         // A U-turn at an end drives the way back the other way, so only a
-        // two-way way may be turned on (https://github.com/watmildon/humPTy-osm/issues/36)
+        // two-way way may be turned on (https://github.com/watmildon/humPTy-osm/issues/36).
+        // uTurnTo: the nodes that are reached that way, by driving this node
+        // after the turn.
         start.connectedTo = connectionsAt(way.latLngs[0])
         // U-turn at the start: also connect to ways at the end
-        if (way.turn_in_place_start && way.oneway === 0) start.connectedTo.push(...connectionsAt(last(way.latLngs)))
+        if (way.turn_in_place_start && way.oneway === 0) {
+            const beyond = connectionsAt(last(way.latLngs))
+            start.connectedTo.push(...beyond)
+            if (!closed) start.uTurnTo = new Set(beyond)
+        }
 
         end.connectedTo = connectionsAt(last(way.latLngs))
         // U-turn at the end: also connect to ways at the start
-        if (way.turn_in_place_end && way.oneway === 0) end.connectedTo.push(...connectionsAt(way.latLngs[0]))
-
-        order.push(start, end)
-    }
-
-    // Number the intersections: nodes entered at the same point share a number.
-    let intersectionId = -1
-    const pending = new Set(order)
-    for (let i = order.length - 1; i >= 0; i--) {
-        const node = order[i]
-        if (!pending.delete(node)) continue
-        intersectionId++
-        node.intersectionId = intersectionId
-        for (const neighbor of node.connectedTo) {
-            pending.delete(neighbor)
-            neighbor.intersectionId = intersectionId
+        if (way.turn_in_place_end && way.oneway === 0) {
+            const beyond = connectionsAt(way.latLngs[0])
+            end.connectedTo.push(...beyond)
+            if (!closed) end.uTurnTo = new Set(beyond)
         }
     }
 
@@ -186,53 +202,234 @@ const stopsAt = (node, stopsByWay) => {
 
 const stopId = (entry) => typedId(bestOf(entry.collection))
 
-// Depth-first search over the paths that start with those on the stack.
-// Returns the best paths found: { valid, invalid }.
-// count: see searchRoute.
-const searchPaths = (endWayId, stopsByWay, stack, best, maxLength, count) => {
-    while (stack.length > 0) {
-        if (count && ++count.steps > count.limit) {
-            count.stopped = true
-            break
-        }
-        const s = stack.pop()
+// Turn restrictions, as the search reads them: Map of graph node -> the rules
+// for the path when that node is its last one,
+//   { id, only, before, next }
+// The rule applies when the nodes before the last one are those in `before`.
+// Then the path breaks restriction `id` by going on to `next`, or, for
+// `only`, by going on to any other node.
+//
+// restrictions: [{ id, kind: "no" or "only", from, via, to }], see
+// turnRestrictions.js. from and to are a way and how it is driven,
+// [way id, forward]; via is a list of them, empty for a restriction with a via
+// node. Only member ways are in the graph. A "no" restriction with a way that
+// is not a member cannot be broken, and is left out. An "only" restriction
+// whose from way is a member stays: the path breaks it wherever it goes from
+// there, when the way it has to take is not a member. With via ways, an "only"
+// restriction applies to a path that has taken the first of them.
+const turnRules = (graph, restrictions) => {
+    const rules = new Map()
+    const add = (node, rule) => {
+        if (rules.has(node)) rules.get(node).push(rule)
+        else rules.set(node, [rule])
+    }
 
-        const current = last(s.path)
-        const exit = current.opposite
-        const stopsSoFar = s.visitedStops.size + s.almostVisitedStops.size
+    for (const { id, kind, from, via, to } of restrictions) {
+        const nodes = [from, ...via, to].map(([wayId, forward]) => graph.get(wayId)?.[forward ? "start" : "end"] ?? null)
+        if (kind === "no") {
+            if (nodes.every(Boolean)) add(nodes.at(-2), { id, only: false, before: nodes.slice(0, -2), next: last(nodes) })
+        } else if (kind === "only") {
+            for (let i = 0; i < nodes.length - 1 && nodes[i]; i++)
+                if (i >= Math.min(via.length, 1)) add(nodes[i], { id, only: true, before: nodes.slice(0, i), next: nodes[i + 1] })
+        }
+    }
+    return rules
+}
+
+// Whether a path breaks the rule by going on to `next`. at: the index of the
+// path's last node, the one the rule is for.
+const breaksRule = (rule, path, at, next) => {
+    if (rule.only === (next === rule.next)) return false
+    const before = rule.before
+    for (let k = 1; k <= before.length; k++) if (path[at - k] !== before[before.length - k]) return false
+    return true
+}
+
+// The nodes that a path from the start to the end way can pass: those that
+// can be reached from `from`, and from which a node of the end way can be.
+// Nothing else is of use to a path that reaches the end, and leaving it out
+// is what keeps a side street from doubling the search. Empty when the end
+// way cannot be reached.
+const nodesOnTheWay = (graph, from, endWayId) => {
+    const reached = new Set()
+    const before = new Map()
+    let todo = [...from]
+    while (todo.length > 0) {
+        const node = todo.pop()
+        if (reached.has(node)) continue
+        reached.add(node)
+        for (const next of node.opposite.connectedTo) {
+            if (before.has(next)) before.get(next).push(node)
+            else before.set(next, [node])
+            todo.push(next)
+        }
+    }
+
+    const onTheWay = new Set()
+    const { start, end } = graph.get(endWayId)
+    todo = [start, end].filter((node) => reached.has(node))
+    while (todo.length > 0) {
+        const node = todo.pop()
+        if (onTheWay.has(node)) continue
+        onTheWay.add(node)
+        todo.push(...(before.get(node) ?? []))
+    }
+    return onTheWay
+}
+
+// Whether no path that goes on from this one can be better than `best`, a
+// path that reaches the end way. However it goes on, it passes no more stops
+// than there are, breaks the restrictions it has broken, and covers no more
+// than all the ways, less what it has driven again. When that is worse than
+// `best` by the first three of RANKING, so is every path it leads to.
+// within: { stops, length }, how many stops and how many metres of way there
+// are for a path to take in.
+export const cannotBeat = (best, within, broken, drivenAgain) => {
+    if (within.stops > best.stopsCount + best.almostStopsCount) return false
+    if (broken !== best.broken) return broken > best.broken
+    return within.length - drivenAgain < best.completeLength - best.drivenAgain - 0.1
+}
+
+// Depth-first search over the paths that start on one of the nodes `from`.
+// Returns the best paths found: { valid, invalid }.
+//
+// One path is kept and changed as the search goes: a step adds a node to it,
+// and is taken back when every path that goes on from there has been looked
+// at. So a step costs as much on a long path as on a short one. `steps` has,
+// for each node of the path, what the path is like up to there:
+//   { node, visitedStops, almostVisitedStops, length, completeLength,
+//     angleSum, broken, drivenAgain, roundaboutEnter,
+//     next: the index of the next neighbor to go on to, from the last one down,
+//     drivenBefore, turned, turnedAt, turnedBefore: for taking the step back }
+//
+// only: the nodes a path may take, or null for all of them.
+// within: see cannotBeat; null to leave no path out for it.
+// count: { steps, limit }. Adds to steps the paths it looks at; past limit it
+// stops and sets count.stopped.
+const searchPaths = (endWayId, stopsByWay, rules, from, maxLength, only, within, count) => {
+    let valid = zeroPath()
+    let invalid = zeroPath()
+
+    const path = []
+    const steps = []
+    // For each node the path has driven, how many stops it had passed by
+    // then. The ways it has covered are those of these nodes.
+    const driven = new Map()
+
+    const neighbors = new Map()
+    const neighborsOf = (node) => {
+        let found = neighbors.get(node)
+        if (!found) neighbors.set(node, (found = selectNeighbors(node.way, node.opposite.connectedTo)))
+        return found
+    }
+
+    // Adds the step to the path, which is then a path to look at.
+    // -> false when the search has to stop instead
+    const take = (step) => {
+        if (++count.steps > count.limit) {
+            count.stopped = true
+            return false
+        }
+
+        const node = step.node
+        if (step.turned) driven.set(step.turned, step.turnedAt)
+        driven.set(node, step.visitedStops.size + step.almostVisitedStops.size)
+        path.push(node)
+        steps.push(step)
+        step.next = neighborsOf(node).length - 1
 
         const candidate = {
-            path: s.path,
-            visitedStops: new Map([...s.visitedStops, ...s.almostVisitedStops]),
-            stopsCount: s.visitedStops.size,
-            almostStopsCount: s.almostVisitedStops.size,
-            length: s.length,
-            completeLength: s.completeLength,
-            angleSum: s.angleSum,
+            path: path,
+            visitedStops: step.visitedStops,
+            almostVisitedStops: step.almostVisitedStops,
+            stopsCount: step.visitedStops.size,
+            almostStopsCount: step.almostVisitedStops.size,
+            length: step.length,
+            completeLength: step.completeLength,
+            angleSum: step.angleSum,
+            broken: step.broken,
+            drivenAgain: step.drivenAgain,
         }
+        // the best path is kept as it is now: `path` goes on changing
+        if (node.way.id === endWayId) {
+            if (selectBest(valid, candidate) === candidate) valid = { ...candidate, path: [...path] }
+        } else if (selectBest(invalid, candidate) === candidate) invalid = { ...candidate, path: [...path] }
+        return true
+    }
 
-        if (current.way.id === endWayId) best = { ...best, valid: selectBest(best.valid, candidate) }
-        else best = { ...best, invalid: selectBest(best.invalid, candidate) }
+    const restore = (node, value) => {
+        if (value === undefined) driven.delete(node)
+        else driven.set(node, value)
+    }
+    const takeBack = () => {
+        const step = steps.pop()
+        path.pop()
+        restore(step.node, step.drivenBefore)
+        if (step.turned) restore(step.turned, step.turnedBefore)
+    }
 
-        // An intersection may be passed again only a limited number of times
-        // without a new stop in between.
-        const snapshot = s.intersectionSnapshot.get(exit.intersectionId)
-        let visitCount
-        let snapshotStops
-        if (snapshot === undefined || snapshot[0] < stopsSoFar) {
-            visitCount = 1
-            snapshotStops = stopsSoFar
-        } else if (snapshot[1] < VISITED_LIMIT) {
-            visitCount = snapshot[1] + 1
-            snapshotStops = snapshot[0]
-        } else continue
+    // the last node first: the order of a stack
+    for (const start of [...from].reverse()) {
+        const [visited, almostVisited] = stopsAt(start, stopsByWay)
+        const first = {
+            node: start,
+            visitedStops: new Map(visited.map((entry) => [stopId(entry), 1])),
+            almostVisitedStops: new Map(almostVisited.map((entry) => [stopId(entry), 1])),
+            length: start.way.length,
+            completeLength: start.way.length,
+            angleSum: 0,
+            broken: 0,
+            drivenAgain: 0,
+            roundaboutEnter: null,
+            drivenBefore: undefined,
+            turned: null,
+        }
+        if (!take(first)) return { valid, invalid }
 
-        const newSnapshot = new Map(s.intersectionSnapshot)
-        newSnapshot.set(exit.intersectionId, [snapshotStops, visitCount])
+        while (steps.length > 0) {
+            const s = last(steps)
+            if (s.next < 0) {
+                takeBack()
+                continue
+            }
 
-        for (const [neighbor, neighborAngle] of selectNeighbors(current.way, exit.connectedTo)) {
+            const current = s.node
+            const exit = current.opposite
+            const [neighbor, neighborAngle] = neighborsOf(current)[s.next--]
+            if (only && !only.has(neighbor)) continue
+
             const neighborWay = neighbor.way
-            const newPathLength = s.path.length + 1
+            const newPathLength = path.length + 1
+            const stopsSoFar = s.visitedStops.size + s.almostVisitedStops.size
+
+            // A way is driven again in the same direction only after a new stop.
+            const drivenAt = driven.get(neighbor)
+            if (drivenAt !== undefined && drivenAt >= stopsSoFar) continue
+
+            // After a U-turn at its far end, the way the path is on is driven
+            // back before the next one: the same rule holds for that.
+            const uTurn = exit.uTurnTo !== null && exit.uTurnTo.has(neighbor)
+            const drivenBackAt = uTurn ? driven.get(exit) : undefined
+            if (drivenBackAt !== undefined && drivenBackAt >= stopsSoFar) continue
+
+            const newLength = s.length + neighborWay.length
+            if (newLength > maxLength) continue
+
+            let newRoundaboutEnter = null
+            if (neighborWay.roundabout) {
+                // stop the path if it goes around a roundabout
+                if (s.roundaboutEnter === neighbor) continue
+                newRoundaboutEnter = s.roundaboutEnter ?? neighbor
+            }
+
+            let newDrivenAgain = s.drivenAgain
+            if (drivenAt !== undefined) newDrivenAgain += neighborWay.length
+            if (drivenBackAt !== undefined) newDrivenAgain += current.way.length
+
+            let newBroken = s.broken
+            for (const rule of rules.get(current) ?? []) if (breaksRule(rule, path, path.length - 1, neighbor)) newBroken++
+
+            if (within && valid.path.length > 0 && cannotBeat(valid, within, newBroken, newDrivenAgain)) continue
 
             const [visited, almostVisited] = stopsAt(neighbor, stopsByWay)
             let newVisitedStops = s.visitedStops
@@ -250,86 +447,73 @@ const searchPaths = (endWayId, stopsByWay, stack, best, maxLength, count) => {
                 }
             }
 
-            const newLength = s.length + neighborWay.length
-            if (newLength > maxLength) continue
+            const covered = drivenAt !== undefined || driven.has(neighbor.opposite)
 
-            let newCompletePath = s.completePath
-            let newCompleteLength = s.completeLength
-            if (!s.completePath.has(neighborWay.id)) {
-                newCompletePath = new Set(s.completePath)
-                newCompletePath.add(neighborWay.id)
-                newCompleteLength += neighborWay.length
-            }
-
-            // roundabout looping and exits are free
-            const newAngleSum = current.way.roundabout ? s.angleSum : s.angleSum + neighborAngle
-
-            // stop the path if it loops for too long
-            const newLoopLength = visitCount > 1 ? s.loopLength + neighborWay.length : 0
-            if (newLoopLength > MAX_LOOP_LENGTH) continue
-
-            // stop the path if it goes on for too long after the end way
-            const newAfterFinishLength = s.afterFinishLength > 0 || neighborWay.id === endWayId ? s.afterFinishLength + neighborWay.length : 0
-            if (newAfterFinishLength > MAX_AFTER_FINISH_LENGTH) continue
-
-            let newRoundaboutEnter = null
-            if (neighborWay.roundabout) {
-                // stop the path if it goes around a roundabout
-                if (s.roundaboutEnter === neighbor) continue
-                newRoundaboutEnter = s.roundaboutEnter ?? neighbor
-            }
-
-            stack.push({
-                path: [...s.path, neighbor],
+            const step = {
+                node: neighbor,
                 visitedStops: newVisitedStops,
                 almostVisitedStops: newAlmostVisitedStops,
-                intersectionSnapshot: newSnapshot,
                 length: newLength,
-                completePath: newCompletePath,
-                completeLength: newCompleteLength,
-                angleSum: newAngleSum,
-                loopLength: newLoopLength,
-                afterFinishLength: newAfterFinishLength,
+                completeLength: covered ? s.completeLength : s.completeLength + neighborWay.length,
+                // roundabout looping and exits are free
+                angleSum: current.way.roundabout ? s.angleSum : s.angleSum + neighborAngle,
+                broken: newBroken,
+                drivenAgain: newDrivenAgain,
                 roundaboutEnter: newRoundaboutEnter,
-            })
+                drivenBefore: drivenAt,
+                // the node driven back after a U-turn, and how many stops the path had passed by then
+                turned: uTurn ? exit : null,
+                turnedAt: stopsSoFar,
+                turnedBefore: drivenBackAt,
+            }
+            if (!take(step)) return { valid, invalid }
         }
     }
 
-    return best
+    return { valid, invalid }
 }
 
-const search = (graph, ways, startWayId, endWayId, stopsByWay, count) => {
+const search = (graph, ways, startWayId, endWayId, stopsByWay, rules, count) => {
     let totalLength = 0
     for (const way of ways.values()) totalLength += way.length
     const maxLength = MAX_PATH_LENGTH_FACTOR * totalLength
 
-    const startWay = ways.get(startWayId)
-    const initial = (node) => {
-        const [visited, almostVisited] = stopsAt(node, stopsByWay)
-        return {
-            path: [node],
-            visitedStops: new Map(visited.map((entry) => [stopId(entry), 1])),
-            almostVisitedStops: new Map(almostVisited.map((entry) => [stopId(entry), 1])),
-            intersectionSnapshot: new Map([[node.intersectionId, [visited.length + almostVisited.length, 1]]]),
-            length: startWay.length,
-            completePath: new Set([startWayId]),
-            completeLength: startWay.length,
-            angleSum: 0,
-            loopLength: 0,
-            afterFinishLength: 0,
-            roundaboutEnter: null,
-        }
-    }
-
     // the start way is driven in the directions it may be: forwards from its
     // first node, backwards from its last (https://github.com/watmildon/humPTy-osm/issues/36)
+    const startWay = ways.get(startWayId)
     const { start, end } = graph.get(startWayId)
-    const stack = []
-    if (startWay.oneway !== -1) stack.push(initial(start))
-    if (startWay.oneway !== 1) stack.push(initial(end))
-    const best = searchPaths(endWayId, stopsByWay, stack, { valid: zeroPath(), invalid: zeroPath() }, maxLength, count)
+    const from = []
+    if (startWay.oneway !== -1) from.push(start)
+    if (startWay.oneway !== 1) from.push(end)
 
-    return best.valid.path.length > 0 ? best.valid : best.invalid
+    // First among the nodes that lead to the end way. When no path reaches it
+    // (it is cut off, or the rules above do not allow the way there), the best
+    // path is the one that gets furthest: that takes all the nodes.
+    const onTheWay = nodesOnTheWay(graph, from, endWayId)
+
+    // what there is for those paths to take in
+    const within = { stops: 0, length: 0 }
+    const stops = new Set()
+    for (const way of new Set([...onTheWay].map((node) => node.way))) {
+        within.length += way.length
+        for (const entry of stopsByWay.get(way.id) ?? []) stops.add(stopId(entry))
+    }
+    within.stops = stops.size
+
+    const best = searchPaths(
+        endWayId,
+        stopsByWay,
+        rules,
+        from.filter((node) => onTheWay.has(node)),
+        maxLength,
+        onTheWay,
+        within,
+        count,
+    )
+    if (best.valid.path.length > 0) return best.valid
+    if (count.stopped) return best.invalid
+
+    return searchPaths(endWayId, stopsByWay, rules, from, maxLength, null, null, count).invalid
 }
 
 // The route of a path that searchRoute found.
@@ -368,14 +552,18 @@ export const stopsOnFirstWay = (found) => new Set(found.visitedStops.filter(([, 
 
 // The best path through the ways, as plain data that can be passed between
 // workers: { path: [[way id, travelled forward]], visitedStops: [[stop (type
-// and id, "node/1"), position on the path where it is reached]] }. Stops go by
-// type and id: a node and a way can have the same number.
+// and id, "node/1"), position on the path where it is reached]],
+// brokenRestrictions: [[restriction id, id of the way the path turns into
+// against it]], stopped: whether the search gave up at its limit, so that the
+// path is the best it had by then and maybe not the best there is }. Stops go
+// by type and id: a node and a way can have the same number.
 // ways: Map of id -> way, the members only.
+// restrictions: the turn restrictions that hold for the route's vehicles (see
+// turnRestrictions.js).
 // count: for measuring the search (tests/benchmark), { steps: 0, limit? }. The
-// search adds to steps the paths it looks at. Past limit it stops, sets
-// count.stopped and gives the best path it has found by then. The engine and
-// the page pass none: their search is not counted and has no limit.
-export const searchRoute = (ways, startWayId, endWayId, collections, count = null) => {
+// search adds to steps the paths it looks at, and sets count.stopped when it
+// gives up. limit: another limit than MAX_SEARCH_STEPS.
+export const searchRoute = (ways, startWayId, endWayId, collections, restrictions = [], count = null) => {
     const stopsByWay = new Map()
     for (const entry of sortStopsOnPath(collections, [...ways.values()])) {
         const entries = stopsByWay.get(entry.neighborId)
@@ -384,23 +572,34 @@ export const searchRoute = (ways, startWayId, endWayId, collections, count = nul
     }
 
     const graph = buildGraph(ways)
-    const bestPath = search(graph, ways, startWayId, endWayId, stopsByWay, count)
+    const rules = turnRules(graph, restrictions)
+    const steps = { steps: 0, limit: count?.limit ?? MAX_SEARCH_STEPS, stopped: false }
+    const bestPath = search(graph, ways, startWayId, endWayId, stopsByWay, rules, steps)
+    if (count) {
+        count.steps += steps.steps
+        if (steps.stopped) count.stopped = true
+    }
+
+    const brokenRestrictions = []
+    for (const [i, node] of bestPath.path.entries())
+        for (const rule of rules.get(node) ?? []) {
+            const next = bestPath.path[i + 1]
+            if (next && breaksRule(rule, bestPath.path, i, next)) brokenRestrictions.push([rule.id, next.way.id])
+        }
 
     // A U-turn at the far end of a way (at a turning circle) is a step to a
     // way that starts where this one was entered. The way is driven back to
     // there, so it is listed again, the other way round
     // (https://github.com/watmildon/humPTy-osm/issues/18).
-    const entryOf = (node) => (node.isStart ? node.way.latLngs[0] : last(node.way.latLngs))
     const path = []
     for (const [i, node] of bestPath.path.entries()) {
         path.push([node.way.id, node.isStart])
-        const next = bestPath.path[i + 1]
-        if (next && sameLatLng(entryOf(next), entryOf(node)) && !sameLatLng(entryOf(next), entryOf(node.opposite))) path.push([node.way.id, !node.isStart])
+        if (node.opposite.uTurnTo?.has(bestPath.path[i + 1])) path.push([node.way.id, !node.isStart])
     }
-    return { path, visitedStops: [...bestPath.visitedStops] }
+    return { path, visitedStops: [...bestPath.visitedStops, ...bestPath.almostVisitedStops], brokenRestrictions, stopped: steps.stopped }
 }
 
 // Searches, and makes the route of what was found.
 // -> { ways: [{ way, reversed_latLngs }], latLngs, busStops, tags }
-export const calcRoute = (ways, startWayId, endWayId, collections, tags) =>
-    finalizeRoute(searchRoute(ways, startWayId, endWayId, collections), ways, collections, tags)
+export const calcRoute = (ways, startWayId, endWayId, collections, tags, restrictions = []) =>
+    finalizeRoute(searchRoute(ways, startWayId, endWayId, collections, restrictions), ways, collections, tags)
