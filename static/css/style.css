@@ -181,9 +181,58 @@
 }
 
 .table-tags .key {
+  min-width: 9em;
   font-family: monospace;
   font-weight: bold;
   color: #333;
+}
+
+.table-tags .key,
+.table-tags .value {
+  overflow-wrap: anywhere;
+}
+
+/* editing the tags: see tagEditor.js */
+.table-tags .form-control {
+  min-width: 8em;
+  padding: 1px 5px;
+  min-height: 0;
+  font-size: 1em;
+}
+
+.table-tags .tag-button {
+  width: 1px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.table-tags .tag-button .btn {
+  padding: 0 3px;
+  text-decoration: none;
+}
+
+/* in view also when the table is taller than the panel */
+#edit-tags-problem {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  padding: 4px 0;
+  background: white;
+}
+
+.table-tags .original {
+  font-size: .85em;
+  color: #777;
+}
+
+.table-tags .tag-changed > td {
+  background-color: #fff3cd;
+}
+
+.table-tags .tag-removed .key,
+.table-tags .tag-removed .value {
+  color: #999;
+  text-decoration: line-through;
 }
 
 .warning {
@@ -536,6 +585,11 @@
 .ph-checkmark {
   -webkit-mask-image: url("../img/icons/checkmark.svg");
   mask-image: url("../img/icons/checkmark.svg");
+}
+
+.ph-pencil {
+  -webkit-mask-image: url("../img/icons/pencil.svg");
+  mask-image: url("../img/icons/pencil.svg");
 }
 
 .ph-floppy {

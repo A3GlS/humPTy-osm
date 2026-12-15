@@ -37,7 +37,10 @@ const pieceBase = (id) => {
 //
 // turnNodes: the nodes where the route may turn round and drive back the way
 // it came (see turnPoints.js): those query gave, with what the user changed.
-export const buildCalcInput = ({ relationId, ways, busStops, startWay, stopWay, tags, restrictions = [], turnNodes = [] }) => {
+//
+// tags: the relation's tags, with the user's changes made. tagChanges: those
+// changes (see tags.js); without any, the input does not mention them.
+export const buildCalcInput = ({ relationId, ways, busStops, startWay, stopWay, tags, restrictions = [], turnNodes = [], tagChanges = {} }) => {
     const selected = {}
     const memberBases = new Set()
 
@@ -72,5 +75,6 @@ export const buildCalcInput = ({ relationId, ways, busStops, startWay, stopWay, 
         },
         restrictions: restrictions.filter((restriction) => ways[restriction.from[0]]?.member || restriction.from[0] === startWay || restriction.from[0] === stopWay),
         turnNodes: [...turnNodes],
+        ...(Object.keys(tagChanges).length > 0 ? { tagChanges } : {}),
     }
 }

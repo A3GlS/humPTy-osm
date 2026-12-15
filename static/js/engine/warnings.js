@@ -10,9 +10,11 @@ import {
     WARNING_NOT_ROUNDTRIP,
     WARNING_RELATION_INVALID,
     WARNING_RELATION_NOT_UPDATED,
+    WARNING_ROUNDTRIP_VALUE,
     WARNING_SEARCH_STOPPED,
     WARNING_STOPS_FAR_AWAY,
     WARNING_STOPS_NOT_REACHED,
+    WARNING_TAGS_REMOVED,
     WARNING_TOO_FEW_STOPS,
     WARNING_TURN_RESTRICTION_AVOIDED,
     WARNING_TURN_RESTRICTION_BROKEN,
@@ -26,6 +28,7 @@ import { relationLabel } from "./parentRelations.js"
 import { endsWhereItStarts, isRoundtrip } from "./relationBuilder.js"
 import { bestOf, typedId } from "./stops.js"
 import { sortStopsOnPath } from "./stopsOnPath.js"
+import { DESCRIPTIVE_KEYS } from "./tags.js"
 
 export { SEVERITY_HIGH, SEVERITY_LOW, SEVERITY_UNCHANGED }
 
@@ -290,6 +293,13 @@ export const checkForIssues = (route, ways, endWayId, collections, relationMembe
     if (isRoundtrip(route) && route.latLngs.length > 0 && !endsWhereItStarts(route))
         warnings.push(warning(SEVERITY_LOW, WARNING_NOT_ROUNDTRIP, "The route is not a valid roundtrip"))
 
+    const { roundtrip } = route.tags
+    if (roundtrip !== undefined && roundtrip !== "yes" && roundtrip !== "no")
+        warnings.push(warning(SEVERITY_LOW, WARNING_ROUNDTRIP_VALUE, `The tag roundtrip should be "yes" or "no". With "${roundtrip}" the route is not treated as a roundtrip`))
+
+    const removed = DESCRIPTIVE_KEYS.filter((key) => route.tagChanges?.[key] === null)
+    if (removed.length > 0) warnings.push(warning(SEVERITY_LOW, WARNING_TAGS_REMOVED, `You removed tags that a route should have: ${removed.join(", ")}`, removed))
+
     // Each member once, with its role, which the page shows with it.
     const hidden = new Map()
     for (const member of hiddenMembers) {
@@ -303,7 +313,7 @@ export const checkForIssues = (route, ways, endWayId, collections, relationMembe
         })
 
     const sameMember = (a, b) => a.id === b.id && a.type === b.type && a.role === b.role
-    if (route.members.length === relationMembers.length && route.members.every((member, i) => sameMember(member, relationMembers[i])))
+    if (!route.tagChanges && route.members.length === relationMembers.length && route.members.every((member, i) => sameMember(member, relationMembers[i])))
         warnings.push(warning(SEVERITY_UNCHANGED, WARNING_UNCHANGED, "The route is unchanged"))
 
     // the most severe first

@@ -23,6 +23,9 @@
 //   turnNodes: [456, ...],           // the nodes where the route may turn round and drive back
 //                                    // (see engine/turnPoints.js); absent when they are those the
 //                                    // relation says, and in drafts saved before it was added
+//   tagChanges: { "to": "Harbour", "note": null },  // the user's changes to the relation's tags
+//                                    // (see engine/tags.js); absent when there are none, and in
+//                                    // drafts saved before it was added
 //   startWay: "123", stopWay: "789",
 //   history: { undo: [...], redo: [...] },  // what can be undone (see history.js); may be absent
 // }

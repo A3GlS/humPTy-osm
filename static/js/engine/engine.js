@@ -31,19 +31,12 @@ import { buildMembers, buildOsmChange, findSplitWays, getRelationMembers, keepHi
 import { finalizeRoute, searchRoute, stopsOnFirstWay } from "./route.js"
 import { checkedBox, summarizeRoutes } from "./routesInBox.js"
 import { addUnplacedMembers, assignMembers, typedId } from "./stops.js"
+import { effectiveTagChanges, getRouteType, nameOrRefOf } from "./tags.js"
 import { TtlCache } from "./ttlCache.js"
 import { relationTurnNodes, withTurnNodes } from "./turnPoints.js"
 import { checkForIssues, checkSplitRelations } from "./warnings.js"
 
-// "bus" or "tram" for a PTv2 route relation that can be edited, otherwise null.
-export const getRouteType = (tags) => {
-    if (tags["public_transport:version"] !== "2") return null
-    const type = tags.type
-    if (!["route", "disused:route", "was:route"].includes(type)) return null
-    const specifier = tags[type]
-    if (specifier === "trolleybus") return "bus"
-    return specifier === "bus" || specifier === "tram" ? specifier : null
-}
+export { getRouteType }
 
 // The first and the last way of the relation that were downloaded, as the
 // start and end of the route.
@@ -240,7 +233,7 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
 
         return {
             fetchMerge: data.downloadHistory.history.length > 1 || reload,
-            nameOrRef: (tags.name ?? tags.ref ?? "").trim(),
+            nameOrRef: nameOrRefOf(tags),
             bounds: data.bounds,
             downloadHistory: data.downloadHistory,
             downloadTriggers: data.downloadTriggers,
@@ -265,12 +258,14 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
     }
 
     // Calculates the route through the member ways:
-    // { relationId, startWay, stopWay, ways: { id: way }, busStops: [collection], tags, loaded, restrictions, turnNodes }
+    // { relationId, startWay, stopWay, ways: { id: way }, busStops: [collection], tags, loaded, restrictions, turnNodes, tagChanges? }
     // ways holds the members and the other pieces of their ways; busStops the
     // member stops, with the user's entry and exit choices; loaded, what was
     // loaded at all; restrictions, the turn restrictions of the member ways,
     // as query gave them; turnNodes, the nodes where the route may turn round
-    // and drive back (see turnPoints.js) (all as calcInput.js builds them).
+    // and drive back (see turnPoints.js); tags, the relation's tags with the
+    // user's changes made, and tagChanges, those changes (see tags.js), which
+    // the route carries on to the osmChange (all as calcInput.js builds them).
     // The route breaks a turn restriction only to reach its end or a member
     // stop, and then comes with a warning. Members of the relation
     // that were not loaded are kept as they are, where they are (see
@@ -329,7 +324,9 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
         // without them (a caller from before they were there): none
         const restrictions = model.restrictions ?? []
 
-        const relationMembers = getRelationMembers(await osm.getRelation(relationId))
+        const relation = await osm.getRelation(relationId)
+        const relationMembers = getRelationMembers(relation)
+        const tagChanges = effectiveTagChanges(relation.tags ?? {}, model.tagChanges ?? {})
 
         // The members that were not loaded, as a stop or as a way to drive
         // on: hidden. Loaded and taken off the route is not hidden. Without
@@ -353,6 +350,7 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
         stopIfCancelled()
 
         const route = finalizeRoute(found, members, collections, model.tags)
+        if (Object.keys(tagChanges).length > 0) route.tagChanges = tagChanges
 
         // The leftover pieces, in the order given: every way that is not
         // selected, as before; and the selected pieces the path does not
@@ -393,6 +391,7 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
     }
 
     // The change as an osmChange (.osc) document: { relationId, route, relationVersion? }
+    // The relation gets the route's members and its tagChanges, and keeps its other tags.
     // relationVersion: the version that query gave when the relation was
     // loaded. The change is refused when the relation has another one by now.
     const download_osm_change = async (model) => {

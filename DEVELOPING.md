@@ -98,10 +98,10 @@ one. They follow these lines:
   doubles back, roundtrips that start at one stop and end at another, and tram routes that run
   over light rail track.
 - **More help while editing.** Routes can be [found on the map](docs/ENGINE.md#finding-routes-in-view),
-  changes are kept as a draft in the browser, there is undo and redo, the age of the data is
-  shown, a stop can be made entry only or exit only, and the route search can be cancelled. It
-  takes as long as it needs for a route with some ways too many. A selection that is too tangled
-  to search gets a warning that says so, and cannot be finished.
+  changes are kept as a draft in the browser, there is undo and redo, a warning says when
+  the map data is old, a stop can be made entry only or exit only, the relation's tags can be
+  edited, and the route search can be cancelled. It takes as long as it needs for a route with
+  some ways too many. A selection that is too tangled to search gets a warning that says so, and cannot be finished.
 
 What the engine does in each case is described in the code, next to the code that does it;
 [docs/ENGINE.md](docs/ENGINE.md#where-the-rules-are-written-down) says which file has what.
@@ -111,7 +111,7 @@ What the engine does in each case is described in the code, next to the code tha
 | Path | Contents |
 |---|---|
 | `index.html`, `config.js` | The page and its configuration |
-| `static/js/` | The page's scripts: what is on screen. Each part of the editor reads the one editing session and listens for its events, and `app.js` loads them all: what is on the map (`waysLayer.js`, `busStopsLayer.js`, `waysEndpoint.js`, `antPathLayer.js`), the panel over the map with its three views (`loadView.js`, with `routeFinder.js` for finding routes in view, `editView.js`, `submitView.js`), undo (`edits.js`), saving drafts (`draftSaver.js`) and the two queues (`waysRoute.js`, `downloadTriggers.js`). Only `map.js` and `mapView.js` touch the map library: the first sets up the map, the second draws on it and handles clicks. `routeWorker.js` and `routeSearcher.js` run the route search in its own worker |
+| `static/js/` | The page's scripts: what is on screen. Each part of the editor reads the one editing session and listens for its events, and `app.js` loads them all: what is on the map (`waysLayer.js`, `busStopsLayer.js`, `waysEndpoint.js`, `antPathLayer.js`), the panel over the map with its three views (`loadView.js`, with `routeFinder.js` for finding routes in view, `editView.js`, with `tagEditor.js` for the relation's tags, `submitView.js`), undo (`edits.js`), saving drafts (`draftSaver.js`) and the two queues (`waysRoute.js`, `downloadTriggers.js`). Only `map.js` and `mapView.js` touch the map library: the first sets up the map, the second draws on it and handles clicks. `routeWorker.js` and `routeSearcher.js` run the route search in its own worker |
 | `static/js/core/` | Page logic that needs no page, so it also runs (and is tested) under Node. `session.js` is the editing session: the relation that is open, the map data loaded for it, the user's changes and the calculated route. With it: the two queues (calculating the route after every change, downloading map), undo history, drafts, carrying a selection over when ways are cut differently, which ways and stops to show, the list of routes found in view (`routeList.js`), text for the page |
 | `static/js/engine/` | The engine. `engine.js` is the entry point |
 | `tests/` | Tests |

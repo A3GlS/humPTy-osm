@@ -143,6 +143,7 @@ await import("./edits.js")
 const { wantSubmit } = await import("./views.js")
 const { loadRelation, prefillRelationId } = await import("./loadView.js")
 await import("./routeFinder.js")
+await import("./tagEditor.js")
 await import("./editView.js")
 const { updateUploadButton } = await import("./submitView.js")
 await import("./loginReturn.js") // so "Sign In" does not wait for it

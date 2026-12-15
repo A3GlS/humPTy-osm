@@ -5,7 +5,7 @@
 //
 // It starts the development server, loads a relation, waits for the route to
 // be calculated, picks entry and exit for a stop in its popup and undoes that,
-// builds the .osc file with the export button of the edit view, then opens the
+// changes, adds and takes off a tag and undoes that, builds the .osc file with the export button of the edit view, then opens the
 // summary and builds it again there. This talks to
 // real servers: the OpenStreetMap API, and for the map data the Postpass
 // server in config.js. It first sets "Download from" to Postpass in Settings,
@@ -298,6 +298,64 @@ await evaluate(`
     URL.createObjectURL = (blob) => { blob.text().then((text) => { window.__osc = text }); return "blob:captured" }
     HTMLAnchorElement.prototype.click = function () {}
 `)
+
+// The tags: "Edit tags" shows all of them; one is changed, one added by typing
+// and going on to something else, one taken off. The file has the changes, and
+// undo takes them back.
+const tagState = `(async () => {
+    const { session } = await import("/static/js/session.js")
+    return JSON.stringify({ changes: session.tagChanges, all: Object.keys(session.relationTags).length, rows: document.querySelectorAll("#edit-tags tr").length, problem: document.getElementById("edit-tags-problem").innerText })
+})()`
+const tagsNow = async () => JSON.parse(await evaluate(tagState))
+const clickToggle = () => evaluate(`document.getElementById("edit-tags-toggle").click()`)
+const rowOf = (key) => `[...document.querySelectorAll("#edit-tags tr")].find((tr) => tr.querySelector(".key")?.innerText === ${JSON.stringify(key)})`
+const typeInto = async (element, text) => {
+    await evaluate(`{ const input = ${element}; input.focus(); input.select() }`)
+    await send("Input.insertText", { text })
+}
+const pressEnter = async () => {
+    for (const type of ["keyDown", "keyUp"])
+        await send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, ...(type === "keyDown" && { text: "\r" }) })
+}
+await clickToggle()
+let tags = await tagsNow()
+if (tags.rows !== tags.all) await fail(`editing the tags shows ${tags.rows} of ${tags.all}`)
+await typeInto(`${rowOf("name")}.querySelector("input")`, "Smoke <b>test</b>")
+await pressEnter()
+await typeInto(`document.querySelector("#edit-tags-add input[name=tag-key]")`, "smoke_test=yes")
+await evaluate(`document.activeElement.blur()`)
+if (!(await tagsNow()).problem.includes("=")) await fail("a key with = in it is not refused")
+await typeInto(`document.querySelector("#edit-tags-add input[name=tag-key]")`, "smoke_test")
+await pressEnter()
+await send("Input.insertText", { text: "yes" })
+await evaluate(`document.activeElement.blur()`)
+await evaluate(`${rowOf("to")}.querySelector("button").click()`)
+// refused, and said so: the editor needs it
+if (!(await evaluate(`${rowOf("type")}.querySelector(".tag-button").classList.contains("d-none")`))) await fail("the tag type can be taken off")
+const firstKeys = JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll("#edit-tags .key")].slice(0, 3).map((e) => e.innerText).sort())`))
+if (firstKeys.join() !== "public_transport:version,route,type") await fail(`the tags that cannot be taken off are not first: ${firstKeys}`)
+await typeInto(`${rowOf("type")}.querySelector("input")`, "multipolygon")
+await pressEnter()
+if ((await evaluate(`${rowOf("type")}.querySelector("input").value`)) !== "route") await fail("a refused value stays in the table")
+tags = await tagsNow()
+if (JSON.stringify(tags.changes) !== JSON.stringify({ name: "Smoke <b>test</b>", smoke_test: "yes", to: null })) await fail(`the changed tags are ${JSON.stringify(tags.changes)}`)
+if (!tags.problem.includes("type")) await fail(`changing the tag type says "${tags.problem}"`)
+if (screenshotPath) {
+    const shot = await send("Page.captureScreenshot", { format: "png" })
+    writeFileSync(screenshotPath.replace(/(\.\w+)?$/, "-tags$1"), Buffer.from(shot.result.data, "base64"))
+}
+await clickToggle()
+console.log(`     tags shown after editing: ${await evaluate(`JSON.stringify([...document.querySelectorAll("#edit-tags tr")].map((tr) => tr.innerText.replace(/\\s+/g, " ").trim()))`)}`)
+await waitFor("route calculated with the changed tags", `(async () => Boolean((await import("/static/js/session.js")).session.route?.tagChanges))()`, 60000)
+await waitFor("export possible with the changed tags", enabled("#view-edit .btn-export"), 60000)
+await evaluate(`window.__osc = null; document.querySelector("#view-edit .btn-export").click()`)
+await waitFor("osmChange file with the changed tags", `window.__osc !== null`, 60000)
+const relationXml = (await evaluate(`window.__osc`)).split(`<relation id="${relationId}"`)[1]?.split("</relation>")[0] ?? ""
+if (!relationXml.includes('k="name" v="Smoke &lt;b&gt;test&lt;/b&gt;"') || !relationXml.includes('k="smoke_test" v="yes"') || relationXml.includes('k="to"'))
+    await fail(`the file does not have the changed tags: ${relationXml.slice(relationXml.indexOf("<tag"))}`)
+for (let i = 0; i < 3; i++) await evaluate(`document.querySelector("#view-edit .btn-undo").click()`)
+if (Object.keys((await tagsNow()).changes).length !== 0) await fail("undo left changed tags")
+await waitFor("route calculated with the tags put back", `(async () => { const { route } = (await import("/static/js/session.js")).session; return Boolean(route) && !route.tagChanges && route.relationCheck !== "pending" })()`, 60000)
 
 // Clicks a download button and checks the file it builds.
 const downloadOsc = async (description, selector) => {

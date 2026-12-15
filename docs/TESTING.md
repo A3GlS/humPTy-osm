@@ -21,6 +21,7 @@ are of these kinds:
 | A route on a tiny made-up map: loading, routing, members, roles, warnings and the osmChange. Larger subjects have files of their own, such as how ways are cut, the relation's own members, light rail and the driving side | `test_route.mjs` |
 | The other relations of a way the route splits, on the [test maps](#test-maps) | `test_restrictions.mjs` |
 | Turn restrictions and the route: which hold for a bus, reading them from the download, and what the search and the warnings make of them | `test_turn_restrictions.mjs` |
+| Editing the relation's tags, from the change to the change file | `test_tags.mjs` |
 | Real routes with [recorded traffic](#recorded-routes), compared with stored results. Skipped without the recordings | `test_parity.mjs` |
 | The [routing benchmark](#the-routing-benchmark)'s own parts, on made-up maps | `test_benchmark.mjs` |
 | Page code that needs no page (`static/js/core/`): the editing session, undo, drafts, the two queues, the list of routes found, text made from OpenStreetMap data | `test_session.mjs` |
