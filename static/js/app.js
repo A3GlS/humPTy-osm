@@ -1,14 +1,23 @@
 // Page entry point.
 import { config } from "../../config.js"
-import { completeLogin, fetchUser, getAccessToken, loginAvailable, logout } from "./auth.js"
+import { completeLogin, fetchUser, getAccessToken, isLoginReturn, loginAvailable, logout } from "./auth.js"
 import { showMessage } from "./messageBox.js"
 import { applySettings } from "./settings.js"
+import { showTutorialOnLoad } from "./tutorial.js"
 import { readStartParams } from "./core/startParams.js"
 import { escapeHtml } from "./core/text.js"
+
+// Whether the page comes back from signing in, asked before completeLogin
+// takes the answer out of the address.
+const loginReturn = isLoginReturn()
 
 // Finish a login first: it restores the address (including ?relation=), which
 // is read below, and by the map when it loads.
 const loginError = await completeLogin()
+
+// What the address asks for (see core/startParams.js): that is how a link
+// opens a relation, and how the page comes back from signing in.
+const start = readStartParams(window.location.search)
 
 applySettings().catch((error) => console.error(error))
 
@@ -130,6 +139,10 @@ else renderUser(null)
 const userRequest = fetchUser()
 userRequest.then(renderUser)
 
+// A visitor who has not been shown the tutorial gets it now, to read while
+// the editor loads below.
+showTutorialOnLoad({ start, loginReturn })
+
 // The parts of the editor. Each listens to the session (session.js), so they
 // are all loaded here: what is on the map, the two queues, and the panel over
 // the map with its three views.
@@ -147,22 +160,18 @@ await import("./editView.js")
 const { updateUploadButton } = await import("./submitView.js")
 await import("./loginReturn.js") // so "Sign In" does not wait for it
 
-// What the address asks for (see core/startParams.js): that is how a link
-// opens a relation, and how the page comes back from signing in.
-{
-    const start = readStartParams(window.location.search)
-    if (start.relationId !== null) prefillRelationId(start.relationId)
+// Now the editor is there, what the address asks for (read above).
+if (start.relationId !== null) prefillRelationId(start.relationId)
 
-    if (start.hasUploadFlag) {
-        const url = new URL(window.location.href)
-        url.searchParams.delete("upload")
-        window.history.replaceState(null, "", url)
-    }
+if (start.hasUploadFlag) {
+    const url = new URL(window.location.href)
+    url.searchParams.delete("upload")
+    window.history.replaceState(null, "", url)
+}
 
-    if (start.load) {
-        wantSubmit(start.submit)
-        loadRelation(start.relationId, { restoreDraft: true })
-    }
+if (start.load) {
+    wantSubmit(start.submit)
+    loadRelation(start.relationId, { restoreDraft: true })
 }
 
 if (loginError) showMessage("danger", "Sign-in failed", escapeHtml(loginError))

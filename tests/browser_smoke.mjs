@@ -3,7 +3,10 @@
 //
 //   node tests/browser_smoke.mjs [--overpass] [relation id] [screenshot path]
 //
-// It starts the development server, loads a relation, waits for the route to
+// It starts the development server and first opens the page as a first-time
+// visitor: the tutorial opens by itself, is gone through step by step and
+// closed, stays closed when the page is opened again, and comes back from
+// the help button. Then it loads a relation, waits for the route to
 // be calculated, picks entry and exit for a stop in its popup and undoes that,
 // builds the .osc file with the export button of the edit view, then opens the
 // summary and builds it again there. This talks to
@@ -168,10 +171,58 @@ process.on("unhandledRejection", async (error) => {
 await send("Runtime.enable")
 await send("Page.enable")
 
+// A first visit: the tutorial opens by itself, and that it was shown is kept.
+// Its steps are gone through with the arrows and the dots, and the dialog is
+// closed. Opened again, the page leaves it closed, and the help button brings
+// it back.
+const tutorialSteps = `[...document.querySelectorAll("#tutorial-modal .tutorial-step")]`
+// Bootstrap puts the focus in the dialog once it has faded in, and ignores a close until then
+const tutorialShown = `(document.querySelector("#tutorial-modal.show")?.contains(document.activeElement) === true)`
+const tutorialClosed = `(!document.querySelector("#tutorial-modal.show") && !document.body.classList.contains("modal-open"))`
+const tutorialDots = `[...document.querySelectorAll("#tutorial-modal .tutorial-dot")]`
+// step: 1..5; only that one is shown, and of the five dots only its dot is marked
+const tutorialAt = (step) =>
+    `(${tutorialSteps}.length === 5 && ${tutorialSteps}.filter((s) => !s.hidden).length === 1 && !${tutorialSteps}[${step - 1}].hidden` +
+    ` && ${tutorialDots}.length === 5 && ${tutorialDots}.filter((d) => d.hasAttribute("aria-current")).length === 1 && ${tutorialDots}[${step - 1}].hasAttribute("aria-current")` +
+    ` && document.querySelector("#tutorial-modal .tutorial-indicator").innerText === "Step ${step} of 5")`
+const clickTutorial = (selector) => evaluate(`document.querySelector(${JSON.stringify(`#tutorial-modal ${selector}`)}).click()`)
+
+await send("Page.navigate", { url: `http://127.0.0.1:${serverPort}/` })
+await waitFor("tutorial opened on a first visit, at step 1 of 5", `${tutorialShown} && ${tutorialAt(1)}`, 30000)
+if ((await evaluate(`localStorage.getItem("humpty.tutorialSeen")`)) !== "1") await fail("that the tutorial was shown is not kept")
+if (await evaluate(`document.querySelector("#tutorial-modal .tutorial-back").disabled !== true`)) await fail("the first step has a way back")
+for (let step = 2; step <= 5; step++) {
+    await clickTutorial(".tutorial-next")
+    await waitFor(`tutorial at step ${step}`, tutorialAt(step), 5000)
+}
+const lastButton = await evaluate(`document.querySelector("#tutorial-modal .tutorial-next").getAttribute("aria-label")`)
+if (lastButton !== "Done") await fail(`the last step's button says "${lastButton}"`)
+await clickTutorial(".tutorial-back")
+await waitFor("tutorial back at step 4", tutorialAt(4), 5000)
+await clickTutorial(".tutorial-next")
+await waitFor("tutorial forward at step 5", tutorialAt(5), 5000)
+await clickTutorial(".tutorial-dot:nth-child(2)")
+await waitFor("tutorial at step 2, by its dot", tutorialAt(2), 5000)
+await clickTutorial(".tutorial-dot:nth-child(5)")
+await waitFor("tutorial at step 5, by its dot", tutorialAt(5), 5000)
+await clickTutorial(".tutorial-next")
+await waitFor("tutorial closed from its last step", tutorialClosed, 5000)
+const focused = await evaluate(`document.activeElement?.name ?? null`)
+if (focused !== "relation-id") await fail(`after the tutorial the focus is on ${focused}, not the relation ID field`)
+
+await send("Page.navigate", { url: `http://127.0.0.1:${serverPort}/` })
+await waitFor("page ready", `document.getElementById("engine-status")?.innerText === ""`, 180000)
+// the tutorial opens before the editor loads, which focuses the relation ID field
+await waitFor("editor loaded", `document.activeElement?.name === "relation-id"`, 30000)
+await sleep(1000)
+if (!(await evaluate(tutorialClosed))) await fail("the tutorial opened again on a second visit")
+await evaluate(`document.querySelector('[data-bs-target="#tutorial-modal"]').click()`)
+await waitFor("tutorial opened from the help button, at step 1", `${tutorialShown} && ${tutorialAt(1)}`, 5000)
+await clickTutorial(".btn-close")
+await waitFor("tutorial closed", tutorialClosed, 5000)
+
 if (usePostpass) {
     // through the Settings dialog, the way a visitor does it
-    await send("Page.navigate", { url: `http://127.0.0.1:${serverPort}/` })
-    await waitFor("page ready", `document.getElementById("engine-status")?.innerText === ""`, 180000)
     await evaluate(`
         bootstrap.Modal.getOrCreateInstance(document.getElementById("settings-modal")).show()
         const select = document.querySelector("#settings-form select[name=download-source]")

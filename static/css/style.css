@@ -543,9 +543,14 @@
   mask-image: url("../img/icons/three_inch_floppy_disk.svg");
 }
 
-.ph-arrow-left {
+.ph-arrow-left,
+.ph-arrow-right {
   -webkit-mask-image: url("../img/icons/arrow_left.svg");
   mask-image: url("../img/icons/arrow_left.svg");
+}
+
+.ph-arrow-right {
+  transform: scaleX(-1);
 }
 
 .ph-undo,
@@ -591,6 +596,211 @@
 .notice-warning::before {
   -webkit-mask-image: url("../img/icons/exclamation_point.svg");
   mask-image: url("../img/icons/exclamation_point.svg");
+}
+
+/* THE TUTORIAL
+   The dialog of tutorial.js. The step area is as tall as the tallest step, so
+   that the dialog keeps its size from step to step. The pictures are copies
+   of the page's controls that cannot be clicked or reached with the keyboard. */
+
+.tutorial-steps {
+  display: flex;
+  flex-direction: column;
+  min-height: 26.75rem;
+  padding-top: 2.75rem; /* under the close button */
+}
+
+.tutorial-step > p:last-child {
+  margin-bottom: 0;
+}
+
+/* the first step, with less in it, in the middle */
+.tutorial-welcome {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+/* the dialog has no header: the close button is in its corner, above the steps */
+.tutorial-close {
+  position: absolute;
+  top: .75rem;
+  right: .75rem;
+  z-index: 2;
+}
+
+.tutorial-lead {
+  max-width: 24rem;
+  font-size: 1.1rem;
+}
+
+/* A step's picture, over its heading and text. The pictures are all as tall
+   as the tallest, so that the heading is in the same place on every step. */
+.tutorial-illustration {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 14.75rem;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border-radius: .375rem;
+  background: #e9ecef;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* the panel over the map, as in #menu */
+.tutorial-panel {
+  width: 17rem;
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+}
+
+.tutorial-panel-title {
+  padding: 6px 12px;
+  background: #eee;
+  border-bottom: 1px solid #ccc;
+  font-size: .9rem;
+}
+
+.tutorial-panel-body {
+  padding: 10px 12px;
+}
+
+/* a map popup, as MapLibre draws it, with its tip below */
+.tutorial-popup {
+  position: relative;
+  margin-bottom: 8px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .1);
+}
+
+.tutorial-popup::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -10px;
+  border: 10px solid transparent;
+  border-top-color: white;
+  border-bottom: none;
+}
+
+/* what is on the map: the lines in the colours and widths of mapView.js */
+.tutorial-legend {
+  display: grid;
+  grid-template-columns: 3.5rem auto;
+  align-items: center;
+  gap: .4rem .75rem;
+}
+
+.tutorial-swatch {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 3.5rem;
+  min-height: 26px;
+}
+
+.tutorial-swatch-member::before,
+.tutorial-swatch-other::before {
+  content: "";
+  width: 100%;
+  border-radius: 4px;
+}
+
+.tutorial-swatch-member::before {
+  height: 7px;
+  background: orangered;
+}
+
+.tutorial-swatch-other::before {
+  height: 5px;
+  background: #444;
+  opacity: .55;
+}
+
+/* the moving dashes of the calculated route, standing still */
+.tutorial-swatch-route::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .75) 0 11px, transparent 11px 21px);
+}
+
+.tutorial-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 15rem;
+}
+
+.tutorial-then {
+  margin: .35rem 0;
+  color: #6c757d;
+  transform: rotate(-90deg);
+}
+
+/* under the steps: back, a dot for each step, forward */
+.tutorial-footer {
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: .5rem;
+  border-top: 0;
+  padding-top: 0;
+}
+
+.tutorial-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.tutorial-dots {
+  display: flex;
+  align-items: center;
+}
+
+/* a dot is a button larger than it looks, to be easy to hit */
+.tutorial-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+.tutorial-dot::before {
+  content: "";
+  width: .6rem;
+  height: .6rem;
+  border-radius: 50%;
+  background: #ced4da;
+}
+
+.tutorial-dot:hover::before {
+  background: #adb5bd;
+}
+
+.tutorial-dot[aria-current]::before {
+  background: var(--bs-primary);
 }
 
 /* the routes found on the map, in the load view */

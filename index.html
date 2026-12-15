@@ -61,6 +61,10 @@
         <ul class="navbar-nav ms-auto flex-row align-items-center">
           <li class="nav-item d-flex align-items-center" id="user-box"></li>
           <li class="nav-item">
+            <button class="nav-link nav-icon" data-bs-toggle="modal" data-bs-target="#tutorial-modal"
+              title="How to use HumPTy-osm" aria-label="How to use HumPTy-osm"><span class="ph ph-info"></span></button>
+          </li>
+          <li class="nav-item">
             <button class="nav-link nav-icon" data-bs-toggle="modal" data-bs-target="#settings-modal" title="Settings"
               aria-label="Settings"><span class="ph ph-gear"></span></button>
           </li>
@@ -233,6 +237,115 @@
         </div>
 
       </form>
+    </div>
+  </div>
+
+  <!-- The tutorial (tutorial.js). One step is shown at a time. It has no header:
+       the close button is in the corner, above the steps. A step is a picture
+       with its heading and text under it. The pictures are
+       copies of the page's controls that do nothing, hidden from screen readers;
+       the legend of step 4 is text, so it is read. -->
+  <div class="modal fade" id="tutorial-modal" tabindex="-1" aria-label="How to use HumPTy-osm">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+
+        <button type="button" class="btn-close tutorial-close" data-bs-dismiss="modal" aria-label="Close"></button>
+
+        <div class="modal-body tutorial-steps">
+
+          <section class="tutorial-step tutorial-welcome text-center" aria-labelledby="tutorial-step-1">
+            <img class="mb-3" src="static/img/favicon/icon.svg" width="72" height="72" alt="">
+            <h6 class="fs-3 fw-bold mb-3" id="tutorial-step-1">Welcome to HumPTy-osm</h6>
+            <p class="tutorial-lead mx-auto">Take the pain out of public transport routes on OpenStreetMap.
+              You pick the roads and the stops, and we work out the path, the order, and the roles.</p>
+          </section>
+
+          <section class="tutorial-step" aria-labelledby="tutorial-step-2" hidden>
+            <div class="tutorial-illustration" aria-hidden="true">
+              <div class="tutorial-panel">
+                <div class="tutorial-panel-title">Enter a <b>bus/tram/trolleybus route</b> relation ID</div>
+                <div class="tutorial-panel-body">
+                  <span class="form-control mb-2">1234567</span>
+                  <span class="btn btn-primary w-100">Load</span>
+                </div>
+                <div class="tutorial-panel-body pt-0">
+                  <span class="btn btn-outline-primary btn-sm w-100">Find routes in this view</span>
+                </div>
+              </div>
+            </div>
+            <h6 class="fw-bold" id="tutorial-step-2">Open a route</h6>
+            <p>Load a public transport relation by ID or zoom in to choose from routes in view.</p>
+          </section>
+
+          <section class="tutorial-step" aria-labelledby="tutorial-step-3" hidden>
+            <div class="tutorial-illustration" aria-hidden="true">
+              <div class="tutorial-popup popup-sm">
+                <div class="btn-group text-center">
+                  <span class="btn btn-sm btn-light d-flex flex-column align-items-center">
+                    <img class="mb-1" src="static/img/pins/start.svg" width="24" height="24" alt="">
+                    <span class="d-block">Set <b>START</b></span>
+                  </span>
+                  <span class="btn btn-sm btn-light d-flex flex-column align-items-center">
+                    <img class="mb-1" src="static/img/pins/finish.svg" width="24" height="24" alt="">
+                    <span class="d-block">Set <b>END</b></span>
+                  </span>
+                  <span class="btn btn-sm btn-light d-flex flex-column align-items-center">
+                    <img class="mb-1" src="static/img/brands/openstreetmap.svg" width="24" height="24" alt="">
+                    <span class="d-block">Inspect</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <h6 class="fw-bold" id="tutorial-step-3">Set the start and the end</h6>
+            <p>Right click to adjust Start and End. These help us determine the route, make suggestions, and detect
+              issues.</p>
+          </section>
+
+          <section class="tutorial-step" aria-labelledby="tutorial-step-4" hidden>
+            <div class="tutorial-illustration">
+              <div class="tutorial-legend small">
+                <span class="tutorial-swatch tutorial-swatch-member"></span><span>A road on the route</span>
+                <span class="tutorial-swatch tutorial-swatch-other"></span><span>A road that is not</span>
+                <span class="tutorial-swatch tutorial-swatch-member tutorial-swatch-route"></span><span>The path we worked out</span>
+                <span class="tutorial-swatch"><img src="static/img/pins/stop_bus_on.svg" width="26" height="26" alt=""></span><span>A stop on the route</span>
+                <span class="tutorial-swatch"><img src="static/img/pins/stop_bus_off.svg" width="22" height="22" alt=""></span><span>A stop that is not</span>
+              </div>
+            </div>
+            <h6 class="fw-bold" id="tutorial-step-4">Pick the roads and the stops</h6>
+            <p>Click a roadway or stop to add it to the route. Click it again to remove. We'll adjust the route as you
+              go and list anything that needs review.</p>
+          </section>
+
+          <section class="tutorial-step" aria-labelledby="tutorial-step-5" hidden>
+            <div class="tutorial-illustration" aria-hidden="true">
+              <div class="tutorial-buttons">
+                <span class="btn btn-primary w-100">Finish editing</span>
+                <span class="ph ph-arrow-left tutorial-then"></span>
+                <span class="btn btn-primary w-100 mb-1">
+                  <img src="static/img/brands/openstreetmap.svg" class="icon icon-on-dark" alt="" height="20">
+                  Upload to OSM
+                </span>
+                <span class="btn btn-sm btn-secondary w-100"><span class="ph ph-floppy"></span> Download .osc</span>
+              </div>
+            </div>
+            <h6 class="fw-bold" id="tutorial-step-5">Review and upload</h6>
+            <p>When it's ready, sign in using your OpenStreetMap account and begin final review and upload.</p>
+            <p>Or take your changes into another editor via an .osc file.</p>
+          </section>
+
+        </div>
+
+        <!-- back, a dot for each step (made by tutorial.js), forward -->
+        <div class="modal-footer tutorial-footer">
+          <button type="button" class="btn btn-light tutorial-arrow tutorial-back invisible" title="Back" aria-label="Previous step"
+            disabled><span class="ph ph-arrow-left" aria-hidden="true"></span></button>
+          <div class="tutorial-dots"></div>
+          <button type="button" class="btn btn-primary tutorial-arrow tutorial-next" title="Next" aria-label="Next step"><span
+              class="ph ph-arrow-right" aria-hidden="true"></span></button>
+          <div class="visually-hidden tutorial-indicator" aria-live="polite"></div>
+        </div>
+
+      </div>
     </div>
   </div>
 

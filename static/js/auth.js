@@ -54,11 +54,18 @@ export const login = async () => {
     window.location.assign(`${OSM_WEBSITE}/oauth2/authorize?${params}`)
 }
 
+// Whether the page was opened by the OAuth redirect, after a login that went
+// well or not. completeLogin rewrites the address, so ask before it runs.
+export const isLoginReturn = () => {
+    const params = new URLSearchParams(window.location.search)
+    return params.has("state") && (params.has("code") || params.has("error"))
+}
+
 // Call once on page load. Completes a login if the page was opened by the
 // OAuth redirect. Returns an error message, or null.
 export const completeLogin = async () => {
+    if (!isLoginReturn()) return null
     const params = new URLSearchParams(window.location.search)
-    if (!params.has("state") || !(params.has("code") || params.has("error"))) return null
 
     const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "null")
     sessionStorage.removeItem(PENDING_KEY)

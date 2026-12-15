@@ -23,7 +23,7 @@ are of these kinds:
 | Turn restrictions and the route: which hold for a bus, reading them from the download, and what the search and the warnings make of them | `test_turn_restrictions.mjs` |
 | Real routes with [recorded traffic](#recorded-routes), compared with stored results. Skipped without the recordings | `test_parity.mjs` |
 | The [routing benchmark](#the-routing-benchmark)'s own parts, on made-up maps | `test_benchmark.mjs` |
-| Page code that needs no page (`static/js/core/`): the editing session, undo, drafts, the two queues, the list of routes found, text made from OpenStreetMap data | `test_session.mjs` |
+| Page code that needs no page (`static/js/core/`): the editing session, undo, drafts, the two queues, the list of routes found, when the tutorial opens, text made from OpenStreetMap data | `test_session.mjs`, `test_tutorial.mjs` |
 
 ## The check
 
@@ -35,7 +35,8 @@ circle.
 
 ## The browser smoke test
 
-`tests/browser_smoke.mjs` runs the whole page in headless Chrome or Edge. It talks to real
+`tests/browser_smoke.mjs` runs the whole page in headless Chrome or Edge, starting with the
+tutorial a first-time visitor sees. It talks to real
 servers, so it is run by hand: the OpenStreetMap API, and for the map data the Postpass server
 in `config.js`, which has been the steadier choice. With
 `--overpass` it uses Overpass instead: the servers the development server is given (see

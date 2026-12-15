@@ -1,0 +1,108 @@
+// The tutorial: a dialog of five steps that says how the editor is used. It
+// opens by itself once, for a visitor who has not been shown it (when exactly
+// is in core/tutorial.js), and the help button in the navbar brings it back
+// at any time. The steps are static in index.html.
+import { clampStep, markSeen, opensOnLoad, readSeen } from "./core/tutorial.js"
+
+const modalElement = document.getElementById("tutorial-modal")
+const modal = bootstrap.Modal.getOrCreateInstance(modalElement)
+const steps = [...modalElement.querySelectorAll(".tutorial-step")]
+const dotsElement = modalElement.querySelector(".tutorial-dots")
+const indicator = modalElement.querySelector(".tutorial-indicator")
+const backButton = modalElement.querySelector(".tutorial-back")
+const nextButton = modalElement.querySelector(".tutorial-next")
+const nextIcon = nextButton.querySelector(".ph")
+
+// Some browsers throw on the mere mention of localStorage when storage is blocked.
+const storage = () => {
+    try {
+        return window.localStorage
+    } catch {
+        return null
+    }
+}
+
+let current = 0
+let openedOnLoad = false
+
+// A dot for each step, between the arrows. The one of the step that is shown
+// is marked, and a click on a dot goes to its step.
+const dots = steps.map((_, index) => {
+    const dot = document.createElement("button")
+    dot.type = "button"
+    dot.className = "tutorial-dot"
+    dot.setAttribute("aria-label", `Step ${index + 1} of ${steps.length}`)
+    dot.addEventListener("click", () => showStep(index))
+    dotsElement.appendChild(dot)
+    return dot
+})
+
+// Shows one step and hides the others, also from screen readers.
+const showStep = (index) => {
+    current = clampStep(index, steps.length)
+    for (const [i, step] of steps.entries()) step.hidden = i !== current
+    for (const [i, dot] of dots.entries()) {
+        if (i === current) dot.setAttribute("aria-current", "step")
+        else dot.removeAttribute("aria-current")
+    }
+
+    // read out by screen readers, which do not see the dots change
+    indicator.innerText = `Step ${current + 1} of ${steps.length}`
+
+    // there is no step before the first; the focus must not go with the button
+    const first = current === 0
+    if (first && document.activeElement === backButton) nextButton.focus()
+    backButton.disabled = first
+    backButton.classList.toggle("invisible", first)
+
+    // after the last step the forward button is a tick, which closes the dialog
+    const last = current === steps.length - 1
+    nextIcon.className = `ph ${last ? "ph-checkmark" : "ph-arrow-right"}`
+    nextButton.title = last ? "Done" : "Next"
+    nextButton.setAttribute("aria-label", last ? "Done" : "Next step")
+}
+
+backButton.addEventListener("click", () => showStep(current - 1))
+
+nextButton.addEventListener("click", () => {
+    if (current === steps.length - 1) modal.hide()
+    else showStep(current + 1)
+})
+
+// The arrow keys move between the steps.
+modalElement.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+
+    e.preventDefault()
+    showStep(current + (e.key === "ArrowRight" ? 1 : -1))
+})
+
+// Every time it is shown it starts at the first step. That it was shown is
+// saved at once, however it is closed after. When the browser will not keep
+// that, the tutorial opens again on the next visit.
+modalElement.addEventListener("show.bs.modal", () => {
+    showStep(0)
+    markSeen(storage())
+})
+
+// Closed after it opened by itself: the focus goes back to the relation ID
+// field of the load view, as the page would have it (see loadView.js).
+modalElement.addEventListener("hidden.bs.modal", () => {
+    if (!openedOnLoad) return
+    openedOnLoad = false
+
+    const loadView = document.getElementById("view-load")
+    const relationIdInput = loadView.querySelector("input[name=relation-id]")
+    if (!loadView.classList.contains("d-none") && !relationIdInput.disabled) relationIdInput.focus()
+})
+
+export const showTutorial = () => modal.show()
+
+// Opens the tutorial as the page loads, unless it should not (see opensOnLoad).
+// start: from readStartParams. loginReturn: from isLoginReturn in auth.js.
+export const showTutorialOnLoad = ({ start, loginReturn }) => {
+    if (!opensOnLoad({ seen: readSeen(storage()), start, loginReturn })) return
+    openedOnLoad = true
+    modal.show()
+}
