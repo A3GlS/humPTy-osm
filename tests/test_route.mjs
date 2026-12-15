@@ -6,6 +6,7 @@ import { createEngine } from "../static/js/engine/engine.js"
 import { onewayOf } from "../static/js/engine/overpass.js"
 import { buildMembers } from "../static/js/engine/relationBuilder.js"
 import { angleBetweenWays, cannotBeat, searchRoute, selectBest } from "../static/js/engine/route.js"
+import { relationTurnNodes, withTurnNodes } from "../static/js/engine/turnPoints.js"
 import { parseXml } from "../static/js/engine/xml.js"
 import { calcInput } from "./parity/scenarios.mjs"
 import { ROUTE_TAGS, makeWorld } from "./support/world.mjs"
@@ -673,6 +674,64 @@ test("a way driven out and back for a stop is not reported", async () => {
     assert.equal(wayIds(route).filter((id) => id === "13").length, 2)
     assert.ok(route.busStops.some((c) => c.platform.name === "Round the block"))
     assert.ok(!route.warnings.some((w) => w.code === "doubled_back"))
+})
+
+// The side street south from node 3 goes on beyond node 7 to a dead end at
+// node 20, where the route turns round. A stop of the route is on the first
+// part of it, on the right going down.
+const downAndBack = ({ stop }) => {
+    const definition = street()
+    definition.nodes = { ...definition.nodes, 20: at(2, -2), 104: at(1.9, -0.5) }
+    definition.ways[15] = { nodes: [7, 20], tags: ROAD }
+    definition.relations[1].members.splice(4, 0, ...[13, 15, 15, 13].map((id) => ["way", id, ""]))
+    if (stop) {
+        definition.nodeTags = { ...definition.nodeTags, 104: PLATFORM("Down the side street") }
+        definition.relations[1].members.splice(1, 0, ["node", 104, "platform"])
+    }
+    return definition
+}
+
+test("a stop on the way out is what the trip is for, also when the route drives on past it to turn round", async () => {
+    const { engine, query } = await load(downAndBack({ stop: true }))
+    assert.deepEqual(query.turnNodes, [20])
+    const route = await engine.call("calc_route", calcInput(1, query))
+
+    assert.deepEqual(wayIds(route), ["10", "13", "15", "15", "13", "11", "12"])
+    assert.deepEqual(
+        route.busStops.map((c) => c.platform.name),
+        ["First", "Down the side street", "Second", "Third"],
+    )
+    // neither the way with the stop nor the way beyond it, driven only to turn round
+    assert.ok(!route.warnings.some((w) => w.code === "doubled_back"), JSON.stringify(route.warnings))
+})
+
+test("a trip out and back with no stop on it is reported, with every way of it", async () => {
+    const { engine, query } = await load(downAndBack({ stop: false }))
+    const route = await engine.call("calc_route", calcInput(1, query))
+
+    assert.deepEqual(wayIds(route), ["10", "13", "15", "15", "13", "11", "12"])
+    assert.deepEqual([...route.warnings.find((w) => w.code === "doubled_back").extra].sort(), ["13", "15"])
+})
+
+test("a trip with no stop is reported also when it is off a trip that has one", async () => {
+    // round the block for a stop on its far side, and on the way a dead end
+    // west from node 21, out and back, with nothing on it
+    const definition = withBlock()
+    definition.nodes = { ...definition.nodes, 30: at(0, -2), 104: at(1.5, -2.1) }
+    definition.nodeTags = { ...definition.nodeTags, 104: PLATFORM("Round the block") }
+    definition.ways[30] = { nodes: [21, 30], tags: ROAD }
+    definition.relations[1].members.splice(1, 0, ["node", 104, "platform"])
+    definition.relations[1].members.splice(-1, 0, ["way", 30, ""])
+    const { engine, query } = await load(definition)
+    const route = await engine.call("calc_route", { ...calcInput(1, query), turnNodes: [30] })
+
+    const ids = wayIds(route)
+    assert.equal(ids.filter((id) => id === "13").length, 2)
+    assert.equal(ids.filter((id) => id === "30").length, 2)
+    assert.deepEqual(
+        route.warnings.filter((w) => w.code === "doubled_back").map((w) => w.extra),
+        [["30"]],
+    )
 })
 
 test("a stop the route does not pass is reported", async () => {
@@ -1692,6 +1751,169 @@ test("pieces a route drives on in one go are one member, the way itself when tha
     assert.deepEqual(members("30", "20_3_3", "20_2_3", "30"), ["30", "20_3_3", "20_2_3", "30"])
     // a way used once whole and once in part keeps its pieces everywhere
     assert.deepEqual(members("20_1_2", "20_2_2", "20_2_2<"), ["20_1_2", "20_2_2", "20_2_2"])
+})
+
+// https://github.com/watmildon/humPTy-osm/issues/66
+// The street, with a stop of the route at the far end of the side street south
+// from node 3, where nothing is mapped: a bus drives down to it, turns round
+// and comes back up.
+const withStopDownTheSideStreet = (wayMembers) => {
+    const definition = street()
+    definition.nodes[104] = at(2.1, -0.9)
+    definition.nodeTags = { ...STOPS, 104: PLATFORM("Down the side street") }
+    definition.relations[1].members = [
+        ...[101, 104, 102, 103].map((id) => ["node", id, "platform"]),
+        ...wayMembers.map((id) => ["way", id, ""]),
+    ]
+    return definition
+}
+const isHigh = (warning) => warning.severity === 1
+
+test("a way the relation lists twice in a row is driven out and back", async () => {
+    const { engine, query } = await load(withStopDownTheSideStreet([10, 13, 13, 11, 12]))
+    // the route turns round at the end of way 13 that way 10 does not touch
+    assert.deepEqual(query.turnNodes, [7])
+    assert.equal(query.ways["13"].turn_in_place_end, false, "the map has nothing there")
+
+    const route = await engine.call("calc_route", calcInput(1, query))
+    assert.deepEqual(wayIds(route), ["10", "13", "13", "11", "12"])
+    assert.deepEqual(
+        route.ways.map((w) => w.reversed_latLngs),
+        [false, false, true, false, false],
+    )
+    assert.deepEqual(memberList(route).slice(-5), ["way/10:", "way/13:", "way/13:", "way/11:", "way/12:"])
+    assert.deepEqual(
+        route.busStops.map((c) => c.platform.name),
+        ["First", "Down the side street", "Second", "Third"],
+    )
+    assert.deepEqual(route.warnings.filter(isHigh), [])
+    assert.ok(!route.warnings.some((w) => w.code === "doubled_back"))
+})
+
+test("without a turn-round point the route does not double back", async () => {
+    const { engine, query } = await load(withStopDownTheSideStreet([10, 13, 13, 11, 12]))
+    // the user took the point away
+    const route = await engine.call("calc_route", { ...calcInput(1, query), turnNodes: [] })
+
+    assert.deepEqual(wayIds(route), ["10", "11", "12"])
+    assert.deepEqual(route.warnings.find((w) => w.code === "ways_not_used").extra, ["13"])
+    assert.deepEqual(route.warnings.find((w) => w.code === "stops_not_reached").extra, ["104"])
+
+    // nor for a caller that knows nothing of them
+    const { turnNodes, ...older } = calcInput(1, query)
+    assert.deepEqual(wayIds(await engine.call("calc_route", older)), ["10", "11", "12"])
+})
+
+test("a turn-round point the user marks lets the route double back", async () => {
+    // the side street is listed once: nothing says where the route turns
+    const { engine, query } = await load(withStopDownTheSideStreet([10, 13, 11, 12]))
+    assert.deepEqual(query.turnNodes, [])
+    let route = await engine.call("calc_route", calcInput(1, query))
+    assert.deepEqual(wayIds(route), ["10", "11", "12"])
+    assert.deepEqual(route.warnings.filter(isHigh).map((w) => w.code), ["ways_not_used", "stops_not_reached"])
+
+    route = await engine.call("calc_route", { ...calcInput(1, query), turnNodes: [7] })
+    assert.deepEqual(wayIds(route), ["10", "13", "13", "11", "12"])
+    assert.deepEqual(memberList(route).slice(-5), ["way/10:", "way/13:", "way/13:", "way/11:", "way/12:"])
+    assert.deepEqual(route.warnings.filter(isHigh), [])
+
+    // the ways given are left as they were
+    assert.equal(query.ways["13"].turn_in_place_end, false)
+})
+
+test("a turn-round point can be at a junction", async () => {
+    // the side street goes on south beyond node 7, and another street crosses there
+    const definition = withStopDownTheSideStreet([10, 13, 11, 12])
+    definition.nodes = { ...definition.nodes, 20: at(2, -2), 21: at(1, -1) }
+    Object.assign(definition.ways, { 20: { nodes: [7, 20], tags: ROAD }, 21: { nodes: [21, 7], tags: ROAD } })
+    const { engine, query } = await load(definition)
+
+    const route = await engine.call("calc_route", { ...calcInput(1, query), turnNodes: [7] })
+    assert.deepEqual(wayIds(route), ["10", "13", "13", "11", "12"])
+    assert.deepEqual(route.warnings.filter(isHigh), [])
+})
+
+test("a turn-round point does nothing on a one-way way, or where the route has no need to turn", async () => {
+    // the side street is one-way down: the route cannot come back up it
+    const definition = withStopDownTheSideStreet([10, 13, 11, 12])
+    definition.ways[13] = { nodes: [3, 7], tags: { ...ROAD, oneway: "yes" } }
+    const oneWay = await load(definition)
+    let route = await oneWay.engine.call("calc_route", { ...calcInput(1, oneWay.query), turnNodes: [7] })
+    assert.deepEqual(wayIds(route), ["10", "11", "12"])
+    assert.ok(messages(route).includes("Some ways are not used"))
+
+    // points along the street: turning there takes in nothing more
+    const plain = await load(street())
+    route = await plain.engine.call("calc_route", { ...calcInput(1, plain.query), turnNodes: [3, 4, 6, 999] })
+    assert.deepEqual(wayIds(route), ["10", "11", "12"])
+    assert.deepEqual(messages(route), ["The route is unchanged"])
+})
+
+test("a marked turn taken for no stop is reported like any other", async () => {
+    // the side street is on the route, with no stop down it
+    const definition = street()
+    definition.relations[1].members.splice(4, 0, ["way", 13, ""], ["way", 13, ""])
+    const { engine, query } = await load(definition)
+    assert.deepEqual(query.turnNodes, [7])
+    const route = await engine.call("calc_route", calcInput(1, query))
+
+    assert.deepEqual(wayIds(route), ["10", "13", "13", "11", "12"])
+    assert.deepEqual(
+        route.warnings.filter((w) => w.code === "doubled_back").map((w) => w.extra),
+        [["13"]],
+    )
+})
+
+test("the turn-round points a member list says", () => {
+    // pieces by id, as loaded: way 20 is cut at node 3
+    const pieces = { 10: [1, 2], "20_1_2": [2, 3], "20_2_2": [3, 4], 30: [4, 5], 40: [6, 7, 8, 6], 50: [8, 9] }
+    const ways = new Map(Object.entries(pieces).map(([id, nodes]) => [id, { id, nodes }]))
+    const idMap = new Map([
+        [10, ["10"]],
+        [20, ["20_1_2", "20_2_2"]],
+        [30, ["30"]],
+        [40, ["40"]],
+        [50, ["50"]],
+    ])
+    const turns = (refs, role = "") => relationTurnNodes({ members: refs.map((ref) => ({ type: "way", ref, role })) }, ways, idMap)
+
+    // out along 10 and 20 and back: at the end of the whole way 20, not of a piece
+    assert.deepEqual(turns([10, 20, 20, 10]), [4])
+    // at the start of the list, by the way after the pair
+    assert.deepEqual(turns([20, 20, 10]), [4])
+    assert.deepEqual(turns([20, 20, 30]), [2])
+    // and at both ends of a route that shuttles
+    assert.deepEqual(turns([10, 10, 20, 30, 30]), [1, 5])
+    // three in a row are one turn, and a point is listed once
+    assert.deepEqual(turns([10, 20, 20, 20, 10]), [4])
+    assert.deepEqual(turns([10, 20, 20, 10, 20, 20, 10]), [4])
+    // ways with a role that is not a road's (a platform mapped as a way) are not looked at
+    assert.deepEqual(turns([10, 20, 20, 10], "platform"), [])
+
+    // nothing says which end: listed once or not in a row, on its own, a
+    // closed way, a neighbour that does not touch it or is not loaded
+    assert.deepEqual(turns([10, 20, 30]), [])
+    assert.deepEqual(turns([20, 10, 20]), [])
+    assert.deepEqual(turns([20, 20]), [])
+    assert.deepEqual(turns([50, 40, 40, 50]), [])
+    assert.deepEqual(turns([10, 30, 30, 10]), [])
+    assert.deepEqual(turns([99, 20, 20, 99]), [])
+    // nor where the way itself is not loaded
+    assert.deepEqual(turns([10, 99, 99, 10]), [])
+})
+
+test("a piece that ends at a turn-round point can be turned on there", () => {
+    const way = { id: "1", nodes: [1, 2, 3], turn_in_place_start: false, turn_in_place_end: false }
+    assert.deepEqual(withTurnNodes(way, new Set([3])), { ...way, turn_in_place_end: true })
+    assert.deepEqual(withTurnNodes(way, new Set([1, 3])), { ...way, turn_in_place_start: true, turn_in_place_end: true })
+    // not along it, and the piece itself is left as it is
+    assert.equal(withTurnNodes(way, new Set([2])), way)
+    assert.equal(withTurnNodes(way, new Set()), way)
+    assert.equal(way.turn_in_place_end, false)
+    // a turning circle of the map stays one
+    const circle = { ...way, turn_in_place_end: true }
+    assert.equal(withTurnNodes(circle, new Set([3])), circle)
+    assert.deepEqual(withTurnNodes(circle, new Set([1])), { ...circle, turn_in_place_start: true })
 })
 
 // The same street with a turning circle, in London: traffic keeps to the left,

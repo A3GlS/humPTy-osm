@@ -94,6 +94,7 @@ export const calcInput = (relationId, queryResult, { deselect = new Set(), stopW
         stopWay: stopWay ?? queryResult.stopWay.id,
         tags: queryResult.tags,
         restrictions: queryResult.restrictions,
+        turnNodes: queryResult.turnNodes,
     })
 
 // Shortens the route so that it ends part-way along an OSM way. Returns

@@ -2,7 +2,7 @@
 // (static/js/core/drafts.js).
 import assert from "node:assert/strict"
 import { beforeEach, test } from "node:test"
-import { HISTORY_LIMIT, createHistory, endpointEntry, entryExitEntry, isEmptyEntry, resolveEntry, stopEntry, waysEntry } from "../static/js/core/history.js"
+import { HISTORY_LIMIT, createHistory, endpointEntry, entryExitEntry, isEmptyEntry, resolveEntry, stopEntry, turnEntry, waysEntry } from "../static/js/core/history.js"
 
 // nodes 1..20 in a north-south line, 0.001° (about 111 m) apart
 const latLngOf = (node) => [47.6 + node * 0.001, -122.4]
@@ -303,6 +303,50 @@ test("a stop's entry and exit choice is undone and redone, and kept in saved his
     assert.equal(history.undoLabel, "Set stop to exit only")
     for (const bad of [{ key: "node,1", before: null, after: "sometimes" }, { key: 1, before: null, after: "entry_only" }, { key: "node,1", after: "entry_only" }]) {
         history.load({ undo: [{ label: "x", entryExit: [bad] }], redo: [] })
+        assert.equal(history.undoLabel, null, JSON.stringify(bad))
+    }
+})
+
+test("a turn-round point is undone and redone, and kept in saved history", () => {
+    const state = { ways: loaded(piece("1", [1, 2], true), piece("2", [2, 3, 4], true)), stops: [], startWay: null, stopWay: null, turnNodes: [] }
+    const apply = (entry, direction) => {
+        const changes = resolveEntry(entry, direction, state)
+        for (const [node, turn] of changes.turnNodes ?? []) state.turnNodes = turn ? [...state.turnNodes, node] : state.turnNodes.filter((n) => n !== node)
+        return changes
+    }
+
+    const add = turnEntry("Add U-turn", 4, true, false)
+    assert.deepEqual(add.turnNodes, [{ node: 4, before: false, after: true }])
+    // where the node is, to show the change on the map
+    assert.deepEqual(apply(add, "redo"), { ways: [], stops: [], turnNodes: [[4, true]], points: [latLngOf(4)] })
+    assert.deepEqual(state.turnNodes, [4])
+
+    // marking what is marked, or taking away what is not there, is no change
+    assert.ok(isEmptyEntry(turnEntry("Add U-turn", 4, true, true)))
+    assert.ok(isEmptyEntry(turnEntry("Remove U-turn", 2, false, false)))
+    // and doing again what is done changes nothing
+    assert.deepEqual(apply(add, "redo").turnNodes, [])
+
+    const remove = turnEntry("Remove U-turn", 4, false, true)
+    apply(remove, "redo")
+    assert.deepEqual(state.turnNodes, [])
+    apply(remove, "undo")
+    assert.deepEqual(state.turnNodes, [4])
+    apply(add, "undo")
+    assert.deepEqual(state.turnNodes, [])
+
+    // a node that is on no loaded way changes all the same, with nowhere to show
+    assert.deepEqual(apply(turnEntry("Add U-turn", 99, true, false), "redo"), { ways: [], stops: [], turnNodes: [[99, true]], points: [] })
+    // a state from before there were any has none
+    assert.deepEqual(resolveEntry(add, "undo", { ways: state.ways, stops: [], startWay: null, stopWay: null }).turnNodes, [])
+    // an entry of another kind does not mention them
+    assert.equal("turnNodes" in resolveEntry(waysEntry("Add way", [], true), "redo", state), false)
+
+    const history = createHistory()
+    history.load(JSON.parse(JSON.stringify({ undo: [add, remove], redo: [] })))
+    assert.equal(history.undoLabel, "Remove U-turn")
+    for (const bad of [{ node: "4", before: false, after: true }, { node: 4, before: 0, after: 1 }, { before: false, after: true }, null]) {
+        history.load({ undo: [{ label: "x", turnNodes: [bad] }], redo: [] })
         assert.equal(history.undoLabel, null, JSON.stringify(bad))
     }
 })

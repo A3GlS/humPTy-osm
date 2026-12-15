@@ -37,6 +37,9 @@ import { createHistory, isEmptyEntry, resolveEntry } from "./history.js"
 import { entryExitChoices, setEntryExitChoices, setStopMembers, stopMemberKeys } from "./stops.js"
 import { carryOverMembership, findPiece, piecesForDraft, piecesFromDraft } from "./wayPieces.js"
 
+// The turn-round points of a query result or a draft, or null where it has none.
+const turnNodesOf = (list) => (Array.isArray(list) ? list.filter(Number.isSafeInteger) : null)
+
 // What a draft keeps of the entry and exit choices: nothing when there are
 // none, so that a draft without them is as it was before they were added.
 const entryExitDraft = (stops) => {
@@ -65,6 +68,12 @@ export const createSession = () => {
     let stopWay = null
     // the turn restrictions on the loaded ways (see engine/turnRestrictions.js)
     let restrictions = []
+    // The turn-round points: the nodes where the route may turn round and
+    // drive back the way it came (see engine/turnPoints.js). A choice of the
+    // user's, as `member` is: those the relation says, with what the user
+    // changed.
+    let turnNodes = new Set()
+    let relationTurnNodes = [] // those the relation says, by the last result
 
     // which map cells were downloaded, and which to download when a way is added
     let downloadHistory = null
@@ -88,7 +97,7 @@ export const createSession = () => {
     const apply = (entry, direction) => {
         if (!ways || !stops) return null
 
-        const changes = resolveEntry(entry, direction, { ways, stops, startWay, stopWay })
+        const changes = resolveEntry(entry, direction, { ways, stops, startWay, stopWay, turnNodes: [...turnNodes] })
 
         if (changes.start) startWay = changes.start
         if (changes.stop) stopWay = changes.stop
@@ -105,6 +114,11 @@ export const createSession = () => {
         }
 
         for (const [id, member] of changes.ways) ways[id].member = member
+
+        for (const [node, turn] of changes.turnNodes ?? []) {
+            if (turn) turnNodes.add(node)
+            else turnNodes.delete(node)
+        }
 
         edited = true
         revision++
@@ -147,6 +161,10 @@ export const createSession = () => {
         },
         get stopWay() {
             return stopWay
+        },
+        // the turn-round points: [node id]
+        get turnNodes() {
+            return [...turnNodes]
         },
         get downloadHistory() {
             return downloadHistory
@@ -247,6 +265,13 @@ export const createSession = () => {
             // map data, as the ways are: every result has all of them
             restrictions = data.restrictions ?? []
 
+            // The turn-round points: the saved ones, the ones there are, or
+            // those the relation says. A draft has them only where they are
+            // not what the relation says (see toDraft).
+            relationTurnNodes = turnNodesOf(data.turnNodes) ?? []
+            if (draft) turnNodes = new Set(turnNodesOf(draft.turnNodes) ?? relationTurnNodes)
+            else if (!merge) turnNodes = new Set(relationTurnNodes)
+
             downloadHistory = data.downloadHistory
             downloadTriggers = data.downloadTriggers
 
@@ -267,6 +292,8 @@ export const createSession = () => {
             startWay = null
             stopWay = null
             restrictions = []
+            turnNodes = new Set()
+            relationTurnNodes = []
             downloadHistory = null
             downloadTriggers = null
             history.clear()
@@ -307,7 +334,7 @@ export const createSession = () => {
         // when there is nothing to calculate from.
         calcInput() {
             if (!startWay || !stopWay || !ways || !stops) return null
-            return buildCalcInput({ relationId, ways, busStops: stops, startWay: startWay.id, stopWay: stopWay.id, tags, restrictions })
+            return buildCalcInput({ relationId, ways, busStops: stops, startWay: startWay.id, stopWay: stopWay.id, tags, restrictions, turnNodes: [...turnNodes] })
         },
 
         // The result of a calculation asked for at the given revision: the
@@ -348,6 +375,11 @@ export const createSession = () => {
         toDraft() {
             if (!edited || relationId === null || !ways) return null
 
+            // The turn-round points, when the user changed them: without a
+            // change, a draft is as it was before they were added, and gets
+            // those the relation says when it is restored.
+            const unchanged = turnNodes.size === new Set(relationTurnNodes).size && relationTurnNodes.every((node) => turnNodes.has(node))
+
             return {
                 draft: {
                     relationId: relationId,
@@ -357,6 +389,7 @@ export const createSession = () => {
                     ...piecesForDraft(ways, [startWay?.id, stopWay?.id]),
                     stops: stopMemberKeys(stops),
                     ...entryExitDraft(stops),
+                    ...(unchanged ? {} : { turnNodes: [...turnNodes] }),
                     startWay: startWay?.id ?? null,
                     stopWay: stopWay?.id ?? null,
                 },

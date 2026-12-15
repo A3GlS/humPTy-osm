@@ -6,7 +6,7 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { carryOverMembership, findPiece, piecesForDraft, piecesFromDraft } from "../static/js/core/wayPieces.js"
+import { carryOverMembership, findPiece, nearerEnd, nodeLatLng, piecesForDraft, piecesFromDraft } from "../static/js/core/wayPieces.js"
 
 // nodes 1..20 in a north-south line, 0.001° (about 111 m) apart
 const latLngOf = (node) => [47.6 + node * 0.001, -122.4]
@@ -141,4 +141,18 @@ test("a draft keeps nodes only for the ways in use, and restores onto re-cut pie
     carryOverMembership(piecesFromDraft(draft), restored)
 
     assert.deepEqual(membership(restored), { "100_1_3": true, "100_2_3": true, "100_3_3": false, 200: false })
+})
+
+test("a node is found on the loaded pieces, and a piece's nearer end from a position", () => {
+    const ways = loaded(piece("100_1_2", [1, 2, 3]), piece("100_2_2", [3, 4, 9]))
+    assert.deepEqual(nodeLatLng(ways, 2), latLngOf(2))
+    assert.deepEqual(nodeLatLng(ways, 9), latLngOf(9))
+    assert.equal(nodeLatLng(ways, 5), null)
+    assert.equal(nodeLatLng(null, 1), null)
+
+    // nodes 3, 4 and 9: a position at node 5 is nearer to its start
+    const way = ways["100_2_2"]
+    assert.deepEqual(nearerEnd(way, latLngOf(5)), { node: 3, latLng: latLngOf(3) })
+    assert.deepEqual(nearerEnd(way, latLngOf(7)), { node: 9, latLng: latLngOf(9) })
+    assert.deepEqual(nearerEnd(way, latLngOf(3)), { node: 3, latLng: latLngOf(3) })
 })

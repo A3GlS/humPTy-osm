@@ -15,6 +15,9 @@
 //     end of the line), not to take in a way that was selected
 //     (https://github.com/watmildon/humPTy-osm/issues/11).
 //   - A roundabout is not driven all the way round.
+//   - The path turns round only on a two-way way, at an end of it where the
+//     map has a turning circle or a turn-round point was chosen (see
+//     turnPoints.js), or by driving round a loop of ways.
 //   - The path is no longer than MAX_PATH_LENGTH_FACTOR times all the ways.
 // Of those paths the best one is kept: see RANKING. A turn restriction is not
 // a rule: a path may break one, and is ranked lower for it (see turnRules).
@@ -122,6 +125,8 @@ export const buildGraph = (ways) => {
         const { start, end } = graph.get(way.id)
         const closed = sameLatLng(way.latLngs[0], last(way.latLngs))
 
+        // A way may be turned on at an end where the map has a turning circle,
+        // or where a turn-round point was chosen (see turnPoints.js).
         // A U-turn at an end drives the way back the other way, so only a
         // two-way way may be turned on (https://github.com/watmildon/humPTy-osm/issues/36).
         // uTurnTo: the nodes that are reached that way, by driving this node
@@ -591,22 +596,42 @@ export const searchRoute = (ways, startWayId, endWayId, collections, restriction
 
     // Driving a way out and back is how a bus serves a stop off its line, and
     // also how a path takes in ways that were selected without need: there
-    // it reaches no stop between the two. The rules allow it, as the way is
-    // not driven twice in the same direction, so it is for a warning to say.
-    // A stop counts where the path reaches it, on either side.
+    // it reaches no stop on the trip. The rules allow it, as the way is not
+    // driven twice in the same direction, so it is for a warning to say.
+    //
+    // A trip is the ways driven out one after the other and back in the same
+    // order reversed, with what is driven between them: from leaving the line
+    // to joining it again. A stop anywhere on it is what the trip is for, also
+    // one on the way out that the path then drives past to where it can turn
+    // round. A stop counts where the path reaches it, on either side.
+    //
+    // doubled: [index of the step out, index of the step back] of each way
+    // driven out and back. A way the path turns round on at its far end (see
+    // below) is both in one step.
     const reachedAt = [...bestPath.visitedStops.values(), ...bestPath.almostVisitedStops.values()]
     const lastAt = new Map()
-    const doubledBack = new Set()
+    const doubled = []
     for (const [i, node] of bestPath.path.entries()) {
         const out = lastAt.get(node.opposite)
-        if (out !== undefined && !reachedAt.some((at) => at > out + 1 && at <= i + 1)) doubledBack.add(node.way.id)
+        if (out !== undefined) doubled.push([out, i])
+        if (node.opposite.uTurnTo?.has(bestPath.path[i + 1])) doubled.push([i, i])
         lastAt.set(node, i)
     }
+    const key = (out, back) => `${out}:${back}`
+    const pairs = new Set(doubled.map(([out, back]) => key(out, back)))
+    const doubledBack = new Set()
+    for (let [out, back] of doubled) {
+        const wayId = bestPath.path[back].way.id
+        // the whole trip: the ways driven just before and just after, while those are out and back too
+        while (pairs.has(key(out - 1, back + 1))) [out, back] = [out - 1, back + 1]
+        // a stop is reached "at" the number of the step, which is its index and one
+        if (!reachedAt.some((at) => at >= out + 1 && at <= back + 1)) doubledBack.add(wayId)
+    }
 
-    // A U-turn at the far end of a way (at a turning circle) is a step to a
-    // way that starts where this one was entered. The way is driven back to
-    // there, so it is listed again, the other way round
-    // (https://github.com/watmildon/humPTy-osm/issues/18).
+    // A U-turn at the far end of a way (at a turning circle, or a turn-round
+    // point: see turnPoints.js) is a step to a way that starts where this one
+    // was entered. The way is driven back to there, so it is listed again,
+    // the other way round (https://github.com/watmildon/humPTy-osm/issues/18).
     const path = []
     for (const [i, node] of bestPath.path.entries()) {
         path.push([node.way.id, node.isStart])

@@ -85,3 +85,13 @@ test("what was loaded is passed too, on the route or not: the ways by OSM id, th
     assert.deepEqual(input.loaded.ways.sort(), ["1", "20", "30"])
     assert.deepEqual(input.loaded.stops, ["node/101", "node/102", "way/104", "node/105"])
 })
+
+test("the turn-round points are passed as they are, and there are none without them", () => {
+    const ways = waysOf(way("1", true))
+    assert.deepEqual(build(ways).turnNodes, [])
+
+    const turnNodes = [5, 6]
+    const input = buildCalcInput({ relationId: 7, ways, busStops: [], startWay: "1", stopWay: "1", tags: {}, turnNodes })
+    assert.deepEqual(input.turnNodes, [5, 6])
+    assert.notEqual(input.turnNodes, turnNodes, "a list of its own")
+})

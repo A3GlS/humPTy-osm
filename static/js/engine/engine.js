@@ -32,6 +32,7 @@ import { finalizeRoute, searchRoute, stopsOnFirstWay } from "./route.js"
 import { checkedBox, summarizeRoutes } from "./routesInBox.js"
 import { addUnplacedMembers, assignMembers, typedId } from "./stops.js"
 import { TtlCache } from "./ttlCache.js"
+import { relationTurnNodes, withTurnNodes } from "./turnPoints.js"
 import { checkForIssues, checkSplitRelations } from "./warnings.js"
 
 // "bus" or "tram" for a PTv2 route relation that can be edited, otherwise null.
@@ -251,6 +252,9 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
             // the turn restrictions that hold for the route's vehicles, on the
             // loaded ways (see turnRestrictions.js)
             restrictions: data.restrictions,
+            // where the relation says the route turns round and drives back
+            // (see turnPoints.js): node ids
+            turnNodes: relationTurnNodes(relation, data.ways, data.idMap),
             // lets the page warn about stale data
             overpassTimestamp: source().lastTimestamp,
             dataSource: source().name,
@@ -261,13 +265,14 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
     }
 
     // Calculates the route through the member ways:
-    // { relationId, startWay, stopWay, ways: { id: way }, busStops: [collection], tags, loaded, restrictions }
+    // { relationId, startWay, stopWay, ways: { id: way }, busStops: [collection], tags, loaded, restrictions, turnNodes }
     // ways holds the members and the other pieces of their ways; busStops the
     // member stops, with the user's entry and exit choices; loaded, what was
     // loaded at all; restrictions, the turn restrictions of the member ways,
-    // as query gave them (all as calcInput.js builds them). The route breaks
-    // a turn restriction only to reach its end or a member stop, and then
-    // comes with a warning. Members of the relation
+    // as query gave them; turnNodes, the nodes where the route may turn round
+    // and drive back (see turnPoints.js) (all as calcInput.js builds them).
+    // The route breaks a turn restriction only to reach its end or a member
+    // stop, and then comes with a warning. Members of the relation
     // that were not loaded are kept as they are, where they are (see
     // relationBuilder.keepHiddenMembers). Returns the route, with members and warnings. The other
     // relations of the ways it splits (relationBuilder.findSplitWays) are not
@@ -284,6 +289,9 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
         const stopWayId = String(model.stopWay)
         log(`Calculating route (${relationId})`)
 
+        // without them (a caller from before they were there): none
+        const turnNodes = new Set(model.turnNodes ?? [])
+
         const members = new Map()
         const given = [] // every way, in the order given
         // ways may also be a Map or a list of entries, which keep their order
@@ -294,6 +302,7 @@ export const createEngine = ({ transport = fetchTransport, log = () => {}, route
                 const [length, midpoint] = lengthAndMidpoint(way.latLngs)
                 way = { ...way, length, midpoint }
             }
+            way = withTurnNodes(way, turnNodes)
             if (way.member) members.set(way.id, way)
             given.push(way)
         }

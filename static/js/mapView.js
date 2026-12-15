@@ -16,7 +16,7 @@ const FAR = 9
 const collection = (features = []) => ({ type: "FeatureCollection", features })
 
 // What the sources hold; set before the map has loaded, it is drawn once it has.
-const data = { ways: collection(), stops: collection(), endpoints: collection(), route: collection() }
+const data = { ways: collection(), stops: collection(), endpoints: collection(), turns: collection(), route: collection() }
 let ready = false
 
 const push = (name) => {
@@ -75,6 +75,12 @@ export const showEndpoints = (start, stop) => {
     push("endpoints")
 }
 
+// The turn-round points of the route: positions.
+export const showTurnPoints = (latLngs) => {
+    data.turns = collection(latLngs.map((latLng) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: toLngLat(latLng) } })))
+    push("turns")
+}
+
 // The calculated route, drawn as a line of dashes moving along it; null for none.
 export const showRoute = (latLngs) => {
     data.route = collection(
@@ -90,6 +96,7 @@ export const shownCounts = () => ({
     ways: shownWays.size,
     stops: shownStops.length,
     endpoints: data.endpoints.features.length,
+    turnPoints: data.turns.features.length,
     ready,
     pinImages: PINS.filter(([name]) => map.hasImage(name)).length,
     pinImagesExpected: PINS.length,
@@ -315,6 +322,7 @@ const PINS = [
     ]),
     ["start", "static/img/pins/start.svg", 26],
     ["finish", "static/img/pins/finish.svg", 26],
+    ["turn", "static/img/pins/turn.svg", 22],
 ]
 
 // [image name, colour]
@@ -377,6 +385,7 @@ mapReady.then(async () => {
     map.addSource("route", { type: "geojson", data: data.route })
     map.addSource("stops", { type: "geojson", data: data.stops })
     map.addSource("endpoints", { type: "geojson", data: data.endpoints })
+    map.addSource("turns", { type: "geojson", data: data.turns })
 
     const line = { "line-cap": "round", "line-join": "round" }
     const icon = { "icon-allow-overlap": true, "icon-ignore-placement": true }
@@ -435,6 +444,8 @@ mapReady.then(async () => {
                 "line-dasharray": dashArray(step / DASH_STEPS),
             },
         })
+    // under the stops: a stop at the same place stays in sight, and is what a click there is for
+    map.addLayer({ id: "turns", type: "symbol", source: "turns", layout: { ...icon, "icon-image": "turn" } })
     map.addLayer({
         id: "stops-off",
         type: "symbol",

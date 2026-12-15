@@ -11,12 +11,13 @@
 //   entryExit: [{ key: "way,123+node,456", before: null, after: "entry_only" }],   // a stop's choice, null for none
 //   start: { before: { id, nodes }, after: { id, nodes } },   // the first way of the route
 //   stop: { before: { id, nodes }, after: { id, nodes } },    // the last way
+//   turnNodes: [{ node: 456, before: false, after: true }],   // a turn-round point (see engine/turnPoints.js)
 // }
 //
 // Ways are kept with their nodes, as the pieces of a way can be cut differently
 // by the time the entry is undone (see wayPieces.js).
 import { collectionKey, findCollection, findEntryExitCollections, isEntryExitChoice, isStopMember as isMember } from "./stops.js"
-import { findPiece, findPieces } from "./wayPieces.js"
+import { findPiece, findPieces, nodeLatLng } from "./wayPieces.js"
 
 export const HISTORY_LIMIT = 100
 
@@ -45,16 +46,24 @@ export const entryExitEntry = (label, collection, choice) => {
 export const endpointEntry = (label, which, before, after) =>
     before?.id === after?.id ? { label } : { label, [which]: { before: pieceRef(before), after: pieceRef(after) } }
 
-export const isEmptyEntry = (entry) => !(entry.ways?.length || entry.stops?.length || entry.entryExit?.length || entry.start || entry.stop)
+// The route may turn round at the node (see engine/turnPoints.js), or no
+// longer may. marked: whether it may so far.
+export const turnEntry = (label, node, turn, marked) => ({ label, turnNodes: marked === turn ? [] : [{ node, before: !turn, after: turn }] })
+
+export const isEmptyEntry = (entry) =>
+    !(entry.ways?.length || entry.stops?.length || entry.entryExit?.length || entry.turnNodes?.length || entry.start || entry.stop)
 
 // --- what an entry means for the loaded data ---
 
-// state: { ways: { id: piece }, stops: [collection], startWay, stopWay }
+// state: { ways: { id: piece }, stops: [collection], startWay, stopWay,
+//          turnNodes: [node id], the turn-round points there are (none when left out) }
 // direction: "undo" or "redo" (also for doing it the first time)
 // -> {
 //   ways: [[id, member]], stops: [[index, member]],   only those that change
 //   entryExit: [[index, choice or null]],              likewise; only for an entry
 //                                                      that changes a choice
+//   turnNodes: [[node id, whether the route may turn round there]],   likewise;
+//                                                      only for an entry that changes one
 //   start, stop: the piece to move to, when it changes
 //   points: [latLng] of everything that changes
 // }
@@ -105,6 +114,17 @@ export const resolveEntry = (entry, direction, state) => {
         }
     }
 
+    // A turn-round point is a node, which is the same node however the ways
+    // are cut. One that is on no loaded way (any more) changes all the same.
+    if (entry.turnNodes?.length) result.turnNodes = []
+    const marked = new Set(state.turnNodes ?? [])
+    for (const item of entry.turnNodes ?? []) {
+        if (marked.has(item.node) === item[side]) continue
+        result.turnNodes.push([item.node, item[side]])
+        const latLng = nodeLatLng(state.ways, item.node)
+        if (latLng) result.points.push(latLng)
+    }
+
     return result
 }
 
@@ -119,6 +139,7 @@ const isEntry = (entry) =>
     (entry.ways ?? []).every?.((w) => isRef(w) && w !== null && typeof w.before === "boolean" && typeof w.after === "boolean") &&
     (entry.stops ?? []).every?.((s) => typeof s?.key === "string" && typeof s.before === "boolean" && typeof s.after === "boolean") &&
     (entry.entryExit ?? []).every?.((s) => typeof s?.key === "string" && isChoice(s.before) && isChoice(s.after)) &&
+    (entry.turnNodes ?? []).every?.((t) => Number.isSafeInteger(t?.node) && typeof t.before === "boolean" && typeof t.after === "boolean") &&
     isChange(entry.start) &&
     isChange(entry.stop)
 

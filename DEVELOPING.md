@@ -94,8 +94,9 @@ one. They follow these lines:
   end or a member stop, and says so in a warning. A warning also says when the route drives a way
   out and back without reaching a stop in between.
 - **More kinds of route.** Left-hand traffic, `oneway=-1` and the direction tags of tram track,
-  turning circles driven out and back, roundtrips that start at one stop and end at another, and
-  tram routes that run over light rail track.
+  turning circles driven out and back, U-turns where the relation or the user says the route
+  doubles back, roundtrips that start at one stop and end at another, and tram routes that run
+  over light rail track.
 - **More help while editing.** Routes can be [found on the map](docs/ENGINE.md#finding-routes-in-view),
   changes are kept as a draft in the browser, there is undo and redo, the age of the data is
   shown, a stop can be made entry only or exit only, and the route search can be cancelled. It

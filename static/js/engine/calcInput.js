@@ -34,7 +34,10 @@ const pieceBase = (id) => {
 // restrictions: the turn restrictions on the loaded ways, as query gave them.
 // The calculation gets those whose from way is on the route: no other can
 // bear on it.
-export const buildCalcInput = ({ relationId, ways, busStops, startWay, stopWay, tags, restrictions = [] }) => {
+//
+// turnNodes: the nodes where the route may turn round and drive back the way
+// it came (see turnPoints.js): those query gave, with what the user changed.
+export const buildCalcInput = ({ relationId, ways, busStops, startWay, stopWay, tags, restrictions = [], turnNodes = [] }) => {
     const selected = {}
     const memberBases = new Set()
 
@@ -68,5 +71,6 @@ export const buildCalcInput = ({ relationId, ways, busStops, startWay, stopWay, 
             stops: [...new Set(busStops.flatMap((c) => [c.platform, c.stop]).filter(Boolean).map((element) => `${element.type}/${element.id}`))],
         },
         restrictions: restrictions.filter((restriction) => ways[restriction.from[0]]?.member || restriction.from[0] === startWay || restriction.from[0] === stopWay),
+        turnNodes: [...turnNodes],
     }
 }
