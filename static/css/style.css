@@ -620,6 +620,20 @@
   mask: center / contain no-repeat;
 }
 
+/* The mask needs a foreground fill even when the browser forces backgrounds. */
+@media (forced-colors: active) {
+  .ph,
+  .warning-message::before,
+  .notice-warning::before {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+
+  a .ph { background-color: LinkText; }
+  button .ph { background-color: ButtonText; }
+  button:disabled .ph { background-color: GrayText; }
+}
+
 .notice-warning::before {
   content: "";
   margin-right: .3em;
