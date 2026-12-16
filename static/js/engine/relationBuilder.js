@@ -9,6 +9,7 @@ import { ApiError, AssertionError } from "./errors.js"
 import { haversineDistance, latLngKey } from "./geo.js"
 import { KIND_ALL_PIECES, relationKind, relationLabel, relationTags, updateMembers } from "./parentRelations.js"
 import { bestOf, isStopRole } from "./stops.js"
+import { applyTagChanges } from "./tags.js"
 import { buildXml } from "./xml.js"
 
 // members: [{ id, type, role }]
@@ -562,12 +563,11 @@ export const buildOsmChange = async (relationId, route, includeChangesetId, sour
         "@ref": uniqueIds.get(member.id) ?? member.id,
         "@role": member.role,
     }))
-    // members before tags, as OpenStreetMap writes them
-    if ("tag" in relationData) {
-        const tag = relationData.tag
-        delete relationData.tag
-        relationData.tag = tag
-    }
+    // the tags it has, with the user's changes; members before tags, as
+    // OpenStreetMap writes them
+    const tags = applyTagChanges(relationTags(relationData), route.tagChanges ?? {})
+    delete relationData.tag
+    relationData.tag = Object.entries(tags).map(([k, v]) => ({ "@k": k, "@v": v }))
     change.osmChange.modify.relation.push(relationData)
 
     return buildXml(change, { pretty: !includeChangesetId })

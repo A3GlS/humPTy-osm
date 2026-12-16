@@ -33,9 +33,19 @@
 //             taken in during the epoch it was asked for.
 import { buildCalcInput } from "../engine/calcInput.js"
 import { splitsWays } from "../engine/relationBuilder.js"
+import { applyTagChanges, effectiveTagChanges, nameOrRefOf } from "../engine/tags.js"
 import { createHistory, isEmptyEntry, resolveEntry } from "./history.js"
 import { entryExitChoices, setEntryExitChoices, setStopMembers, stopMemberKeys } from "./stops.js"
 import { carryOverMembership, findPiece, piecesForDraft, piecesFromDraft } from "./wayPieces.js"
+
+// The turn-round points of a query result or a draft, or null where it has none.
+const turnNodesOf = (list) => (Array.isArray(list) ? list.filter(Number.isSafeInteger) : null)
+
+// The changes to the tags in a draft, or none where they cannot be read.
+const tagChangesOf = (changes) =>
+    typeof changes === "object" && changes !== null && !Array.isArray(changes)
+        ? Object.entries(changes).filter(([, value]) => value === null || typeof value === "string")
+        : []
 
 // What a draft keeps of the entry and exit choices: nothing when there are
 // none, so that a draft without them is as it was before they were added.
@@ -53,7 +63,9 @@ export const createSession = () => {
 
     // the relation
     let relationId = null
-    let tags = null
+    let relationTags = null // as on OpenStreetMap, by the last result
+    let tagChanges = new Map() // the user's changes to them: key -> value, or null for a tag taken off
+    let tags = null // the first with the second made
     let nameOrRef = ""
     let baseVersion = null // the relation version the changes started from
     let edited = false
@@ -65,6 +77,12 @@ export const createSession = () => {
     let stopWay = null
     // the turn restrictions on the loaded ways (see engine/turnRestrictions.js)
     let restrictions = []
+    // The turn-round points: the nodes where the route may turn round and
+    // drive back the way it came (see engine/turnPoints.js). A choice of the
+    // user's, as `member` is: those the relation says, with what the user
+    // changed.
+    let turnNodes = new Set()
+    let relationTurnNodes = [] // those the relation says, by the last result
 
     // which map cells were downloaded, and which to download when a way is added
     let downloadHistory = null
@@ -78,6 +96,15 @@ export const createSession = () => {
 
     const history = createHistory({ onChange: () => emit("history") })
 
+    const currentTagChanges = () => effectiveTagChanges(relationTags ?? {}, Object.fromEntries(tagChanges))
+    const updateTags = () => {
+        tags = applyTagChanges(relationTags, currentTagChanges())
+    }
+    const currentName = () => {
+        const changes = currentTagChanges()
+        return Object.hasOwn(changes, "name") || Object.hasOwn(changes, "ref") ? nameOrRefOf(tags) : nameOrRef
+    }
+
     // What the route was calculated from has changed: the route goes. Called
     // before the change itself is announced.
     const dropRoute = (pending) => {
@@ -88,7 +115,7 @@ export const createSession = () => {
     const apply = (entry, direction) => {
         if (!ways || !stops) return null
 
-        const changes = resolveEntry(entry, direction, { ways, stops, startWay, stopWay })
+        const changes = resolveEntry(entry, direction, { ways, stops, startWay, stopWay, turnNodes: [...turnNodes], tagChanges: Object.fromEntries(tagChanges) })
 
         if (changes.start) startWay = changes.start
         if (changes.stop) stopWay = changes.stop
@@ -105,6 +132,17 @@ export const createSession = () => {
         }
 
         for (const [id, member] of changes.ways) ways[id].member = member
+
+        for (const [node, turn] of changes.turnNodes ?? []) {
+            if (turn) turnNodes.add(node)
+            else turnNodes.delete(node)
+        }
+
+        for (const [key, change] of changes.tags ?? []) {
+            if (change) tagChanges.set(key, change.value)
+            else tagChanges.delete(key)
+        }
+        if (changes.tags?.length) updateTags()
 
         edited = true
         revision++
@@ -124,11 +162,20 @@ export const createSession = () => {
         get relationId() {
             return relationId
         },
+        // the relation's tags, with the user's changes made
         get tags() {
             return tags
         },
+        // the relation's tags as they are on OpenStreetMap
+        get relationTags() {
+            return relationTags
+        },
+        // what the user changed in them: { key: value, or null for a tag taken off }
+        get tagChanges() {
+            return currentTagChanges()
+        },
         get nameOrRef() {
-            return nameOrRef
+            return currentName()
         },
         get baseVersion() {
             return baseVersion
@@ -147,6 +194,10 @@ export const createSession = () => {
         },
         get stopWay() {
             return stopWay
+        },
+        // the turn-round points: [node id]
+        get turnNodes() {
+            return [...turnNodes]
         },
         get downloadHistory() {
             return downloadHistory
@@ -197,7 +248,13 @@ export const createSession = () => {
             if (!draft && !merge) history.clear()
 
             nameOrRef = data.nameOrRef ?? ""
-            tags = data.tags
+
+            // The tags are those on OpenStreetMap now, with the user's
+            // changes: a tag the user did not touch follows OpenStreetMap.
+            relationTags = data.tags
+            if (draft) tagChanges = new Map(tagChangesOf(draft.tagChanges))
+            else if (!merge) tagChanges = new Map()
+            updateTags()
 
             // The start and the end of the route. One whose piece is gone
             // moves to the new piece covering most of it, and when there is
@@ -247,6 +304,13 @@ export const createSession = () => {
             // map data, as the ways are: every result has all of them
             restrictions = data.restrictions ?? []
 
+            // The turn-round points: the saved ones, the ones there are, or
+            // those the relation says. A draft has them only where they are
+            // not what the relation says (see toDraft).
+            relationTurnNodes = turnNodesOf(data.turnNodes) ?? []
+            if (draft) turnNodes = new Set(turnNodesOf(draft.turnNodes) ?? relationTurnNodes)
+            else if (!merge) turnNodes = new Set(relationTurnNodes)
+
             downloadHistory = data.downloadHistory
             downloadTriggers = data.downloadTriggers
 
@@ -258,6 +322,8 @@ export const createSession = () => {
         // Closes the relation.
         clear() {
             relationId = null
+            relationTags = null
+            tagChanges = new Map()
             tags = null
             nameOrRef = ""
             baseVersion = null
@@ -267,6 +333,8 @@ export const createSession = () => {
             startWay = null
             stopWay = null
             restrictions = []
+            turnNodes = new Set()
+            relationTurnNodes = []
             downloadHistory = null
             downloadTriggers = null
             history.clear()
@@ -307,7 +375,7 @@ export const createSession = () => {
         // when there is nothing to calculate from.
         calcInput() {
             if (!startWay || !stopWay || !ways || !stops) return null
-            return buildCalcInput({ relationId, ways, busStops: stops, startWay: startWay.id, stopWay: stopWay.id, tags, restrictions })
+            return buildCalcInput({ relationId, ways, busStops: stops, startWay: startWay.id, stopWay: stopWay.id, tags, restrictions, turnNodes: [...turnNodes], tagChanges: currentTagChanges() })
         },
 
         // The result of a calculation asked for at the given revision: the
@@ -348,15 +416,24 @@ export const createSession = () => {
         toDraft() {
             if (!edited || relationId === null || !ways) return null
 
+            // The turn-round points, when the user changed them: without a
+            // change, a draft is as it was before they were added, and gets
+            // those the relation says when it is restored.
+            const unchanged = turnNodes.size === new Set(relationTurnNodes).size && relationTurnNodes.every((node) => turnNodes.has(node))
+
+            const changes = currentTagChanges()
+
             return {
                 draft: {
                     relationId: relationId,
-                    nameOrRef: nameOrRef,
+                    nameOrRef: currentName(),
                     relationVersion: baseVersion,
                     downloadHistory: downloadHistory,
                     ...piecesForDraft(ways, [startWay?.id, stopWay?.id]),
                     stops: stopMemberKeys(stops),
                     ...entryExitDraft(stops),
+                    ...(unchanged ? {} : { turnNodes: [...turnNodes] }),
+                    ...(Object.keys(changes).length > 0 ? { tagChanges: changes } : {}),
                     startWay: startWay?.id ?? null,
                     stopWay: stopWay?.id ?? null,
                 },

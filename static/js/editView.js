@@ -1,6 +1,7 @@
-// The edit view: what the editor says about the relation that is open (its
-// tags, the age of the data, unsaved changes, the warnings about the route),
-// and the buttons to leave it, start over, refresh and finish.
+// The edit view: what the editor says about the relation that is open (the
+// age of the data, unsaved changes, the warnings about the route), and the
+// buttons to leave it, start over, refresh and finish. Its tags are in
+// tagEditor.js.
 import { describeError } from "./api.js"
 import { removeDraft } from "./core/drafts.js"
 import { endpointEntry, waysEntry } from "./core/history.js"
@@ -37,7 +38,6 @@ import { routeQueue } from "./waysRoute.js"
 const editBackBtn = document.querySelector("#view-edit .btn-back")
 const editStartOverBtn = document.querySelector("#view-edit .btn-start-over")
 const editRefreshBtn = document.querySelector("#view-edit .btn-refresh")
-const editTags = document.getElementById("edit-tags")
 const editWarnings = document.getElementById("edit-warnings")
 const editRouteProgress = document.getElementById("edit-route-progress")
 const editDataAge = document.getElementById("edit-data-age")
@@ -87,7 +87,7 @@ const showRestoredNotice = (draft, currentVersion) => {
     if (changed)
         showDraftNotice(
             "alert-warning",
-            `Restored your unsaved changes from ${when}. The relation has been changed on OpenStreetMap since then (version ${draft.relationVersion} → ${currentVersion}). Uploading replaces its ways and stops with yours, so check them against the current version first.`,
+            `Restored your unsaved changes from ${when}. The relation has been changed on OpenStreetMap since then (version ${draft.relationVersion} → ${currentVersion}). Uploading replaces its ways, its stops and the tags you changed with yours, so check them against the current version first.`,
             { discardButton: true },
         )
     else showDraftNotice("alert-secondary", `Restored your unsaved changes from ${when}.`, { discardButton: true })
@@ -104,7 +104,6 @@ onDraftSaveFailure(() =>
 
 // A query result was taken in by the session (with a draft, when one was restored).
 session.on("load", ({ data, draft }) => {
-    processRelationTags(data)
     processDataAge(data)
     switchView("edit")
 
@@ -116,8 +115,9 @@ session.on("load", ({ data, draft }) => {
 
 session.on("clear", hideDraftNotice)
 
-// How old the downloaded data is, with a warning when the server is behind
-// (see describeDataAge).
+// A warning when the downloaded data is old (see describeDataAge). Data that
+// is fresh enough is nothing to tell the user about: its age is filled in, but
+// not shown.
 const processDataAge = (data) => {
     const age = describeDataAge(data, Date.now())
     if (!age) {
@@ -126,29 +126,7 @@ const processDataAge = (data) => {
     }
 
     editDataAge.innerText = age.text
-    editDataAge.classList.remove("d-none")
-    editDataAge.classList.toggle("alert", age.stale)
-    editDataAge.classList.toggle("alert-warning", age.stale)
-    editDataAge.classList.toggle("notice-warning", age.stale)
-    editDataAge.classList.toggle("text-muted", !age.stale)
-}
-
-const processRelationTags = (data) => {
-    const dummyDiv = document.createElement("div")
-
-    if (data.nameOrRef) dummyDiv.appendChild(createElementFromHTML(`<tr><td colspan="2">${escapeHtml(data.nameOrRef)}</td></tr>`))
-
-    const interestingTags = ["fixme", "note", "from", "via", "to", "network", "operator", "roundtrip"]
-
-    for (const tag of interestingTags)
-        if (data.tags[tag])
-            dummyDiv.appendChild(
-                createElementFromHTML(
-                    `<tr><td class="key">${tag}</td><td class="value">${escapeHtml(data.tags[tag])}</td></tr>`,
-                ),
-            )
-
-    editTags.innerHTML = dummyDiv.innerHTML
+    editDataAge.classList.toggle("d-none", !age.stale)
 }
 
 // --- the route ---

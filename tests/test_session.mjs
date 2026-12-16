@@ -3,7 +3,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { endpointEntry, entryExitEntry, stopEntry, waysEntry } from "../static/js/core/history.js"
+import { endpointEntry, entryExitEntry, stopEntry, turnEntry, waysEntry } from "../static/js/core/history.js"
 import { createSession } from "../static/js/core/session.js"
 import { piece, platform, result } from "./support/session_data.mjs"
 
@@ -677,6 +677,97 @@ test("loading the relation again as on OpenStreetMap drops the entry and exit ch
     session.commit(entryExitEntry("Set stop to entry only", session.stops[0], "entry_only"))
     session.load(result())
     assert.deepEqual(entryExits(session), [null, null, null])
+})
+
+// --- turn-round points (https://github.com/watmildon/humPTy-osm/issues/66) ---
+
+test("turn-round points start as the relation says, change with the user, and go to the calculation", () => {
+    const { session, names, events } = opened(result({ turnNodes: [6] }))
+    assert.deepEqual(session.turnNodes, [6])
+    assert.deepEqual(session.calcInput().turnNodes, [6])
+    assert.equal(session.edited, false)
+
+    events.length = 0
+    const changes = session.commit(turnEntry("Add U-turn", 2, true, false))
+    assert.deepEqual(changes.turnNodes, [[2, true]])
+    assert.deepEqual(names(), ["history", "route", "edit"])
+    assert.equal(session.edited, true)
+    assert.equal(session.undoLabel, "Add U-turn")
+    assert.deepEqual(session.calcInput().turnNodes, [6, 2])
+
+    session.commit(turnEntry("Remove U-turn", 6, false, true))
+    assert.deepEqual(session.turnNodes, [2])
+    session.undo()
+    assert.deepEqual(session.turnNodes, [2, 6])
+    session.undo()
+    assert.deepEqual(session.turnNodes, [6])
+    session.redo()
+    assert.deepEqual(session.turnNodes, [6, 2])
+
+    // what the session gives is not what it holds
+    session.turnNodes.push(99)
+    assert.deepEqual(session.turnNodes, [6, 2])
+
+    // a result without any (an engine from before them) has none
+    assert.deepEqual(opened().session.turnNodes, [])
+    assert.deepEqual(opened().session.calcInput().turnNodes, [])
+})
+
+test("more map keeps the user's turn-round points; loading the relation again takes those it says", () => {
+    const { session } = opened(result({ turnNodes: [6] }))
+    session.commit(turnEntry("Remove U-turn", 6, false, true))
+    session.commit(turnEntry("Add U-turn", 2, true, false))
+
+    session.load(result({ fetchMerge: true, turnNodes: [6] }))
+    assert.deepEqual(session.turnNodes, [2])
+    assert.equal(session.undoLabel, "Add U-turn")
+
+    session.load(result({ turnNodes: [6] }))
+    assert.deepEqual(session.turnNodes, [6])
+
+    session.clear()
+    assert.deepEqual(session.turnNodes, [])
+})
+
+test("a draft keeps the turn-round points the user changed, and otherwise takes those the relation says", () => {
+    const restore = (draft, data) => {
+        const restored = createSession()
+        restored.open(5)
+        restored.load(data, JSON.parse(JSON.stringify(draft)))
+        return restored
+    }
+
+    // changed: the draft has them, also when none are left
+    const { session } = opened(result({ turnNodes: [6] }))
+    session.commit(turnEntry("Remove U-turn", 6, false, true))
+    let saved = session.toDraft()
+    assert.deepEqual(saved.draft.turnNodes, [])
+    let restored = restore({ ...saved.draft, history: saved.history }, result({ fetchMerge: true, turnNodes: [6] }))
+    assert.deepEqual(restored.turnNodes, [])
+    restored.undo()
+    assert.deepEqual(restored.turnNodes, [6])
+
+    session.commit(turnEntry("Add U-turn", 2, true, false))
+    saved = session.toDraft()
+    assert.deepEqual(saved.draft.turnNodes, [2])
+    assert.deepEqual(restore(saved.draft, result({ fetchMerge: true, turnNodes: [6] })).turnNodes, [2])
+
+    // back to what the relation says, or never changed: the draft does not
+    // mention them, like one saved before they were kept
+    session.undo()
+    session.undo()
+    assert.equal("turnNodes" in session.toDraft().draft, false)
+    const other = opened(result({ turnNodes: [6] })).session
+    other.commit(stopEntry("Add stop", other.stops[2], true))
+    saved = other.toDraft()
+    assert.equal("turnNodes" in saved.draft, false)
+    assert.deepEqual(restore(saved.draft, result({ fetchMerge: true, turnNodes: [6] })).turnNodes, [6])
+    // and follows the relation when that has changed on OpenStreetMap since
+    assert.deepEqual(restore(saved.draft, result({ fetchMerge: true, turnNodes: [4] })).turnNodes, [4])
+
+    // what cannot be read is not taken
+    assert.deepEqual(restore({ ...saved.draft, turnNodes: "nope" }, result({ fetchMerge: true, turnNodes: [6] })).turnNodes, [6])
+    assert.deepEqual(restore({ ...saved.draft, turnNodes: [2, "x", 3.5, 4] }, result({ fetchMerge: true })).turnNodes, [2, 4])
 })
 
 // A platform between two tracks that the relation lists without a stop

@@ -45,7 +45,8 @@ session.on("clear", redrawAll)
 session.on("edit", ({ changes }) => {
     if (changes.stops.length > 0 || changes.entryExit?.length > 0) clearBusStopsPopup()
     if (changes.ways.length > 0) indexSurroundings()
-    if (changes.ways.length > 0 || changes.stops.length > 0) draw()
+    // the tags say which vehicle the pins show
+    if (changes.ways.length > 0 || changes.stops.length > 0 || changes.tags?.length > 0) draw()
 })
 
 const stopAt = (index) => (session.stops?.[index] ? stopElement(session.stops[index]) : null)

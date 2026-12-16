@@ -127,3 +127,19 @@ export const findPieces = (previous, ways) => {
 
     return ways[previous.id] ? [ways[previous.id]] : []
 }
+
+// Where a node is, by the loaded pieces ({ id: piece }) it is on, or null.
+export const nodeLatLng = (ways, nodeId) => {
+    for (const piece of Object.values(ways ?? {})) {
+        const index = piece.nodes?.indexOf(nodeId) ?? -1
+        if (index !== -1) return piece.latLngs[index]
+    }
+    return null
+}
+
+// The end of a piece that is nearer to a position: { node, latLng }.
+export const nearerEnd = (piece, latLng) => {
+    const last = piece.nodes.length - 1
+    const index = haversineDistance(latLng, piece.latLngs[0]) <= haversineDistance(latLng, piece.latLngs[last]) ? 0 : last
+    return { node: piece.nodes[index], latLng: piece.latLngs[index] }
+}

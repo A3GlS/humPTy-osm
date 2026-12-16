@@ -1,25 +1,35 @@
-// The start and the end of the route on the map, and the menu on a way that
-// moves them.
-import { endpointEntry } from "./core/history.js"
+// The start, the end and the turn-round points of the route on the map, and
+// the menu on a way that sets them.
+import { endpointEntry, turnEntry } from "./core/history.js"
+import { nearerEnd, nodeLatLng } from "./core/wayPieces.js"
 import { openInOpenStreetMap, openPopup } from "./map.js"
-import { pinSource, showEndpoints } from "./mapView.js"
+import { pinSource, showEndpoints, showTurnPoints } from "./mapView.js"
 import { session } from "./session.js"
 
 let closePopup = null
 
 const draw = () => showEndpoints(session.startWay?.midpoint, session.stopWay?.midpoint)
 
+// A turn-round point is shown where its node is on a loaded way.
+const drawTurnPoints = () => showTurnPoints(session.turnNodes.map((node) => nodeLatLng(session.ways, node)).filter(Boolean))
+
 session.on("load", ({ endpointsMoved }) => {
     if (endpointsMoved) clearPopup()
     draw()
+    drawTurnPoints()
 })
 
 session.on("clear", () => {
     clearPopup()
     draw()
+    drawTurnPoints()
 })
 
 session.on("edit", ({ changes }) => {
+    if (changes.turnNodes?.length > 0) {
+        clearPopup()
+        drawTurnPoints()
+    }
     if (!changes.start && !changes.stop) return
     clearPopup()
     draw()
@@ -30,8 +40,20 @@ function clearPopup() {
     closePopup = null
 }
 
+// latLng: where on the way the menu was asked for. The turn-round point it
+// offers is at the end of the way that is nearer to there.
 export function showContextMenu(latLng, way) {
     clearPopup()
+
+    const end = nearerEnd(way, latLng)
+    const turns = session.turnNodes.includes(end.node)
+    // a one-way road cannot be driven back; a point that is there can still be taken away
+    const canTurn = turns || way.oneway === 0
+    const turnTitle = !canTurn
+        ? "A one-way road cannot be driven back"
+        : turns
+          ? "The route no longer turns round at the nearer end of this road"
+          : "The route may turn round at the nearer end of this road and drive back along it"
 
     // The map's own copies of the pins, already loaded, so they show at once.
     closePopup = openPopup(
@@ -46,6 +68,10 @@ export function showContextMenu(latLng, way) {
                     <img class="mb-1" src="${pinSource("finish")}" width="24" height="24" alt="">
                     <div>Set <b>END</b></div>
                 </button>
+                <button class="btn btn-sm btn-light d-flex flex-column align-items-center" id="ep-set-turn" title="${turnTitle}"${canTurn ? "" : " disabled"}>
+                    <img class="mb-1" src="${pinSource("turn")}" width="24" height="24" alt="">
+                    <div>${turns ? "Remove" : "Add"} <b>U-TURN</b></div>
+                </button>
                 <button class="btn btn-sm btn-light d-flex flex-column align-items-center" id="ep-open-osm">
                     <img class="mb-1" src="static/img/brands/openstreetmap.svg" width="24" height="24" alt="OpenStreetMap logo">
                     <div>Inspect</div>
@@ -56,6 +82,7 @@ export function showContextMenu(latLng, way) {
 
     const setStartButton = document.getElementById("ep-set-start")
     const setStopButton = document.getElementById("ep-set-stop")
+    const setTurnButton = document.getElementById("ep-set-turn")
     const openOsmButton = document.getElementById("ep-open-osm")
 
     setStartButton.onclick = () => {
@@ -66,6 +93,11 @@ export function showContextMenu(latLng, way) {
     setStopButton.onclick = () => {
         clearPopup()
         session.commit(endpointEntry("Set end", "stop", session.stopWay, way))
+    }
+
+    setTurnButton.onclick = () => {
+        clearPopup()
+        session.commit(turnEntry(turns ? "Remove U-turn" : "Add U-turn", end.node, !turns, turns))
     }
 
     openOsmButton.onclick = () => {

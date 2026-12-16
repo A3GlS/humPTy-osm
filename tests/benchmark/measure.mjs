@@ -182,7 +182,10 @@ export const measureRelation = async (relationId, transport, { limit = STEP_LIMI
     const query = await engine.call("query", { relationId })
     const relation = await new OpenStreetMap(makeRequest(transport)).getRelation(relationId)
     const calculate = (startWay, stopWay) =>
-        engine.call("calc_route", buildCalcInput({ relationId, ways: query.ways, busStops: query.busStops, startWay, stopWay, tags: query.tags, restrictions: query.restrictions }))
+        engine.call(
+            "calc_route",
+            buildCalcInput({ relationId, ways: query.ways, busStops: query.busStops, startWay, stopWay, tags: query.tags, restrictions: query.restrictions, turnNodes: query.turnNodes }),
+        )
 
     const mapped = mappedWalk(query.ways, relation.members)
     const start = mapped.walk ? mapped.walk[0][0] : query.startWay.id

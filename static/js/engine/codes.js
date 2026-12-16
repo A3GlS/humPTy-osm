@@ -21,6 +21,12 @@ export const WARNING_STOPS_FAR_AWAY = "stops_far_away" // extra: the ids of the 
 export const WARNING_STOPS_NOT_REACHED = "stops_not_reached" // extra: the ids of the stops
 export const WARNING_TOO_FEW_STOPS = "too_few_stops"
 export const WARNING_NOT_ROUNDTRIP = "not_roundtrip"
+// The tag roundtrip is neither yes nor no, so the route is not taken for a
+// roundtrip, whatever was meant. Low.
+export const WARNING_ROUNDTRIP_VALUE = "roundtrip_value"
+// The user took off tags that a route should have (see tags.js). Low. Not
+// given for a relation that never had them. extra: their keys.
+export const WARNING_TAGS_REMOVED = "tags_removed"
 export const WARNING_UNCHANGED = "unchanged"
 // The relation has members that this editor did not load, as a stop or as a
 // way to drive on, and so cannot show or change: they are kept as they are,
