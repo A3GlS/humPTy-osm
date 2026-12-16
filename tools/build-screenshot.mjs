@@ -1,0 +1,126 @@
+// Takes docs/editor.webp, the picture of the editor in the README: opens a
+// relation in headless Chrome or Edge and waits for its route.
+//
+//   node tools/build-screenshot.mjs [output path]
+//
+// Take it again when the page has changed. It shows the relation as it is on
+// OpenStreetMap that day, so look at the picture before using it: RELATION and
+// VIEW below say what is shown, for when the route was changed or mended.
+//
+// It uses the development server, and so the Overpass servers that
+// tools/serve.mjs is given: OVERPASS_URL and OVERPASS_SECONDARY_URL, or the
+// files it reads in the repository root, and otherwise the public one in
+// config.js.
+import { spawn } from "node:child_process"
+import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+
+import { findBrowser } from "./browser.mjs"
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
+const OUT = resolve(process.argv[2] ?? join(ROOT, "docs/editor.webp"))
+
+const RELATION = 19653067 // bus 5 in Le Mans
+const VIEW = { center: [48.0005, 0.217], zoom: 16 } // where the route goes round the panel
+// The size of the window. README.md gives the same size; the picture has twice
+// the pixels.
+const WIDTH = 1147
+const HEIGHT = 865
+const SCALE = 2
+const QUALITY = 88
+
+const SERVER_PORT = 8766
+const DEBUG_PORT = 9334
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const work = mkdtempSync(join(tmpdir(), "humpty-screenshot-"))
+const browserPath = findBrowser()
+const server = spawn(process.execPath, [join(ROOT, "tools/serve.mjs"), String(SERVER_PORT)], { stdio: "ignore" })
+const browser = spawn(
+    browserPath,
+    ["--headless=new", `--remote-debugging-port=${DEBUG_PORT}`, `--user-data-dir=${work}`, "--no-first-run", "about:blank"],
+    { stdio: "ignore" },
+)
+
+const take = async () => {
+    let target = null
+    for (let attempt = 0; attempt < 50 && !target; attempt++) {
+        await sleep(200)
+        try {
+            const targets = await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/list`)).json()
+            target = targets.find((t) => t.type === "page")
+        } catch {}
+    }
+    if (!target) throw new Error("could not connect to the browser")
+
+    const socket = new WebSocket(target.webSocketDebuggerUrl)
+    await new Promise((resolve, reject) => {
+        socket.onopen = resolve
+        socket.onerror = () => reject(new Error("could not connect to the browser"))
+    })
+    let nextId = 1
+    const waiting = new Map()
+    socket.onmessage = (event) => {
+        const message = JSON.parse(event.data)
+        waiting.get(message.id)?.(message)
+        waiting.delete(message.id)
+    }
+    const send = async (method, params = {}) => {
+        const id = nextId++
+        const answer = new Promise((resolve) => waiting.set(id, resolve))
+        socket.send(JSON.stringify({ id, method, params }))
+        const { result, error } = await answer
+        if (error) throw new Error(`${method}: ${error.message}`)
+        return result
+    }
+    const evaluate = async (expression) => {
+        const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })
+        if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
+        return result.value
+    }
+    // Waits until the expression is true; stops at once when the page shows an error.
+    const waitFor = async (what, expression, timeout = 180000) => {
+        const start = Date.now()
+        while (!(await evaluate(expression))) {
+            const message = await evaluate(`document.querySelector("#message-modal.show")?.innerText ?? ""`)
+            if (message) throw new Error(`${what}: the page says "${message.trim().replace(/\s+/g, " ")}"`)
+            if (Date.now() - start > timeout) throw new Error(`${what}: not within ${timeout / 1000} s`)
+            await sleep(200)
+        }
+    }
+
+    await send("Page.enable")
+    await send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: HEIGHT, deviceScaleFactor: SCALE, mobile: false })
+    await send("Page.navigate", { url: `http://127.0.0.1:${SERVER_PORT}/?relation=${RELATION}&load=1` })
+    await waitFor("loading the relation", `document.getElementById("view-edit")?.classList.contains("d-none") === false`)
+    await waitFor(
+        "calculating the route",
+        `import("/static/js/session.js").then(({ session }) => Boolean(session.route) && session.route.relationCheck !== "pending")`,
+    )
+    await evaluate(`import("/static/js/map.js").then(({ showOnMap }) => void showOnMap(${JSON.stringify(VIEW.center)}, ${VIEW.zoom}))`)
+    // the panel is see-through unless the pointer is on it
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 200, y: 92 })
+    await waitFor("drawing the map", `import("/static/js/map.js").then(({ map }) => map.areTilesLoaded())`, 60000)
+    await sleep(3000) // the tiles and the panel fade in
+
+    const { data } = await send("Page.captureScreenshot", { format: "webp", quality: QUALITY })
+    writeFileSync(OUT, Buffer.from(data, "base64"))
+    console.log(`wrote ${OUT} (${Math.round(statSync(OUT).size / 1024)} kB)`)
+}
+
+try {
+    await take()
+} catch (error) {
+    console.error(`FAIL: ${error.message}`)
+    process.exitCode = 1
+} finally {
+    browser.kill()
+    server.kill()
+    await sleep(500)
+    try {
+        rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+    } catch {}
+}
+process.exit()

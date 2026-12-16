@@ -1,5 +1,5 @@
 # HumPTy-osm
-<img width="1147" height="865" alt="image" src="https://github.com/user-attachments/assets/737c29b3-b029-4bc2-9e38-c8f846cc6d07" />
+<img width="1280" alt="HumPTy-osm: put Public Transport routes back together. Bus, trolleybus, tram." src="static/img/hero.png" />
 
 **Put OpenStreetMap bus, trolleybus and tram routes together again.** You pick the roads
 and the stops. We work out the path, the order and the roles.
@@ -8,6 +8,8 @@ and the stops. We work out the path, the order and the roles.
 
 
 ## How to use it
+
+<img width="1147" alt="A bus route open in the editor: its tags and warnings in a panel, its roads and stops on the map" src="docs/editor.webp" />
 
 Enter the ID of a route relation and press **Load**. Don't know the ID? Zoom in on the map, press **Find routes in this view** and pick one from the list.
 

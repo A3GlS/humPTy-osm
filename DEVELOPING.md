@@ -58,6 +58,9 @@ Then edit [config.js](config.js):
    here is public.
 4. **`defaultPostpassUrl`**: the Postpass interpreter used until a visitor sets their own.
 
+In [index.html](index.html), change the address in **`og:image`** to your own. It is the picture shown
+where someone shares a link to the site, and has to be a full address.
+
 A custom Overpass or Postpass endpoint must send CORS headers, be served over https when the site
 is, and be kept up to date with OpenStreetMap.
 
@@ -115,11 +118,14 @@ What the engine does in each case is described in the code, next to the code tha
 | `static/js/core/` | Page logic that needs no page, so it also runs (and is tested) under Node. `session.js` is the editing session: the relation that is open, the map data loaded for it, the user's changes and the calculated route. With it: the two queues (calculating the route after every change, downloading map), undo history, drafts, carrying a selection over when ways are cut differently, which ways and stops to show, the list of routes found in view (`routeList.js`), whether the visitor has been shown the tutorial and when it opens by itself (`tutorial.js`), text for the page |
 | `static/js/engine/` | The engine. `engine.js` is the entry point |
 | `tests/` | Tests |
-| `docs/` | More for developers: testing, the engine, routes to try |
+| `docs/` | More for developers: testing, the engine, routes to try. Also the README's picture of the editor |
 | `tools/serve.mjs` | A static file server for development |
 | `tools/check.mjs` | Checks of the source that the tests cannot make (see [docs/TESTING.md](docs/TESTING.md#the-check)) |
 | `tools/build-after-maps.mjs` | Writes the `*-after.osm` files of the test maps (see [docs/TESTING.md](docs/TESTING.md#test-maps)) |
 | `tools/build-left-hand-traffic.mjs` | Makes the outlines of the places that drive on the left; its comment says how |
+| `tools/build-hero.mjs` | Draws the picture at the top of the README and in link previews, `static/img/hero.png`; its comment says how to change it, such as adding a route type. With `--sticker` it draws only the egg, for printing |
+| `tools/build-screenshot.mjs` | Takes the README's picture of the editor, `docs/editor.webp`. Run it again when the page looks different |
+| `tools/browser.mjs` | Finds Chrome or Edge for the two above |
 | `.github/workflows/ci.yml` | Runs the tests and the checks on GitHub for every push |
 
 ## Third-party code
