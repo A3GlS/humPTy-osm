@@ -739,7 +739,7 @@
 .tutorial-steps {
   display: flex;
   flex-direction: column;
-  min-height: 27.85rem;
+  min-height: 30.3rem;
   padding-top: 2.75rem; /* under the close button */
 }
 
@@ -887,6 +887,7 @@
 }
 
 /* white as on the panel, not the grey of the picture */
+.tutorial-buttons .btn-outline-secondary,
 .tutorial-buttons .btn-export {
   background: white;
 }
