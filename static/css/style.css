@@ -65,6 +65,7 @@
   top: 10px;
   left: 10px;
 
+  min-width: min(320px, calc(100% - 20px));
   max-width: 400px;
   max-height: calc(100% - 20px);
   overflow-y: auto;
@@ -80,11 +81,41 @@
   opacity: 1;
 }
 
+/* stays in view when the panel is scrolled, above the tips of the buttons */
 #menu .title {
+  position: sticky;
+  top: 0;
+  z-index: 11;
   margin-bottom: 0;
   background: #eee;
   border-bottom: 1px solid #ccc;
   padding: 8px 18px 8px 14px;
+}
+
+/* at most two lines: the directions of a route often differ only at the end of
+   the name */
+#menu .title-main {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+#menu .title-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: .875rem;
+  font-weight: normal;
+  color: #555;
+}
+
+/* a route without a name: one line, "Editing relation #123" */
+#menu .title-unnamed .title-main,
+#menu .title-unnamed .title-sub {
+  display: inline;
+  font: inherit;
+  color: inherit;
 }
 
 #menu .body {
@@ -190,6 +221,7 @@
 .table-tags .key,
 .table-tags .value {
   overflow-wrap: anywhere;
+  vertical-align: middle;
 }
 
 /* editing the tags: see tagEditor.js */
@@ -207,8 +239,15 @@
 }
 
 .table-tags .tag-button .btn {
-  padding: 0 3px;
+  padding: 3px;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: #212529;
   text-decoration: none;
+}
+
+.table-tags .tag-button .btn:hover {
+  background-color: #dee2e6;
 }
 
 /* in view also when the table is taller than the panel */
@@ -225,8 +264,43 @@
   color: #777;
 }
 
+/* while editing: the standard tags stand out, the other tags are plain, and
+   those that cannot be taken off are greyed */
+.table-tags .tag-standard:not(:has(+ .tag-standard)) > td {
+  border-bottom: 2px solid #868e96;
+}
+
+.table-tags .tag-other .key,
+.table-tags .tag-needed .key {
+  font-weight: normal;
+}
+
+.table-tags .tag-needed > td {
+  background-color: #f1f3f5;
+}
+
+.table-tags .tag-needed .key,
+.table-tags .tag-needed .form-control:not(:focus) {
+  color: #868e96;
+}
+
+.table-tags .tag-needed .form-control:not(:hover, :focus) {
+  background-color: transparent;
+  border-color: transparent;
+}
+
 .table-tags .tag-changed > td {
   background-color: #fff3cd;
+}
+
+/* a standard tag that the relation does not have: a field to fill in */
+.table-tags .tag-empty .key {
+  color: #777;
+}
+
+.table-tags .tag-empty .form-control::placeholder {
+  color: #999;
+  font-style: italic;
 }
 
 .table-tags .tag-removed .key,
@@ -580,6 +654,11 @@
 .ph-x {
   -webkit-mask-image: url("../img/icons/x_cross.svg");
   mask-image: url("../img/icons/x_cross.svg");
+}
+
+.ph-plus {
+  -webkit-mask-image: url("../img/icons/plus.svg");
+  mask-image: url("../img/icons/plus.svg");
 }
 
 .ph-checkmark {

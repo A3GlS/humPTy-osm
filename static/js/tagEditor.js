@@ -2,11 +2,12 @@
 // with "Edit tags", to change a value, add a tag or take one off. Each is a
 // change in the session like any other, with undo.
 import { tagEntry } from "./core/history.js"
-import { editRows, summaryRows, tagRows } from "./core/tagRows.js"
+import { STANDARD_KEYS, editRows, summaryRows, tagRows } from "./core/tagRows.js"
 import { isNeededTag, newKeyProblem, tagChangeProblem, tagValue } from "./engine/tags.js"
 import { session } from "./session.js"
 
 const rowsElement = document.getElementById("edit-tags")
+const tableElement = rowsElement.closest("table")
 const addRow = document.getElementById("edit-tags-add")
 const addKey = addRow.querySelector("input[name=tag-key]")
 const addValue = addRow.querySelector("input[name=tag-value]")
@@ -54,6 +55,7 @@ const createRow = (key) => {
     input.type = "text"
     input.spellcheck = false
     input.autocomplete = "off"
+    input.placeholder = "not set"
     input.setAttribute("aria-label", `Value of ${key}`)
     button.type = "button"
     icon.setAttribute("aria-hidden", "true")
@@ -66,7 +68,11 @@ const createRow = (key) => {
     input.onchange = () => {
         if (!session.tags) return
         const value = input.value.trim()
-        if (!setTag(key, value)) input.value = tagValue(session.tags, key) ?? ""
+        // a field that was empty and still is: no tag, and nothing wrong
+        if (value === "" && tagValue(session.tags, key) === null) {
+            input.value = ""
+            showProblem(null)
+        } else if (!setTag(key, value)) input.value = tagValue(session.tags, key) ?? ""
         else input.value = value
     }
 
@@ -74,34 +80,36 @@ const createRow = (key) => {
 
     let shown = null // the value in the input, so that what is being typed is left alone
     const update = ({ value, original: before }) => {
-        const removed = value === null
-        row.className = removed ? "tag-removed" : value !== before ? "tag-changed" : ""
+        const empty = value === null && before === null // a field to fill in
+        const removed = value === null && !empty
+        const needed = editing && isNeededTag(session.tags, key)
+        row.className = empty ? "tag-empty" : removed ? "tag-removed" : value !== before ? "tag-changed" : ""
+        // while editing, the standard tags stand out, and those to leave alone are greyed
+        const standard = STANDARD_KEYS.includes(key)
+        row.classList.toggle("tag-standard", editing && standard)
+        row.classList.toggle("tag-other", editing && !standard && !needed)
+        row.classList.toggle("tag-needed", needed)
+        row.title = needed ? "The editor needs this tag: it cannot be taken off" : ""
 
-        text.innerText = value ?? before
+        text.innerText = value ?? before ?? ""
         text.classList.toggle("d-none", editing && !removed)
         input.classList.toggle("d-none", !editing || removed)
         if (shown !== value) input.value = value ?? ""
         shown = value
 
-        original.innerText = removed ? "" : before === null ? "new" : value !== before ? `was ${before}` : ""
+        original.innerText = empty || removed ? "" : before === null ? "new" : value !== before ? `was ${before}` : ""
 
         // no button for a tag that cannot be taken off: the value gets its place
-        const needed = editing && isNeededTag(session.tags, key)
         buttonCell.classList.toggle("d-none", !editing || needed)
         valueCell.colSpan = needed ? 2 : 1
         icon.className = `ph ${removed ? "ph-undo" : "ph-x"}`
-        button.classList.toggle("text-danger", !removed)
+        button.classList.toggle("invisible", empty)
         button.title = removed ? `Put the tag ${key} back` : `Remove the tag ${key}`
         button.setAttribute("aria-label", button.title)
     }
 
     return { row, update }
 }
-
-const nameRow = document.createElement("tr")
-const nameCell = element("td", "fw-bold")
-nameCell.colSpan = 2
-nameRow.appendChild(nameCell)
 
 let shownRows = new Map() // key -> { row, update }
 
@@ -112,16 +120,22 @@ const render = () => {
     const before = shownRows
     shownRows = new Map(rows.map(({ key }) => [key, before.get(key) ?? createRow(key)]))
 
-    nameCell.innerText = session.nameOrRef
-    const wanted = editing || !session.nameOrRef ? [] : [nameRow]
+    // The row for a new tag is where the tag will be: after the others, and
+    // above those that cannot be taken off. It is always in the table, so that
+    // it keeps the focus.
+    const wanted = []
     for (const row of rows) {
+        if (editing && isNeededTag(session.tags, row.key) && !wanted.includes(addRow)) wanted.push(addRow)
         shownRows.get(row.key).update(row)
         wanted.push(shownRows.get(row.key).row)
     }
 
+    if (!wanted.includes(addRow)) wanted.push(addRow)
+
     for (const child of [...rowsElement.children]) if (!wanted.includes(child)) child.remove()
     for (const [index, row] of wanted.entries()) if (rowsElement.children[index] !== row) rowsElement.insertBefore(row, rowsElement.children[index] ?? null)
 
+    tableElement.classList.toggle("d-none", !editing && rows.length === 0)
     addRow.classList.toggle("d-none", !editing)
     toggleBtn.querySelector(".label").innerText = editing ? "Done" : "Edit tags"
     toggleBtn.querySelector(".ph").className = `ph ${editing ? "ph-checkmark" : "ph-pencil"}`

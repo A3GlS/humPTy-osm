@@ -4,6 +4,7 @@
 // editView.js and submitView.js.
 import { session } from "./session.js"
 
+const routeTitles = document.querySelectorAll(".view .title-route")
 const relationIdElements = document.querySelectorAll(".view .relation-id")
 const relationUrlElements = document.querySelectorAll(".view .relation-url")
 
@@ -22,10 +23,26 @@ export const switchView = (name) => {
     activeView = name
 }
 
-// the headings of the edit and the submit view name the relation
+// The headings of the edit and the submit view name the route, with its
+// relation below. One without a name or a number is only the relation.
+const showRouteName = () => {
+    const name = session.nameOrRef
+    for (const title of routeTitles) {
+        title.classList.toggle("title-unnamed", !name)
+        title.querySelector(".route-name").innerText = name
+        // a long name is cut off
+        title.querySelector(".title-main").title = name
+    }
+}
+
 session.on("load", () => {
+    showRouteName()
     for (const element of relationIdElements) element.innerText = `${session.relationId}`
     for (const element of relationUrlElements) element.href = `https://www.openstreetmap.org/relation/${session.relationId}`
+})
+
+session.on("edit", ({ changes }) => {
+    if (changes.tags?.length) showRouteName()
 })
 
 // a relation that is closed leaves the load view

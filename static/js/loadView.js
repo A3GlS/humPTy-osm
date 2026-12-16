@@ -10,6 +10,8 @@ const busAnimationElement = document.getElementById("bus-animation")
 const loadRelationForm = document.getElementById("load-relation-form")
 const loadRelationBtn = loadRelationForm.querySelector("button[type=submit]")
 const relationIdInput = loadRelationForm.querySelector("input[name=relation-id]")
+const loadTitle = document.getElementById("load-title")
+const loadTitleSub = document.getElementById("load-title-sub")
 const draftsElement = document.getElementById("drafts")
 const draftsList = document.getElementById("drafts-list")
 const engineStatus = document.getElementById("engine-status")
@@ -31,6 +33,13 @@ export const prefillRelationId = (id) => {
     relationIdInput.value = `${id}`
 }
 
+// What the view is for, or the relation that is being opened.
+const defaultTitle = loadTitle.innerText
+const showTitle = (openingId = null) => {
+    loadTitle.innerText = openingId === null ? defaultTitle : `Opening relation #${openingId}…`
+    loadTitleSub.classList.toggle("d-none", openingId !== null)
+}
+
 // Loads the relation; with restoreDraft, unsaved changes to it are restored.
 export const loadRelation = (id, { restoreDraft }) => {
     if (loadRelationBtn.classList.contains("is-loading")) return
@@ -45,6 +54,7 @@ export const loadRelation = (id, { restoreDraft }) => {
         return
 
     session.open(id)
+    showTitle(id)
     relationIdInput.value = `${id}`
     relationIdInput.disabled = true
     loadRelationBtn.classList.add("btn-secondary")
@@ -68,6 +78,7 @@ export const loadRelation = (id, { restoreDraft }) => {
             showMessage("danger", "Relation load failed", escapeHtml(describeError(error)))
         })
         .finally(() => {
+            showTitle()
             relationIdInput.disabled = false
             loadRelationBtn.classList.remove("btn-secondary")
             loadRelationBtn.classList.remove("is-loading")

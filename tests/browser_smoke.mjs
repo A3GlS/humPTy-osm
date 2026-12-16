@@ -185,6 +185,8 @@ if (usePostpass) {
 
 await send("Page.navigate", { url: `http://127.0.0.1:${serverPort}/?relation=${relationId}&load=1` })
 
+await waitFor("the title says which relation is being opened", `document.getElementById("load-title")?.innerText === "Opening relation #${relationId}…"`, 30000)
+
 await waitFor("relation loaded, editor shown", visible("#view-edit"), 180000)
 await waitFor("route calculated, warnings rendered or finish button enabled", `${enabled("#view-edit .btn-next")} || document.querySelectorAll("#edit-warnings .warning").length > 0`, 60000)
 
@@ -304,7 +306,7 @@ await evaluate(`
 // undo takes them back.
 const tagState = `(async () => {
     const { session } = await import("/static/js/session.js")
-    return JSON.stringify({ changes: session.tagChanges, all: Object.keys(session.relationTags).length, rows: document.querySelectorAll("#edit-tags tr").length, problem: document.getElementById("edit-tags-problem").innerText })
+    return JSON.stringify({ changes: session.tagChanges, all: Object.keys(session.relationTags).length, rows: document.querySelectorAll("#edit-tags tr:not(.tag-empty, #edit-tags-add)").length, problem: document.getElementById("edit-tags-problem").innerText })
 })()`
 const tagsNow = async () => JSON.parse(await evaluate(tagState))
 const clickToggle = () => evaluate(`document.getElementById("edit-tags-toggle").click()`)
@@ -320,6 +322,22 @@ const pressEnter = async () => {
 await clickToggle()
 let tags = await tagsNow()
 if (tags.rows !== tags.all) await fail(`editing the tags shows ${tags.rows} of ${tags.all}`)
+// a standard tag that is not there is an empty field: left empty it changes nothing, filled in it is a new tag
+const emptyKey = await evaluate(`document.querySelector("#edit-tags .tag-empty .key")?.innerText ?? null`)
+if (emptyKey) {
+    const emptyInput = `${rowOf(emptyKey)}.querySelector("input")`
+    await typeInto(emptyInput, "  ")
+    await evaluate(`document.activeElement.blur()`)
+    tags = await tagsNow()
+    if (Object.keys(tags.changes).length !== 0 || tags.problem) await fail(`leaving ${emptyKey} empty gives ${JSON.stringify(tags)}`)
+    await typeInto(emptyInput, "smoke")
+    await evaluate(`document.activeElement.blur()`)
+    tags = await tagsNow()
+    if (JSON.stringify(tags.changes) !== JSON.stringify({ [emptyKey]: "smoke" })) await fail(`filling in ${emptyKey} changes ${JSON.stringify(tags.changes)}`)
+    await evaluate(`document.querySelector("#view-edit .btn-undo").click()`)
+    if (!(await evaluate(`${rowOf(emptyKey)}.classList.contains("tag-empty") && ${emptyInput}.value === ""`))) await fail(`undo does not empty ${emptyKey} again`)
+    console.log(`     empty field ${emptyKey}: filled in and undone`)
+}
 await typeInto(`${rowOf("name")}.querySelector("input")`, "Smoke <b>test</b>")
 await pressEnter()
 await typeInto(`document.querySelector("#edit-tags-add input[name=tag-key]")`, "smoke_test=yes")
@@ -332,8 +350,10 @@ await evaluate(`document.activeElement.blur()`)
 await evaluate(`${rowOf("to")}.querySelector("button").click()`)
 // refused, and said so: the editor needs it
 if (!(await evaluate(`${rowOf("type")}.querySelector(".tag-button").classList.contains("d-none")`))) await fail("the tag type can be taken off")
-const firstKeys = JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll("#edit-tags .key")].slice(0, 3).map((e) => e.innerText).sort())`))
-if (firstKeys.join() !== "public_transport:version,route,type") await fail(`the tags that cannot be taken off are not first: ${firstKeys}`)
+const rowOrder = JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll("#edit-tags tr")].map((tr) => tr.id || tr.querySelector(".key").innerText))`))
+if (rowOrder.slice(0, 7).join() !== "name,ref,operator,network,from,to,via") await fail(`the standard tags are not first: ${rowOrder}`)
+if (rowOrder.slice(-3).sort().join() !== "public_transport:version,route,type") await fail(`the tags that cannot be taken off are not last: ${rowOrder}`)
+if (rowOrder.slice(-5, -3).join() !== "smoke_test,edit-tags-add") await fail(`the row for a new tag is not between the new tag and those that cannot be taken off: ${rowOrder}`)
 await typeInto(`${rowOf("type")}.querySelector("input")`, "multipolygon")
 await pressEnter()
 if ((await evaluate(`${rowOf("type")}.querySelector("input").value`)) !== "route") await fail("a refused value stays in the table")
@@ -344,6 +364,8 @@ if (screenshotPath) {
     const shot = await send("Page.captureScreenshot", { format: "png" })
     writeFileSync(screenshotPath.replace(/(\.\w+)?$/, "-tags$1"), Buffer.from(shot.result.data, "base64"))
 }
+const editTitle = await evaluate(`document.querySelector("#view-edit .title-main").innerText`)
+if (editTitle !== "Editing Smoke <b>test</b>") await fail(`with the name changed, the title is "${editTitle}"`)
 await clickToggle()
 console.log(`     tags shown after editing: ${await evaluate(`JSON.stringify([...document.querySelectorAll("#edit-tags tr")].map((tr) => tr.innerText.replace(/\\s+/g, " ").trim()))`)}`)
 await waitFor("route calculated with the changed tags", `(async () => Boolean((await import("/static/js/session.js")).session.route?.tagChanges))()`, 60000)

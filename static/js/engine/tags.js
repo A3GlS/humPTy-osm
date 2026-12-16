@@ -45,7 +45,7 @@ const isTooLong = (text) => [...text].length > TAG_MAX_LENGTH
 // is. Only for new ones: a tag that the relation has can be changed, taken off
 // and put back whatever its key looks like.
 export const newKeyProblem = (tags, key) => {
-    if (tagValue(tags, key) !== null) return `The relation already has the tag ${key}. Change its value above.`
+    if (tagValue(tags, key) !== null) return `The relation already has the tag ${key}. Change its value in the table.`
     if (key.includes("=")) return "A key has no = in it. Put what comes after it in the field for the value."
     if (/\s/.test(key)) return "A key has no spaces in it. Most keys have _ there."
     return null

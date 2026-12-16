@@ -214,12 +214,12 @@ test("the table has every tag while editing, and otherwise the interesting and t
     )
 })
 
-test("while editing, the tags that cannot be taken off come first, and the others keep their order", () => {
+test("while editing, the standard tags come first, those that cannot be taken off last, and the others keep their order", () => {
     const tags = { name: "Bus 1", "public_transport:version": "2", from: "A", route: "bus", type: "route" }
     const rows = tagRows({ ...tags, colour: "red" }, tags)
     assert.deepEqual(
         editRows(rows, tags).map((row) => row.key),
-        ["public_transport:version", "route", "type", "name", "from", "colour"],
+        ["name", "ref", "operator", "network", "from", "to", "via", "colour", "public_transport:version", "route", "type"],
     )
     assert.equal(isNeededTag(tags, "name"), false)
     assert.equal(isNeededTag(tags, "disused:route"), false, "a tag that is not there")
@@ -227,6 +227,23 @@ test("while editing, the tags that cannot be taken off come first, and the other
     // the tag that says the vehicle is another one on a route out of use
     const disused = { "disused:route": "tram", type: "disused:route", route: "bus", "public_transport:version": "2" }
     assert.deepEqual(Object.keys(disused).filter((key) => isNeededTag(disused, key)), ["disused:route", "type", "public_transport:version"])
+})
+
+test("while editing, a standard tag the relation does not have is a field to fill in", () => {
+    const rowOf = (relationTags, tags, key) => editRows(tagRows(relationTags, tags), tags).filter((row) => row.key === key)
+    assert.deepEqual(rowOf(ROUTE_TAGS, ROUTE_TAGS, "via"), [{ key: "via", value: null, original: null }])
+    // filled in, it is a new tag; taken off, a tag of the relation keeps its value to put back
+    assert.deepEqual(rowOf(ROUTE_TAGS, { ...ROUTE_TAGS, via: "X" }, "via"), [{ key: "via", value: "X", original: null }])
+    assert.deepEqual(rowOf({ ...ROUTE_TAGS, via: "X" }, ROUTE_TAGS, "via"), [{ key: "via", value: null, original: "X" }])
+    // and without editing there are no empty fields
+    assert.deepEqual(summaryRows(tagRows(ROUTE_TAGS, ROUTE_TAGS)).filter((row) => row.value === null), [])
+})
+
+test("the route's number is shown without editing the tags, as the title has the name", () => {
+    assert.deepEqual(
+        summaryRows(tagRows(TAGS, TAGS)).map((row) => row.key),
+        ["ref", "from", "to"],
+    )
 })
 
 // --- the change file ---
